@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 7: Cyberpunk</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff00;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--neon-blue);
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+            overflow-x: hidden;
+            background-image: linear-gradient(0deg, transparent 24%, rgba(0, 255, 0, .03) 25%, rgba(0, 255, 0, .03) 26%, transparent 27%, transparent 74%, rgba(0, 255, 0, .03) 75%, rgba(0, 255, 0, .03) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(0, 255, 0, .03) 25%, rgba(0, 255, 0, .03) 26%, transparent 27%, transparent 74%, rgba(0, 255, 0, .03) 75%, rgba(0, 255, 0, .03) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 50px 20px;
+        }
+
+        /* Glitch Title */
+        .glitch-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 50px;
+        }
+
+        .glitch {
+            font-size: 5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            position: relative;
+            text-shadow: 0.05em 0 0 var(--neon-pink), -0.05em -0.025em 0 var(--neon-green);
+            animation: glitch 725ms infinite;
+        }
+
+        .glitch span {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 var(--neon-pink), -0.05em -0.025em 0 var(--neon-green); }
+            14% { text-shadow: 0.05em 0 0 var(--neon-pink), -0.05em -0.025em 0 var(--neon-green); }
+            15% { text-shadow: -0.05em -0.025em 0 var(--neon-pink), 0.025em 0.025em 0 var(--neon-green); }
+            49% { text-shadow: -0.05em -0.025em 0 var(--neon-pink), 0.025em 0.025em 0 var(--neon-green); }
+            50% { text-shadow: 0.025em 0.05em 0 var(--neon-pink), 0.05em 0 0 var(--neon-green); }
+            99% { text-shadow: 0.025em 0.05em 0 var(--neon-pink), 0.05em 0 0 var(--neon-green); }
+            100% { text-shadow: -0.025em 0 0 var(--neon-pink), -0.025em -0.025em 0 var(--neon-green); }
+        }
+
+        /* Terminal Window */
+        .terminal {
+            border: 2px solid var(--neon-blue);
+            background: rgba(0, 10, 20, 0.9);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+
+        .terminal-header {
+            border-bottom: 1px solid var(--neon-blue);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cmd-line::before {
+            content: "> ";
+            color: var(--neon-pink);
+        }
+
+        .typing-effect {
+            overflow: hidden;
+            white-space: nowrap;
+            margin: 0;
+            letter-spacing: .15em;
+            animation: typing 3.5s steps(40, end);
+            border-right: .15em solid var(--neon-green);
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        /* Cyber Button */
+        .cyber-btn {
+            background: transparent;
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+            padding: 15px 30px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+            text-transform: uppercase;
+            overflow: hidden;
+        }
+
+        .cyber-btn:hover {
+            background: var(--neon-pink);
+            color: var(--bg);
+            box-shadow: 0 0 20px var(--neon-pink);
+        }
+
+        .cyber-btn::before {
+            content: "R01";
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 0.6rem;
+            background: var(--neon-pink);
+            color: black;
+            padding: 2px;
+        }
+
+        /* Grid of Data */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .data-card {
+            border: 1px solid #333;
+            padding: 15px;
+            background: rgba(255,255,255,0.02);
+            position: relative;
+        }
+
+        .data-card:hover {
+            border-color: var(--neon-green);
+        }
+
+        .corner {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border: 2px solid var(--neon-green);
+            transition: 0.3s;
+        }
+        .top-left { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .bottom-right { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+        .data-card:hover .corner {
+            width: 100%;
+            height: 100%;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="glitch-wrapper">
+            <div class="glitch" data-text="CYBER_SYSTEM">CYBER_SYSTEM</div>
+        </div>
+
+        <div class="terminal">
+            <div class="terminal-header">
+                <span>SYS.ROOT.ADMIN</span>
+                <span>STATUS: ONLINE</span>
+            </div>
+            <p class="cmd-line typing-effect">Initializing visual interface protocol...</p>
+            <p class="cmd-line" style="animation: typing 2s steps(40, end) 2s backwards; opacity: 0; animation-fill-mode: forwards;">Access granted. Welcome, user.</p>
+            <br>
+            <button class="cyber-btn">Enter The Matrix</button>
+        </div>
+
+        <div class="data-grid">
+            <div class="data-card">
+                <div class="corner top-left"></div>
+                <div class="corner bottom-right"></div>
+                <h3>MODULE_01</h3>
+                <p>Encryption level: 2048-bit</p>
+                <p style="color: var(--neon-green)">SECURE</p>
+            </div>
+            <div class="data-card">
+                <div class="corner top-left"></div>
+                <div class="corner bottom-right"></div>
+                <h3>MODULE_02</h3>
+                <p>Network latency: 2ms</p>
+                <p style="color: var(--neon-green)">OPTIMAL</p>
+            </div>
+            <div class="data-card">
+                <div class="corner top-left"></div>
+                <div class="corner bottom-right"></div>
+                <h3>MODULE_03</h3>
+                <p>System Integrity</p>
+                <p style="color: red">WARNING</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

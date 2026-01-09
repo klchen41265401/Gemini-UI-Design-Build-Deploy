@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 100: The Archive (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --text: #ffffff;
+            --accent: #d4af37;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; perspective: 1000px; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        header {
+            position: absolute; top: 0; left: 0; width: 100%;
+            padding: 40px;
+            text-align: center;
+            z-index: 100;
+            background: linear-gradient(to bottom, black, transparent);
+            pointer-events: none;
+        }
+        h1 { font-family: 'Italiana', serif; font-size: 5rem; letter-spacing: 10px; margin-bottom: 10px; text-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        p { font-size: 1rem; color: #888; text-transform: uppercase; letter-spacing: 4px; }
+
+        /* 3D TUNNEL */
+        .tunnel-container {
+            flex: 1;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: moveTunnel 80s infinite linear;
+        }
+
+        @keyframes moveTunnel {
+            from { transform: translateZ(0); }
+            to { transform: translateZ(2000px); }
+        }
+
+        .frame {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 240px; height: 340px;
+            margin-left: -120px; margin-top: -170px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(10, 10, 10, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            transition: 0.3s;
+            backface-visibility: hidden;
+        }
+        .frame:hover { border-color: var(--accent); background: #111; z-index: 10; transform: scale(1.1); box-shadow: 0 0 50px rgba(212, 175, 55, 0.3); }
+        
+        .f-num { font-size: 4rem; font-family: 'Italiana', serif; color: #333; margin-bottom: 10px; }
+        .frame:hover .f-num { color: var(--accent); }
+        .f-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #666; }
+
+        /* Spiral positioning */
+        /* Group 1 */
+        .f1 { transform: translateZ(-1000px) translateX(400px); }
+        .f2 { transform: translateZ(-800px) translateX(-400px); }
+        .f3 { transform: translateZ(-600px) translateY(300px); }
+        .f4 { transform: translateZ(-400px) translateY(-300px); }
+        
+        /* Group 2 (Rotated) */
+        .f5 { transform: translateZ(-200px) translateX(500px) rotateY(-30deg); }
+        .f6 { transform: translateZ(0px) translateX(-500px) rotateY(30deg); }
+        .f7 { transform: translateZ(200px) translateY(400px) rotateX(20deg); }
+        .f8 { transform: translateZ(400px) translateY(-400px) rotateX(-20deg); }
+
+        /* Group 3 */
+        .f9 { transform: translateZ(600px) translateX(300px); }
+        .f10 { transform: translateZ(800px) translateX(-300px); }
+        .f11 { transform: translateZ(1000px) translateY(250px); }
+        .f12 { transform: translateZ(1200px) translateY(-250px); }
+
+        /* OVERLAY UI */
+        .overlay-ui {
+            position: absolute;
+            bottom: 40px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            z-index: 100;
+            pointer-events: none;
+        }
+        .stat { text-align: center; }
+        .num { font-size: 2.5rem; font-family: 'Italiana', serif; display: block; color: var(--accent); }
+        .label { font-size: 0.7rem; color: #666; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* NOISE GRAIN */
+        .noise {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iIzAwMCIvPjxmaWx0ZXIgaWQ9Im4iPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIwLjUiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0idHJhbnNwYXJlbnQiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNSIvPjwvc3ZnPg==');
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.5;
+        }
+
+        .center-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 10vw;
+            font-family: 'Italiana', serif;
+            color: rgba(255,255,255,0.02);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="noise"></div>
+    <div class="center-text">DESIGN</div>
+
+    <header>
+        <h1>THE ARCHIVE</h1>
+        <p>100 Layouts • 2026 Collection</p>
+    </header>
+
+    <div class="tunnel-container">
+        <!-- Frames representing layout history -->
+        <div class="frame f1"><span class="f-num">01</span><span class="f-label">SaaS Landing</span></div>
+        <div class="frame f2"><span class="f-num">15</span><span class="f-label">Kanban</span></div>
+        <div class="frame f3"><span class="f-num">33</span><span class="f-label">Recipe</span></div>
+        <div class="frame f4"><span class="f-num">42</span><span class="f-label">Agile</span></div>
+        
+        <div class="frame f5"><span class="f-num">68</span><span class="f-label">Banking</span></div>
+        <div class="frame f6"><span class="f-num">89</span><span class="f-label">AI Gen</span></div>
+        <div class="frame f7"><span class="f-num">94</span><span class="f-label">Retro OS</span></div>
+        <div class="frame f8"><span class="f-num">99</span><span class="f-label">Brutalist</span></div>
+
+        <div class="frame f9"><span class="f-num">100</span><span class="f-label">Finale</span></div>
+        <div class="frame f10"><span class="f-num">∞</span><span class="f-label">Future</span></div>
+        <div class="frame f11"><span class="f-num">CSS</span><span class="f-label">Grid</span></div>
+        <div class="frame f12"><span class="f-num">DOM</span><span class="f-label">Node</span></div>
+    </div>
+
+    <div class="overlay-ui">
+        <div class="stat">
+            <span class="num">100</span>
+            <span class="label">Total Layouts</span>
+        </div>
+        <div class="stat">
+            <span class="num">10K+</span>
+            <span class="label">Lines of Code</span>
+        </div>
+        <div class="stat">
+            <span class="num">∞</span>
+            <span class="label">Possibilities</span>
+        </div>
+    </div>
+
+</body>
+</html>

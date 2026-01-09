@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 62: Analytics Light (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8f9fc;
+            --card-bg: #ffffff;
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Manrope', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            flex-shrink: 0;
+        }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        .logo-mark { width: 32px; height: 32px; background: var(--primary); border-radius: 8px; }
+        
+        .nav-section { margin-bottom: 24px; }
+        .nav-label { font-size: 0.7rem; font-weight: 800; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--text-sub); cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s; margin-bottom: 2px; }
+        .nav-item:hover { background: #f3f4f6; color: var(--text-main); }
+        .nav-item.active { background: #e0e7ff; color: var(--primary); }
+        .badge { margin-left: auto; background: #fee2e2; color: #ef4444; font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; }
+
+        /* MAIN */
+        .main-content { flex: 1; overflow-y: auto; padding: 40px; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
+        .header-actions { display: flex; gap: 12px; }
+        .date-picker { background: white; border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; color: var(--text-sub); cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+        /* KPI CARDS */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 40px; }
+        .kpi-card { background: white; padding: 24px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
+        .kpi-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .kpi-icon { width: 40px; height: 40px; border-radius: 10px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        
+        .kpi-label { font-size: 0.85rem; color: var(--text-sub); font-weight: 700; }
+        .kpi-val { font-size: 2rem; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .kpi-trend { font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        .up { color: var(--success); }
+        .down { color: var(--danger); }
+
+        /* CHARTS SECTION */
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 40px; }
+        
+        .chart-card { background: white; padding: 24px; border-radius: 16px; border: 1px solid var(--border); height: 400px; display: flex; flex-direction: column; }
+        .chart-header { display: flex; justify-content: space-between; margin-bottom: 24px; }
+        .chart-title { font-weight: 800; font-size: 1.1rem; }
+        .chart-tabs { display: flex; gap: 8px; }
+        .c-tab { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; }
+        .c-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* CSS Line Chart Sim */
+        .line-chart-area { flex: 1; position: relative; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; align-items: flex-end; }
+        .line-path {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(99, 102, 241, 0.1);
+            clip-path: polygon(0 80%, 10% 70%, 20% 75%, 30% 50%, 40% 60%, 50% 30%, 60% 40%, 70% 20%, 80% 25%, 90% 10%, 100% 50%, 100% 100%, 0 100%);
+        }
+        .chart-grid { position: absolute; top:0; left:0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; z-index: -1; }
+        .grid-line { border-top: 1px dashed #f1f5f9; width: 100%; height: 1px; }
+
+        /* CSS Donut Chart Sim */
+        .donut-container { position: relative; width: 220px; height: 220px; border-radius: 50%; background: conic-gradient(var(--primary) 0% 45%, var(--success) 45% 75%, var(--warning) 75% 100%); margin: auto; }
+        .donut-hole { position: absolute; width: 160px; height: 160px; background: white; border-radius: 50%; top: 30px; left: 30px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        .donut-total { font-size: 1.75rem; font-weight: 800; }
+        .donut-label { font-size: 0.85rem; color: var(--text-sub); font-weight: 600; }
+
+        .legend { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+        .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+        .dot-grp { display: flex; align-items: center; gap: 10px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+        /* DATA TABLE CARD */
+        .table-card { background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 40px; }
+        .table-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 16px 24px; background: #f9fafb; font-size: 0.75rem; color: var(--text-sub); text-transform: uppercase; font-weight: 800; letter-spacing: 1px; }
+        td { padding: 16px 24px; border-bottom: 1px solid #f3f4f6; font-size: 0.95rem; }
+        .user-cell { display: flex; align-items: center; gap: 12px; }
+        .user-av { width: 32px; height: 32px; border-radius: 50%; background: #ddd; }
+        .status-pill { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+        .st-active { background: #dcfce7; color: #166534; }
+        .st-churn { background: #fee2e2; color: #991b1b; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo"><div class="logo-mark"></div> Insight</div>
+        
+        <div class="nav-section">
+            <div class="nav-label">Menu</div>
+            <div class="nav-item active">📊 Dashboard</div>
+            <div class="nav-item">📈 Analytics</div>
+            <div class="nav-item">👥 Customers</div>
+            <div class="nav-item">🛒 Orders <span class="badge">12</span></div>
+            <div class="nav-item">🎒 Inventory</div>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-label">Reports</div>
+            <div class="nav-item">📄 Monthly Sales</div>
+            <div class="nav-item">📄 Traffic Audit</div>
+            <div class="nav-item">📄 Retention Analysis</div>
+        </div>
+
+        <div class="nav-section" style="margin-top: auto;">
+            <div class="nav-item">⚙️ Settings</div>
+            <div class="nav-item">❓ Help Center</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="header">
+            <h1 class="page-title">Executive Dashboard</h1>
+            <div class="header-actions">
+                <div class="date-picker">📅 Jan 1, 2026 - Jan 31, 2026</div>
+                <button class="btn-primary" style="padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; border: none;">Export Report</button>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-header"><div class="kpi-icon">💰</div><span class="up">↑ 12.5%</span></div>
+                <div class="kpi-label">TOTAL REVENUE</div>
+                <div class="kpi-val">$48,250.00</div>
+                <div style="font-size: 0.75rem; color: var(--text-sub);">vs $42,880.00 last month</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-header"><div class="kpi-icon">👤</div><span class="up">↑ 8.2%</span></div>
+                <div class="kpi-label">ACTIVE USERS</div>
+                <div class="kpi-val">12,402</div>
+                <div style="font-size: 0.75rem; color: var(--text-sub);">78% of total registered</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-header"><div class="kpi-icon">📉</div><span class="down">↓ 2.1%</span></div>
+                <div class="kpi-label">BOUNCE RATE</div>
+                <div class="kpi-val">42.3%</div>
+                <div style="font-size: 0.75rem; color: var(--text-sub);">Industry avg: 45%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-header"><div class="kpi-icon">⏱️</div><span class="up">↑ 5.0%</span></div>
+                <div class="kpi-label">AVG. SESSION</div>
+                <div class="kpi-val">4m 12s</div>
+                <div style="font-size: 0.75rem; color: var(--text-sub);">+12s improvement</div>
+            </div>
+        </div>
+
+        <div class="charts-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Revenue Growth</div>
+                    <div class="chart-tabs"><div class="c-tab active">Days</div><div class="c-tab">Weeks</div></div>
+                </div>
+                <div class="line-chart-area">
+                    <div class="chart-grid"><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div></div>
+                    <div class="line-path"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 16px; font-size: 0.75rem; color: var(--text-sub); font-weight: 700;">
+                    <span>JAN 01</span><span>JAN 08</span><span>JAN 15</span><span>JAN 22</span><span>JAN 31</span>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header"><div class="chart-title">Direct vs Referral</div></div>
+                <div class="donut-container">
+                    <div class="donut-hole"><span class="donut-total">84%</span><span class="donut-label">Confidence</span></div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item"><div class="dot-grp"><div class="dot" style="background:var(--primary)"></div>Direct</div><span>45%</span></div>
+                    <div class="legend-item"><div class="dot-grp"><div class="dot" style="background:var(--success)"></div>Social</div><span>30%</span></div>
+                    <div class="legend-item"><div class="dot-grp"><div class="dot" style="background:var(--warning)"></div>Other</div><span>25%</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div class="table-header"><div style="font-weight: 800;">Recent Customers</div><span style="color:var(--primary); font-size:0.9rem; font-weight:700; cursor:pointer;">View All</span></div>
+            <table>
+                <thead>
+                    <tr><th>Customer</th><th>Status</th><th>Total Spent</th><th>Last Order</th><th>Joined</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><div class="user-cell"><div class="user-av"></div><div><strong>Alice Freeman</strong><div style="font-size:0.75rem;color:var(--text-sub);">alice@example.com</div></div></div></td><td><span class="status-pill st-active">ACTIVE</span></td><td>$1,200.00</td><td>Today, 10:42 AM</td><td>Jan 12, 2025</td></tr>
+                    <tr><td><div class="user-cell"><div class="user-av" style="background:#f59e0b"></div><div><strong>Bob Vance</strong><div style="font-size:0.75rem;color:var(--text-sub);">bob@vance.com</div></div></div></td><td><span class="status-pill st-active">ACTIVE</span></td><td>$850.50</td><td>Yesterday</td><td>Feb 01, 2025</td></tr>
+                    <tr><td><div class="user-cell"><div class="user-av" style="background:#ef4444"></div><div><strong>Charlie Kelly</strong><div style="font-size:0.75rem;color:var(--text-sub);">wildcard@philly.com</div></div></div></td><td><span class="status-pill st-churn">CHURNED</span></td><td>$42.00</td><td>3 months ago</td><td>Mar 15, 2025</td></tr>
+                    <tr><td><div class="user-cell"><div class="user-av"></div><div><strong>David Rose</strong><div style="font-size:0.75rem;color:var(--text-sub);">david@schitts.com</div></div></div></td><td><span class="status-pill st-active">ACTIVE</span></td><td>$2,400.00</td><td>2 days ago</td><td>Jun 20, 2025</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+</body>
+</html>

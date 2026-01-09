@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Services Hub - The Perfect Storm</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Oswald:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --storm-dark: #0b1015;
+            --lightning-white: #ffffff;
+            --ocean-grey: #2c3e50;
+            --alert-red: #ff3333;
+        }
+        
+        body { 
+            margin: 0; 
+            background: #000; 
+            color: #ccc; 
+            font-family: 'Oswald', sans-serif; 
+            overflow: hidden; 
+        }
+        
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: -1; }
+        
+        /* Rain Overlay (CSS) */
+        .rain-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.05));
+            opacity: 0.1;
+        }
+
+        #app { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; transition: filter 0.1s; }
+
+        /* Lightning Flash Effect on UI */
+        .flash-active #app { filter: brightness(1.5) contrast(1.2); }
+
+        /* Header */
+        header { 
+            padding: 1.5rem; 
+            background: linear-gradient(180deg, rgba(0,0,0,0.8), transparent);
+            border-bottom: 1px solid rgba(255,255,255,0.1); 
+            display: flex; justify-content: space-between; align-items: center; 
+        }
+        
+        h1 { 
+            font-family: 'Cinzel', serif; 
+            letter-spacing: 5px; 
+            color: #fff; 
+            text-transform: uppercase; 
+            margin: 0; 
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+        
+        .status-light {
+            width: 10px; height: 10px; border-radius: 50%; background: var(--alert-red);
+            box-shadow: 0 0 10px var(--alert-red); animation: pulse-red 1s infinite;
+        }
+        @keyframes pulse-red { 0% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* Layout */
+        .main { display: flex; flex: 1; padding: 2rem; gap: 3rem; overflow: hidden; }
+        
+        /* Sidebar */
+        .nav { width: 220px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; padding-right: 10px; }
+        
+        .nav-btn {
+            background: rgba(44, 62, 80, 0.4); 
+            border: 1px solid rgba(255,255,255,0.05); 
+            padding: 15px; 
+            color: #8899a6; 
+            cursor: pointer; 
+            transition: 0.2s; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        
+        .nav-btn:hover, .nav-btn.active { 
+            background: rgba(255,255,255,0.1); 
+            color: #fff; 
+            border-left: 4px solid #fff; 
+            padding-left: 19px;
+        }
+
+        /* Content */
+        .content { flex: 1; overflow-y: auto; padding-right: 15px; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        
+        /* Storm Card */
+        .storm-card {
+            background: rgba(20, 25, 30, 0.7);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 25px;
+            color: #b0bec5;
+            text-decoration: none;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column; height: 100%; min-height: 160px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .storm-card:hover {
+            transform: translateY(-5px);
+            background: rgba(40, 50, 60, 0.8);
+            border-color: rgba(255,255,255,0.5);
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        .storm-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.1) 50%, transparent 60%);
+            background-size: 200% 200%;
+            transition: 0.5s; opacity: 0;
+        }
+        .storm-card:hover::before { opacity: 1; background-position: 100% 100%; }
+
+        .icon { font-size: 2rem; margin-bottom: 15px; color: #546e7a; transition: 0.3s; }
+        .storm-card:hover .icon { color: #fff; text-shadow: 0 0 10px #fff; }
+        
+        h3 { margin: 0 0 5px 0; font-family: 'Cinzel'; font-size: 1.2rem; }
+        p { margin: 0; font-size: 0.85rem; opacity: 0.7; }
+
+    </style>
+</head>
+<body :class="{'flash-active': flash}">
+    <div id="canvas-bg"></div>
+    <div class="rain-overlay"></div>
+    
+    <div id="app">
+        <header>
+            <h1><i class="fa-solid fa-bolt"></i> TEMPEST</h1>
+            <div style="display:flex; align-items:center; gap:10px; font-size:0.8rem;">
+                WARNING: HIGH VOLTAGE <div class="status-light"></div>
+            </div>
+        </header>
+        
+        <div class="main">
+            <div class="nav">
+                <div v-for="c in cats" class="nav-btn" :class="{active:sel===c.id}" @click="sel=c.id">
+                    {{c.name}}
+                </div>
+            </div>
+            <main class="content">
+                <div v-for="cat in fCats" :key="cat.id">
+                    <h2 style="font-family:'Cinzel'; border-bottom:1px solid #444; padding-bottom:10px; margin-bottom:20px;">{{cat.name}}</h2>
+                    <div class="grid">
+                        <a v-for="s in getS(cat.id)" :href="s.url" class="storm-card">
+                            <div class="icon"><i :class="s.icon"></i></div>
+                            <h3>{{s.name}}</h3>
+                            <p>{{s.desc}}</p>
+                        </a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return { 
+                sel:'all', 
+                flash: false,
+                cats: [
+                    {id:'all', name:'All Systems'},
+                    {id:'management', name:'Management'},
+                    {id:'ai', name:'AI & Intelligence'},
+                    {id:'media', name:'Media Center'},
+                    {id:'collaboration', name:'Collaboration'},
+                    {id:'development', name:'Development'},
+                    {id:'security', name:'Security'},
+                    {id:'utilities', name:'Utilities'},
+                    {id:'custom', name:'Custom Projects'}
+                ],
+                services: [
+                    {name:'Portainer', cat:'management', desc:'Container Management', url:'https://portainer.home.local:8444', icon:'fa-solid fa-docker'},
+                    {name:'Coolify', cat:'management', desc:'App Platform', url:'#', icon:'fa-solid fa-cubes'},
+                    {name:'CloudBeaver', cat:'management', desc:'Database Manager', url:'#', icon:'fa-solid fa-database'},
+                    {name:'Adminer', cat:'management', desc:'Lightweight DB Tool', url:'#', icon:'fa-solid fa-table'},
+                    {name:'Netdata', cat:'management', desc:'Real-time Monitoring', url:'#', icon:'fa-solid fa-chart-line'},
+                    {name:'Uptime Kuma', cat:'management', desc:'Uptime Monitor', url:'#', icon:'fa-solid fa-heart-pulse'},
+                    {name:'Hardware', cat:'management', desc:'H/W Control', url:'#', icon:'fa-solid fa-microchip'},
+                    {name:'SysInfo', cat:'management', desc:'System Info', url:'#', icon:'fa-solid fa-circle-info'},
+                    {name:'AI Hub', cat:'ai', desc:'Unified AI Interface', url:'#', icon:'fa-solid fa-robot', isCustom:true},
+                    {name:'AI Routing', cat:'ai', desc:'Model Routing', url:'ai-routing-editor.html', icon:'fa-solid fa-route', isCustom:true},
+                    {name:'Open WebUI', cat:'ai', desc:'LLM Chat', url:'#', icon:'fa-solid fa-comments'},
+                    {name:'AnythingLLM', cat:'ai', desc:'Doc Analysis', url:'#', icon:'fa-solid fa-file-pdf'},
+                    {name:'n8n', cat:'ai', desc:'Workflow Auto', url:'#', icon:'fa-solid fa-diagram-project'},
+                    {name:'Grafana', cat:'ai', desc:'Metrics', url:'#', icon:'fa-solid fa-chart-pie'},
+                    {name:'Home Assistant', cat:'ai', desc:'Smart Home', url:'#', icon:'fa-solid fa-house'},
+                    {name:'Immich', cat:'media', desc:'Photo Management', url:'#', icon:'fa-solid fa-image'},
+                    {name:'Jellyfin', cat:'media', desc:'Media Server', url:'#', icon:'fa-solid fa-play'},
+                    {name:'Navidrome', cat:'media', desc:'Music Stream', url:'#', icon:'fa-solid fa-music'},
+                    {name:'PhotoPrism', cat:'media', desc:'AI Photos', url:'#', icon:'fa-solid fa-camera'},
+                    {name:'qBittorrent', cat:'media', desc:'Torrent Client', url:'#', icon:'fa-solid fa-magnet'},
+                    {name:'Music Studio', cat:'media', desc:'DAW Production', url:'#', icon:'fa-solid fa-sliders', isCustom:true},
+                    {name:'Docmost', cat:'collaboration', desc:'Wiki Knowledge', url:'#', icon:'fa-solid fa-book'},
+                    {name:'Matrix', cat:'collaboration', desc:'Secure Chat', url:'#', icon:'fa-solid fa-comments-dollar'},
+                    {name:'Nextcloud', cat:'collaboration', desc:'Cloud Storage', url:'#', icon:'fa-solid fa-cloud'},
+                    {name:'OnlyOffice', cat:'collaboration', desc:'Office Suite', url:'#', icon:'fa-solid fa-file-word'},
+                    {name:'GitLab', cat:'development', desc:'DevOps', url:'#', icon:'fa-brands fa-gitlab'},
+                    {name:'Code Server', cat:'development', desc:'VS Code Web', url:'#', icon:'fa-solid fa-code'},
+                    {name:'NocoDB', cat:'development', desc:'Smart DB', url:'#', icon:'fa-solid fa-table-columns'},
+                    {name:'Vaultwarden', cat:'security', desc:'Password Mgr', url:'#', icon:'fa-solid fa-key'},
+                    {name:'WireGuard', cat:'security', desc:'VPN Tunnel', url:'#', icon:'fa-solid fa-shield-halved'},
+                    {name:'Apprise', cat:'utilities', desc:'Notifications', url:'#', icon:'fa-solid fa-bell'},
+                    {name:'FreshRSS', cat:'utilities', desc:'RSS Reader', url:'#', icon:'fa-solid fa-rss'},
+                    {name:'Linkwarden', cat:'utilities', desc:'Bookmarks', url:'#', icon:'fa-solid fa-bookmark'},
+                    {name:'SearXNG', cat:'utilities', desc:'Search Engine', url:'#', icon:'fa-solid fa-magnifying-glass'},
+                    {name:'SW Manager', cat:'utilities', desc:'App Store', url:'software-manager.html', icon:'fa-solid fa-download', isCustom:true},
+                    {name:'Discord Backup', cat:'utilities', desc:'Chat Export', url:'#', icon:'fa-brands fa-discord'},
+                    {name:'Auth Sys', cat:'custom', desc:'SSO System', url:'#', icon:'fa-solid fa-id-card', isCustom:true},
+                    {name:'ERP System', cat:'custom', desc:'ERP Core', url:'#', icon:'fa-solid fa-industry', isCustom:true}
+                ]
+            }},
+            computed: { fCats() { return this.sel==='all'?this.cats.filter(c=>c.id!=='all'):this.cats.filter(c=>c.id===this.sel); } },
+            methods: { getS(id) { return this.services.filter(s=>s.cat===id); } },
+            mounted() {
+                // Listen to custom event from Three.js logic
+                window.addEventListener('lightning', () => {
+                    this.flash = true;
+                    setTimeout(() => this.flash = false, 100);
+                });
+            }
+        }).mount('#app');
+
+        // Three.js Storm Scene
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0b1015, 0.02); // Dark stormy fog
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 10, 20);
+        camera.lookAt(0,0,0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-bg').appendChild(renderer.domElement);
+
+        // 1. Sea Plane (High Poly for waves)
+        const planeGeo = new THREE.PlaneGeometry(100, 100, 128, 128);
+        
+        // Custom Wave Shader (Gerstner-like approximation)
+        const waveShader = {
+            uniforms: {
+                uTime: { value: 0 },
+                uColor: { value: new THREE.Color(0x1a2530) },
+                uFlash: { value: 0 }
+            },
+            vertexShader: `
+                uniform float uTime;
+                varying float vElevation;
+                void main() {
+                    vec3 pos = position;
+                    
+                    // Wave 1
+                    float w1 = sin(pos.x * 0.2 + uTime * 1.5) * 1.0;
+                    // Wave 2 (Cross)
+                    float w2 = cos(pos.y * 0.3 + uTime * 1.2) * 0.8;
+                    // Detail
+                    float w3 = sin(pos.x * 0.5 + pos.y * 0.5 + uTime * 3.0) * 0.3;
+                    
+                    // Sharp peaks
+                    float elevation = w1 + w2 + w3;
+                    pos.z += elevation;
+                    vElevation = elevation;
+                    
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 uColor;
+                uniform float uFlash;
+                varying float vElevation;
+                void main() {
+                    // Foam on peaks
+                    vec3 foamColor = vec3(0.8, 0.9, 1.0);
+                    vec3 seaColor = uColor;
+                    
+                    // Lightning flash lighting
+                    seaColor += vec3(uFlash * 0.5); 
+                    
+                    vec3 finalColor = mix(seaColor, foamColor, smoothstep(1.0, 2.0, vElevation));
+                    
+                    gl_FragColor = vec4(finalColor, 1.0);
+                }
+            `
+        };
+        
+        const planeMat = new THREE.ShaderMaterial(waveShader);
+        const plane = new THREE.Mesh(planeGeo, planeMat);
+        plane.rotation.x = -Math.PI / 2;
+        scene.add(plane);
+
+        // 2. Lightning Light
+        const flashLight = new THREE.PointLight(0xaabbee, 0, 500);
+        flashLight.position.set(0, 50, -50);
+        scene.add(flashLight);
+
+        // 3. Rain Particles (Heavy)
+        const rainCount = 10000;
+        const rainGeo = new THREE.BufferGeometry();
+        const rainPos = new Float32Array(rainCount * 3);
+        for(let i=0; i<rainCount*3; i+=3) {
+            rainPos[i] = (Math.random()-0.5)*100;
+            rainPos[i+1] = Math.random()*50;
+            rainPos[i+2] = (Math.random()-0.5)*50;
+        }
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+        const rainMat = new THREE.PointsMaterial({
+            color: 0x8899aa, size: 0.1, transparent: true, opacity: 0.6
+        });
+        const rain = new THREE.Points(rainGeo, rainMat);
+        scene.add(rain);
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+            
+            planeMat.uniforms.uTime.value = t;
+            
+            // Rain Physics
+            const rPos = rainGeo.attributes.position.array;
+            for(let i=0; i<rainCount; i++) {
+                rPos[i*3+1] -= 0.8; // Fall fast
+                rPos[i*3] -= 0.1; // Wind x
+                if(rPos[i*3+1] < 0) {
+                    rPos[i*3+1] = 50;
+                    rPos[i*3] = (Math.random()-0.5)*100;
+                }
+            }
+            rainGeo.attributes.position.needsUpdate = true;
+
+            // Random Lightning
+            if(Math.random() > 0.99) {
+                // Trigger flash
+                flashLight.intensity = 50;
+                planeMat.uniforms.uFlash.value = 1.0;
+                scene.background = new THREE.Color(0x222233);
+                window.dispatchEvent(new Event('lightning'));
+            } else {
+                // Fade out
+                flashLight.intensity *= 0.8;
+                planeMat.uniforms.uFlash.value *= 0.8;
+                scene.background = new THREE.Color(0x000000);
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+    </script>
+</body>
+</html>

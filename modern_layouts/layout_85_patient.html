@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 85: Patient Portal (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f0f4f8;
+            --primary: #0066cc;
+            --secondary: #e6f0fa;
+            --text-main: #102a43;
+            --text-sub: #627d98;
+            --card-bg: #ffffff;
+            --border: #d9e2ec;
+            --alert: #d64545;
+            --success: #27ab83;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Public Sans', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; }
+
+        /* NAV */
+        nav { background: var(--primary); color: white; padding: 0 40px; height: 60px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .nav-logo { font-weight: 700; font-size: 1.2rem; }
+        .nav-menu { display: flex; gap: 30px; font-weight: 500; font-size: 0.9rem; }
+        .user-pill { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 20px; cursor: pointer; }
+
+        /* GRID */
+        .container { flex: 1; display: grid; grid-template-columns: 280px 1fr 340px; gap: 24px; padding: 30px 40px; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar { background: var(--card-bg); border-radius: 8px; padding: 24px; border: 1px solid var(--border); overflow-y: auto; }
+        .profile-summary { text-align: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .avatar { width: 90px; height: 90px; background: #cbd2d9; border-radius: 50%; margin: 0 auto 12px; }
+        .p-name { font-weight: 700; font-size: 1.2rem; margin-bottom: 4px; }
+        .p-dob { font-size: 0.85rem; color: var(--text-sub); }
+
+        .vitals-list { display: flex; flex-direction: column; gap: 16px; }
+        .vital-item { display: flex; justify-content: space-between; align-items: center; }
+        .vital-label { font-size: 0.85rem; color: var(--text-sub); }
+        .vital-val { font-weight: 600; font-size: 1rem; }
+        .status-ok { color: var(--success); font-size: 0.75rem; font-weight: 600; }
+        .status-warn { color: #f0b429; font-size: 0.75rem; font-weight: 600; }
+
+        /* MAIN TIMELINE */
+        .main-col { background: var(--card-bg); border-radius: 8px; border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+        .section-header { padding: 20px 24px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+        
+        .timeline-scroll { flex: 1; overflow-y: auto; padding: 24px; background: #fafbfc; }
+        
+        .timeline-entry { display: flex; gap: 20px; margin-bottom: 30px; position: relative; }
+        .timeline-entry::before { content: ''; position: absolute; left: 60px; top: 40px; bottom: -40px; width: 2px; background: var(--border); }
+        .timeline-entry:last-child::before { display: none; }
+
+        .entry-date { width: 60px; text-align: right; font-size: 0.85rem; color: var(--text-sub); padding-top: 4px; font-weight: 600; flex-shrink: 0; }
+        
+        .entry-card { flex: 1; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); position: relative; }
+        .entry-card::after { content: ''; position: absolute; left: -7px; top: 16px; width: 12px; height: 12px; background: white; border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
+        
+        .entry-type { font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--primary); margin-bottom: 6px; display: inline-block; background: var(--secondary); padding: 2px 6px; border-radius: 4px; }
+        .entry-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; }
+        .entry-doc { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text-sub); margin-bottom: 16px; }
+        .doc-av { width: 24px; height: 24px; background: #bcccdc; border-radius: 50%; }
+
+        .lab-results { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .result-tag { background: #f0f4f8; border: 1px solid #d9e2ec; color: var(--text-main); padding: 4px 10px; border-radius: 4px; font-size: 0.85rem; font-weight: 500; }
+        .val-high { color: var(--alert); font-weight: 700; }
+
+        /* RIGHT WIDGETS */
+        .right-col { display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
+        
+        .widget { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+        .w-title { font-weight: 700; font-size: 1rem; margin-bottom: 16px; color: var(--text-main); display: flex; justify-content: space-between; }
+
+        .appt-card { background: #fff0f0; border-left: 4px solid var(--alert); padding: 12px; border-radius: 4px; margin-bottom: 12px; cursor: pointer; }
+        .appt-date { font-weight: 700; color: var(--alert); font-size: 0.9rem; margin-bottom: 4px; }
+        .appt-desc { font-size: 0.9rem; font-weight: 600; }
+        .appt-sub { font-size: 0.8rem; color: var(--text-sub); }
+
+        .med-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .med-item { display: flex; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #eee; align-items: center; }
+        .med-item:last-child { border-bottom: none; }
+        .med-name { font-weight: 600; font-size: 0.95rem; }
+        .med-dose { color: var(--text-sub); font-size: 0.85rem; }
+        .med-btn { border: 1px solid var(--primary); color: var(--primary); background: white; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+        .msg-preview { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; cursor: pointer; }
+        .msg-av { width: 32px; height: 32px; border-radius: 50%; background: #ddd; flex-shrink: 0; }
+        .msg-body h5 { font-size: 0.9rem; margin-bottom: 2px; }
+        .msg-body p { font-size: 0.8rem; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-logo">HealthConnect</div>
+        <div class="nav-menu">
+            <span>Dashboard</span>
+            <span>Appointments</span>
+            <span>Messages <span style="background:var(--alert); font-size:0.7rem; padding:2px 6px; border-radius:10px;">2</span></span>
+            <span>Billing</span>
+            <span>Profile</span>
+        </div>
+        <div class="user-pill">
+            <div style="width:24px; height:24px; background:rgba(255,255,255,0.3); border-radius:50%;"></div>
+            Alex Doe
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <aside class="sidebar">
+            <div class="profile-summary">
+                <div class="avatar"></div>
+                <div class="p-name">Alex Doe</div>
+                <div class="p-dob">DOB: Jan 12, 1985 (41)</div>
+                <div style="margin-top:10px; font-size:0.85rem; color:var(--text-sub);">ID: #89210-A</div>
+            </div>
+            
+            <h4 style="font-size:0.9rem; margin-bottom:16px;">Vitals (Jan 05)</h4>
+            <div class="vitals-list">
+                <div class="vital-item">
+                    <span class="vital-label">Height</span>
+                    <span class="vital-val">178 cm</span>
+                </div>
+                <div class="vital-item">
+                    <span class="vital-label">Weight</span>
+                    <span class="vital-val">75 kg</span>
+                </div>
+                <div class="vital-item">
+                    <span class="vital-label">BMI</span>
+                    <div style="text-align: right;">
+                        <div class="vital-val">23.7</div>
+                        <div class="status-ok">Healthy</div>
+                    </div>
+                </div>
+                <div class="vital-item">
+                    <span class="vital-label">Blood Pressure</span>
+                    <div style="text-align: right;">
+                        <div class="vital-val">120/80</div>
+                        <div class="status-ok">Normal</div>
+                    </div>
+                </div>
+                <div class="vital-item">
+                    <span class="vital-label">Heart Rate</span>
+                    <span class="vital-val">72 bpm</span>
+                </div>
+                <div class="vital-item">
+                    <span class="vital-label">Oxygen</span>
+                    <span class="vital-val">98%</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-col">
+            <div class="section-header">
+                Medical History
+                <button style="background:var(--primary); color:white; border:none; padding:8px 16px; border-radius:4px; font-weight:600; cursor:pointer; font-size:0.9rem;">+ Request Record</button>
+            </div>
+            <div class="timeline-scroll">
+                
+                <!-- Entry 1 -->
+                <div class="timeline-entry">
+                    <div class="entry-date">Jan 05</div>
+                    <div class="entry-card">
+                        <div class="entry-type">Lab Report</div>
+                        <div class="entry-title">Comprehensive Metabolic Panel</div>
+                        <div class="entry-doc"><div class="doc-av"></div> Dr. Sarah Smith • LabCorp</div>
+                        <p style="font-size: 0.9rem; color: #486581; margin-bottom: 12px;">Routine bloodwork. Most values within normal range. Slightly elevated Cholesterol.</p>
+                        <div class="lab-results">
+                            <span class="result-tag">Glucose: 95 mg/dL</span>
+                            <span class="result-tag">Calcium: 9.2 mg/dL</span>
+                            <span class="result-tag">Sodium: 140 mmol/L</span>
+                            <span class="result-tag" style="border-color:var(--alert); color:var(--alert);">Cholesterol: 210</span>
+                            <span class="result-tag">View PDF ⬇</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entry 2 -->
+                <div class="timeline-entry">
+                    <div class="entry-date">Dec 12</div>
+                    <div class="entry-card">
+                        <div class="entry-type" style="color: #627d98; background: #f0f4f8;">Office Visit</div>
+                        <div class="entry-title">Annual Physical Exam</div>
+                        <div class="entry-doc"><div class="doc-av"></div> Dr. James Wilson • Primary Care</div>
+                        <p style="font-size: 0.9rem; color: #486581;">Patient reports overall good health. No major complaints. Recommended flu shot and vitamin D supplement.</p>
+                        <div style="margin-top: 12px; border-top: 1px solid #eee; padding-top: 12px; font-size: 0.85rem; color: var(--text-sub);">
+                            <strong>Notes:</strong> Follow up in 6 months for lipid panel re-check.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entry 3 -->
+                <div class="timeline-entry">
+                    <div class="entry-date">Nov 20</div>
+                    <div class="entry-card">
+                        <div class="entry-type" style="color: #d64545; background: #fff0f0;">Vaccination</div>
+                        <div class="entry-title">Influenza Vaccine (Quadrivalent)</div>
+                        <div class="entry-doc"><div class="doc-av"></div> CVS Pharmacy</div>
+                        <p style="font-size: 0.9rem; color: #486581;">Lot: 4291-A. Left deltoid. No immediate reaction.</p>
+                    </div>
+                </div>
+
+                <!-- Entry 4 -->
+                <div class="timeline-entry">
+                    <div class="entry-date">Oct 05</div>
+                    <div class="entry-card">
+                        <div class="entry-type" style="color: #8d2f23; background: #fdf2f2;">Prescription</div>
+                        <div class="entry-title">Lisinopril 10mg Renewal</div>
+                        <div class="entry-doc"><div class="doc-av"></div> Dr. James Wilson</div>
+                        <div class="lab-results">
+                            <span class="result-tag">Pharmacy: Walgreens #421</span>
+                            <span class="result-tag">90 Day Supply</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <aside class="right-col">
+            <div class="widget">
+                <div class="w-title">Upcoming Appointments <a href="#" style="font-size:0.8rem; color:var(--primary); text-decoration:none;">See All</a></div>
+                <div class="appt-card">
+                    <div class="appt-date">Jan 15, 2026 • 10:00 AM</div>
+                    <div class="appt-desc">Dermatology Follow-up</div>
+                    <div class="appt-sub">Dr. Chen • Suite 302</div>
+                </div>
+                <div class="appt-card" style="border-left-color: #f0b429; background: #fffcf2;">
+                    <div class="appt-date" style="color:#8d6a00;">Feb 02, 2026 • 2:30 PM</div>
+                    <div class="appt-desc">Dental Cleaning</div>
+                    <div class="appt-sub">Smile Care • Room B</div>
+                </div>
+                <button class="action-btn" style="width:100%; margin-top:10px;">Schedule Appointment</button>
+            </div>
+
+            <div class="widget">
+                <div class="w-title">Current Medications</div>
+                <ul class="med-list">
+                    <li class="med-item">
+                        <div>
+                            <div class="med-name">Lisinopril</div>
+                            <div class="med-dose">10mg • Daily</div>
+                        </div>
+                        <button class="med-btn">Refill</button>
+                    </li>
+                    <li class="med-item">
+                        <div>
+                            <div class="med-name">Atorvastatin</div>
+                            <div class="med-dose">20mg • Daily</div>
+                        </div>
+                        <button class="med-btn">Refill</button>
+                    </li>
+                    <li class="med-item">
+                        <div>
+                            <div class="med-name">Vitamin D3</div>
+                            <div class="med-dose">2000 IU • Daily</div>
+                        </div>
+                        <span style="font-size:0.75rem; color:#27ab83;">OTC</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="widget">
+                <div class="w-title">Recent Messages</div>
+                <div class="msg-preview">
+                    <div class="msg-av"></div>
+                    <div class="msg-body">
+                        <h5>Dr. Wilson's Office</h5>
+                        <p>Your lab results are ready for review...</p>
+                    </div>
+                </div>
+                <div class="msg-preview">
+                    <div class="msg-av" style="background:#e0f2f1;"></div>
+                    <div class="msg-body">
+                        <h5>Billing Dept.</h5>
+                        <p>Statement for services on Dec 12...</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+</body>
+</html>

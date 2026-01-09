@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 19: Email Client (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f7f9fc;
+            --bg-sidebar: #ebecf0;
+            --bg-white: #ffffff;
+            --primary: #4f46e5;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --selected: #e0e7ff;
+            --hover: #f3f4f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; }
+
+        /* SIDEBAR (FOLDERS) */
+        .sidebar {
+            width: 240px;
+            background: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .compose-btn {
+            margin: 16px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            font-weight: 600;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .compose-btn:hover { box-shadow: 0 4px 6px rgba(0,0,0,0.05); transform: translateY(-1px); }
+
+        .nav-group { padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .nav-header { padding: 8px 16px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; cursor: pointer; }
+        .nav-header:hover { color: var(--text-main); }
+        
+        .nav-item {
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: #4b5563;
+            border-left: 3px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.6); color: var(--text-main); }
+        .nav-item.active { background: #dbeafe; color: var(--primary); font-weight: 500; border-left-color: var(--primary); }
+        
+        .badge { background: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+        /* MAIL LIST (MIDDLE) */
+        .mail-list-panel {
+            width: 380px;
+            background: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .list-header {
+            height: 56px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .search-bar { background: var(--bg-body); border-radius: 6px; padding: 8px 12px; width: 100%; font-size: 0.9rem; border: 1px solid transparent; transition: 0.2s; }
+        .search-bar:focus { background: white; border-color: var(--primary); outline: none; box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1); }
+
+        .filter-tabs { display: flex; padding: 8px 16px; gap: 8px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+        .filter-tab { font-size: 0.8rem; padding: 4px 10px; border-radius: 12px; background: #f3f4f6; color: var(--text-sub); cursor: pointer; white-space: nowrap; }
+        .filter-tab.active { background: var(--text-main); color: white; }
+
+        .email-list-scroll { flex: 1; overflow-y: auto; }
+
+        .email-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.1s;
+            position: relative;
+        }
+        .email-item:hover { background: var(--hover); }
+        .email-item.selected { background: var(--selected); }
+        .email-item.unread { background: #f0f9ff; }
+        .email-item.unread .subject { font-weight: 700; color: black; }
+        .email-item.unread .sender { font-weight: 700; color: black; }
+        .email-item.unread::after { content: ''; position: absolute; top: 16px; left: 6px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%; }
+
+        .email-header-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85rem; align-items: baseline; }
+        .sender { color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; display: flex; gap: 6px; align-items: center; }
+        .sender-icon { width: 16px; height: 16px; background: #ddd; border-radius: 4px; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        .time { color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
+        
+        .subject { font-size: 0.9rem; margin-bottom: 4px; color: #4b5563; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .preview { font-size: 0.8rem; color: var(--text-muted); height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+        
+        .email-tags { display: flex; gap: 4px; margin-top: 6px; }
+        .e-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; background: #eee; color: #555; }
+        .tag-work { background: #e0e7ff; color: #4338ca; }
+        .tag-finance { background: #dcfce7; color: #166534; }
+        .tag-urgent { background: #fee2e2; color: #991b1b; }
+
+        /* READING PANE (RIGHT) */
+        .reading-pane {
+            flex: 1;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .pane-toolbar {
+            height: 56px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 16px;
+            color: var(--text-muted);
+            justify-content: space-between;
+        }
+        .tool-group { display: flex; gap: 8px; }
+        .tool-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+        .tool-icon:hover { background: var(--hover); color: var(--text-main); }
+
+        .email-content-scroll { flex: 1; overflow-y: auto; padding: 40px; max-width: 1000px; margin: 0 auto; width: 100%; }
+        
+        .email-full-header { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .big-subject { font-size: 1.5rem; font-weight: 700; margin-bottom: 16px; color: #111; line-height: 1.3; }
+        
+        .meta-row { display: flex; justify-content: space-between; align-items: flex-start; }
+        .sender-info { display: flex; gap: 16px; align-items: center; }
+        .avatar-lg { width: 48px; height: 48px; background: #e0e7ff; color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.2rem; }
+        
+        .email-body { font-size: 1rem; line-height: 1.6; color: #374151; }
+        .email-body p { margin-bottom: 16px; }
+        
+        /* Attachment Grid */
+        .attachment-section { margin-top: 32px; }
+        .att-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 12px; color: var(--text-muted); }
+        .attachment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+        .attachment-card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; }
+        .attachment-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .att-preview { height: 120px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 2rem; border-bottom: 1px solid var(--border); position: relative; }
+        .att-type { position: absolute; top: 8px; left: 8px; font-size: 0.7rem; background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+        .att-details { padding: 12px; }
+        .att-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+        .att-size { font-size: 0.75rem; color: var(--text-sub); }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="compose-btn">✏️ Compose New Mail</div>
+        
+        <div class="nav-group">
+            <div class="nav-header">Mailboxes</div>
+            <div class="nav-item active">
+                <div style="display:flex; gap:10px;"><span>📥</span> Inbox</div>
+                <span class="badge">124</span>
+            </div>
+            <div class="nav-item">
+                <div style="display:flex; gap:10px;"><span>⭐️</span> Starred</div>
+                <span class="badge">5</span>
+            </div>
+            <div class="nav-item">
+                <div style="display:flex; gap:10px;"><span>⏰</span> Snoozed</div>
+                <span class="badge">2</span>
+            </div>
+            <div class="nav-item">
+                <div style="display:flex; gap:10px;"><span>📤</span> Sent</div>
+            </div>
+            <div class="nav-item">
+                <div style="display:flex; gap:10px;"><span>📝</span> Drafts</div>
+                <span class="badge">12</span>
+            </div>
+            <div class="nav-item">
+                <div style="display:flex; gap:10px;"><span>🗑️</span> Trash</div>
+            </div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Smart Folders <span>+</span></div>
+            <div class="nav-item"><span>Important</span></div>
+            <div class="nav-item"><span>Team Updates</span></div>
+            <div class="nav-item"><span>Newsletters</span><span class="badge">45</span></div>
+            <div class="nav-item"><span>Finance</span></div>
+            <div class="nav-item"><span>Travel</span></div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Projects <span>+</span></div>
+            <div class="nav-item"><span>Project Alpha</span></div>
+            <div class="nav-item"><span>Website Redesign</span></div>
+            <div class="nav-item"><span>Q4 Marketing</span></div>
+            <div class="nav-item"><span>Hiring 2026</span></div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Labels <span>+</span></div>
+            <div class="nav-item"><span style="width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:8px;"></span> Urgent</div>
+            <div class="nav-item"><span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:8px;"></span> Follow Up</div>
+            <div class="nav-item"><span style="width:8px;height:8px;border-radius:50%;background:#10b981;margin-right:8px;"></span> Completed</div>
+            <div class="nav-item"><span style="width:8px;height:8px;border-radius:50%;background:#3b82f6;margin-right:8px;"></span> Waiting</div>
+        </div>
+    </nav>
+
+    <!-- LIST -->
+    <div class="mail-list-panel">
+        <div class="list-header">
+            <input type="text" class="search-bar" placeholder="Search mail...">
+            <div style="font-size: 1.2rem; cursor: pointer;">☰</div>
+        </div>
+        <div class="filter-tabs">
+            <div class="filter-tab active">All</div>
+            <div class="filter-tab">Unread</div>
+            <div class="filter-tab">Flagged</div>
+            <div class="filter-tab">To me</div>
+            <div class="filter-tab">Attachments</div>
+        </div>
+        <div class="email-list-scroll">
+            <!-- Selected Item -->
+            <div class="email-item selected">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#4f46e5;">JF</div> Jason Fried</span>
+                    <span class="time">10:42 AM</span>
+                </div>
+                <div class="subject">Q1 Product Strategy Meeting Notes & Action Items</div>
+                <div class="preview">Here are the key takeaways from our discussion yesterday regarding the new feature rollout. Please review...</div>
+                <div class="email-tags"><span class="e-tag tag-work">Work</span><span class="e-tag tag-urgent">High Priority</span></div>
+            </div>
+
+            <!-- Unread Items -->
+            <div class="email-item unread">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#ec4899;">SD</div> Sarah Design</span>
+                    <span class="time">09:15 AM</span>
+                </div>
+                <div class="subject">Final Mockups v3.2 - Review Needed</div>
+                <div class="preview">I've updated the Figma file with the feedback from the engineering team. Please review when you have a moment.</div>
+                <div class="email-tags"><span class="e-tag">Design</span></div>
+            </div>
+
+            <div class="email-item unread">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#f59e0b;">AWS</div> AWS Billing</span>
+                    <span class="time">08:00 AM</span>
+                </div>
+                <div class="subject">Invoice for January 2026 - $1,240.50</div>
+                <div class="preview">Your invoice #992831 is ready. Total amount due: $1,240.50. Auto-payment scheduled for Jan 10.</div>
+                <div class="email-tags"><span class="e-tag tag-finance">Finance</span></div>
+            </div>
+
+            <!-- More Items for Density -->
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#10b981;">GH</div> GitHub</span>
+                    <span class="time">Yesterday</span>
+                </div>
+                <div class="subject">Pull Request #402 Merged by alex-dev</div>
+                <div class="preview">alex-dev merged pull request #402 into main. 12 files changed, 403 additions, 120 deletions.</div>
+            </div>
+            
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#6366f1;">L</div> Linear</span>
+                    <span class="time">Yesterday</span>
+                </div>
+                <div class="subject">You were assigned to issue T-129</div>
+                <div class="preview">Fix the z-index bug on the modal overlay. Priority: High. Due date: Tomorrow.</div>
+            </div>
+
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#333;">N</div> Newsletter Daily</span>
+                    <span class="time">Jan 6</span>
+                </div>
+                <div class="subject">Tech Trends 2026: The rise of heavy DOMs</div>
+                <div class="preview">Why developers are moving back to server-rendered HTML and abandoning SPAs for content-heavy sites.</div>
+            </div>
+
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#ef4444;">S</div> Stripe</span>
+                    <span class="time">Jan 5</span>
+                </div>
+                <div class="subject">Payout scheduled for $4,500.00</div>
+                <div class="preview">A payout of $4,500.00 is on its way to your bank account. Expected arrival date: Jan 8.</div>
+                <div class="email-tags"><span class="e-tag tag-finance">Finance</span></div>
+            </div>
+
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#8b5cf6;">M</div> Mom</span>
+                    <span class="time">Jan 4</span>
+                </div>
+                <div class="subject">Lunch on Sunday?</div>
+                <div class="preview">Are you free this weekend? I was thinking we could try that new Italian place downtown that just opened.</div>
+            </div>
+
+            <div class="email-item">
+                <div class="email-header-row">
+                    <span class="sender"><div class="sender-icon" style="background:#14b8a6;">SL</div> Slack</span>
+                    <span class="time">Jan 4</span>
+                </div>
+                <div class="subject">New login from Chrome on Windows</div>
+                <div class="preview">We detected a new login to your workspace. If this was you, you can ignore this message.</div>
+            </div>
+
+            <!-- Repeating fillers -->
+            <div class="email-item"><div class="email-header-row"><span class="sender">Spotify</span><span class="time">Jan 3</span></div><div class="subject">Your 2025 Wrapped is here!</div><div class="preview">See what you listened to this year. Your top artist might surprise you...</div></div>
+            <div class="email-item"><div class="email-header-row"><span class="sender">Netflix</span><span class="time">Jan 2</span></div><div class="subject">New arrivals: Season 4 of Stranger Things</div><div class="preview">Watch the new season now. Only on Netflix.</div></div>
+            <div class="email-item"><div class="email-header-row"><span class="sender">LinkedIn</span><span class="time">Jan 1</span></div><div class="subject">You appeared in 12 searches this week</div><div class="preview">See who's looking at your profile. Upgrade to Premium for full insights.</div></div>
+            <div class="email-item"><div class="email-header-row"><span class="sender">Twitter</span><span class="time">Dec 31</span></div><div class="subject">Highlights from your network</div><div class="preview">Elon Musk and 12 others tweeted about AI.</div></div>
+            <div class="email-item"><div class="email-header-row"><span class="sender">Uber</span><span class="time">Dec 30</span></div><div class="subject">Your ride with Michael</div><div class="preview">Thanks for riding with Uber. Here is your receipt for $24.50.</div></div>
+        </div>
+    </div>
+
+    <!-- READING PANE -->
+    <main class="reading-pane">
+        <div class="pane-toolbar">
+            <div class="tool-group">
+                <div class="tool-icon">↩️</div>
+                <div class="tool-icon">↪️</div>
+                <div class="tool-icon">🗑️</div>
+                <div class="tool-icon">📁</div>
+                <div class="tool-icon">🏷️</div>
+                <div class="tool-icon">🚫</div>
+            </div>
+            <div class="tool-group">
+                <div class="tool-icon">⬆️</div>
+                <div class="tool-icon">⬇️</div>
+            </div>
+        </div>
+
+        <div class="email-content-scroll">
+            <div class="email-full-header">
+                <div style="display:flex; justify-content: space-between; margin-bottom:10px;">
+                    <div class="email-tags"><span class="e-tag tag-work" style="font-size:0.8rem; padding:4px 8px;">Work</span><span class="e-tag tag-urgent" style="font-size:0.8rem; padding:4px 8px;">High Priority</span></div>
+                    <div style="color:var(--text-muted); font-size:0.85rem;">#49210</div>
+                </div>
+                <h1 class="big-subject">Q1 Product Strategy Meeting Notes & Action Items</h1>
+                <div class="meta-row">
+                    <div class="sender-info">
+                        <div class="avatar-lg">JF</div>
+                        <div>
+                            <div style="font-weight: 700; color: #111; font-size: 1.1rem;">Jason Fried <span style="font-weight: 400; color: #6b7280; font-size: 0.9rem;">&lt;jason@company.com&gt;</span></div>
+                            <div style="font-size: 0.9rem; color: #6b7280;">To: Engineering Team, Product Team, Design Team</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.9rem; color: #6b7280;">Jan 8, 2026, 10:42 AM (2 hours ago)</div>
+                </div>
+            </div>
+
+            <div class="email-body">
+                <p>Hi Team,</p>
+                <p>Thanks for the productive session yesterday. We made some tough decisions, but I believe we have a solid path forward for Q1.</p>
+                
+                <h3 style="margin-top: 24px; margin-bottom: 12px; color: #111;">Key Decisions</h3>
+                <ul style="padding-left: 20px; margin-bottom: 20px;">
+                    <li style="margin-bottom: 8px;"><strong>Focus on Core Vitals:</strong> We are deprioritizing the experimental AI chat feature to focus 100% on improving page load speeds and database query optimization. Target LCP is < 1.2s.</li>
+                    <li style="margin-bottom: 8px;"><strong>New Onboarding Flow:</strong> The design team has approval to proceed with the "Wizard" style onboarding. @Sarah, please have hi-fi mocks ready by Friday.</li>
+                    <li style="margin-bottom: 8px;"><strong>Enterprise Tier:</strong> We will launch the new Enterprise tier ($99/mo) on Feb 1st. Marketing needs to prep the landing pages.</li>
+                </ul>
+
+                <h3 style="margin-top: 24px; margin-bottom: 12px; color: #111;">Action Items</h3>
+                <p>Please review the attached PDF for the full timeline. I specifically need the engineering leads to sign off on the architecture changes proposed in slide 14.</p>
+                
+                <div style="background: #f9fafb; border-left: 4px solid var(--primary); padding: 16px; margin: 20px 0; color: #4b5563;">
+                    <strong>Note:</strong> The budget for Q1 has been approved. Please submit your hardware requests by EOD tomorrow.
+                </div>
+
+                <p>Let's crush Q1!</p>
+                <p>Best,<br>Jason</p>
+            </div>
+
+            <div class="attachment-section">
+                <div class="att-title">3 Attachments</div>
+                <div class="attachment-grid">
+                    <div class="attachment-card">
+                        <div class="att-preview">
+                            <span class="att-type">PDF</span>
+                            📄
+                        </div>
+                        <div class="att-details">
+                            <div class="att-name">Q1_Strategy_Deck_Final_v2.pdf</div>
+                            <div class="att-size">4.2 MB</div>
+                        </div>
+                    </div>
+                    <div class="attachment-card">
+                        <div class="att-preview">
+                            <span class="att-type">XLSX</span>
+                            📊
+                        </div>
+                        <div class="att-details">
+                            <div class="att-name">Budget_Allocation_2026.xlsx</div>
+                            <div class="att-size">1.5 MB</div>
+                        </div>
+                    </div>
+                     <div class="attachment-card">
+                        <div class="att-preview">
+                            <span class="att-type">JPG</span>
+                            🖼️
+                        </div>
+                        <div class="att-details">
+                            <div class="att-name">Whiteboard_Session_HQ.jpg</div>
+                            <div class="att-size">8.4 MB</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 40px; border-top: 1px solid var(--border); padding-top: 20px;">
+                <div style="border: 1px solid var(--border); border-radius: 8px; padding: 16px; color: var(--text-muted); cursor: text;">
+                    Click here to <span style="color: var(--primary); font-weight: 500;">Reply</span>, <span style="color: var(--primary); font-weight: 500;">Reply All</span> or <span style="color: var(--primary); font-weight: 500;">Forward</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

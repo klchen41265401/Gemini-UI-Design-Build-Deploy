@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 28: System Settings (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f9fafb;
+            --bg-sidebar: #ffffff;
+            --primary: #2563eb;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; }
+
+        /* SIDEBAR */
+        .settings-sidebar {
+            width: 280px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 0;
+            overflow-y: auto;
+        }
+        
+        .sidebar-header { padding: 0 24px 20px; font-weight: 600; font-size: 1.2rem; }
+        
+        .nav-category { font-size: 0.75rem; font-weight: 600; color: var(--text-sub); text-transform: uppercase; padding: 16px 24px 8px; margin-top: 8px; }
+        
+        .nav-item {
+            padding: 8px 24px;
+            font-size: 0.9rem;
+            color: #374151;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-item:hover { background: #f3f4f6; color: black; }
+        .nav-item.active { background: #eff6ff; color: var(--primary); border-right: 3px solid var(--primary); font-weight: 500; }
+        
+        .nav-icon { width: 18px; text-align: center; }
+
+        /* MAIN CONTENT */
+        .settings-content {
+            flex: 1;
+            padding: 40px 60px;
+            overflow-y: auto;
+            max-width: 1000px;
+        }
+
+        .page-header { margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .page-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 8px; }
+        .page-desc { color: var(--text-sub); }
+
+        /* FORM SECTIONS */
+        .form-section { background: white; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 24px; overflow: hidden; }
+        
+        .section-header { padding: 20px 24px; border-bottom: 1px solid var(--border); background: #fcfcfc; }
+        .sec-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+        .sec-desc { font-size: 0.85rem; color: var(--text-sub); }
+
+        .section-body { padding: 24px; }
+
+        /* FORM ELEMENTS */
+        .form-group { margin-bottom: 24px; }
+        .form-group:last-child { margin-bottom: 0; }
+        
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .label { font-size: 0.9rem; font-weight: 500; color: #374151; }
+        
+        .input-text { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; color: var(--text-main); }
+        .input-text:focus { border-color: var(--primary); outline: none; ring: 2px solid #bfdbfe; }
+        
+        .helper-text { font-size: 0.8rem; color: var(--text-sub); margin-top: 6px; }
+
+        /* TOGGLE SWITCH */
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #f3f4f6; }
+        .toggle-row:last-child { border-bottom: none; }
+        .toggle-label { font-size: 0.9rem; font-weight: 500; }
+        .toggle-desc { font-size: 0.8rem; color: var(--text-sub); }
+        
+        .toggle-switch {
+            width: 44px; height: 24px; background: #e5e7eb; border-radius: 12px; position: relative; cursor: pointer; transition: 0.2s;
+        }
+        .toggle-switch.checked { background: var(--primary); }
+        .toggle-thumb {
+            width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .toggle-switch.checked .toggle-thumb { transform: translateX(20px); }
+
+        /* BUTTONS */
+        .btn-row { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+        .btn { padding: 8px 16px; border-radius: 6px; font-weight: 500; font-size: 0.9rem; cursor: pointer; }
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-secondary { background: white; border: 1px solid #d1d5db; color: #374151; }
+        .btn-danger { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+
+        /* AVATAR UPLOAD */
+        .avatar-upload { display: flex; align-items: center; gap: 20px; }
+        .current-avatar { width: 64px; height: 64px; border-radius: 50%; background: #ddd; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="settings-sidebar">
+        <div class="sidebar-header">Settings</div>
+        
+        <div class="nav-category">General</div>
+        <div class="nav-item active"><span class="nav-icon">👤</span> Profile</div>
+        <div class="nav-item"><span class="nav-icon">🔐</span> Security</div>
+        <div class="nav-item"><span class="nav-icon">🔔</span> Notifications</div>
+        <div class="nav-item"><span class="nav-icon">🌐</span> Language & Region</div>
+        <div class="nav-item"><span class="nav-icon">♿</span> Accessibility</div>
+
+        <div class="nav-category">Billing</div>
+        <div class="nav-item"><span class="nav-icon">💳</span> Plans</div>
+        <div class="nav-item"><span class="nav-icon">🧾</span> Invoices</div>
+        <div class="nav-item"><span class="nav-icon">👥</span> Team Members</div>
+        <div class="nav-item"><span class="nav-icon">🏢</span> Organization</div>
+
+        <div class="nav-category">Developer</div>
+        <div class="nav-item"><span class="nav-icon">🔑</span> API Keys</div>
+        <div class="nav-item"><span class="nav-icon">🔌</span> Integrations</div>
+        <div class="nav-item"><span class="nav-icon">🪝</span> Webhooks</div>
+        <div class="nav-item"><span class="nav-icon">📜</span> Audit Logs</div>
+    </aside>
+
+    <main class="settings-content">
+        <div class="page-header">
+            <div class="page-title">Profile Settings</div>
+            <div class="page-desc">Manage your public profile and personal details.</div>
+        </div>
+
+        <!-- Section 1: Public Profile -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="sec-title">Public Profile</div>
+                <div class="sec-desc">This information will be displayed publicly.</div>
+            </div>
+            <div class="section-body">
+                <div class="form-group">
+                    <div class="label" style="margin-bottom: 12px;">Profile Photo</div>
+                    <div class="avatar-upload">
+                        <div class="current-avatar"></div>
+                        <div>
+                            <button class="btn btn-secondary">Change</button>
+                            <button class="btn btn-secondary" style="color: #dc2626; border-color: transparent;">Remove</button>
+                            <div class="helper-text">JPG, GIF or PNG. 1MB max.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row"><label class="label">Username</label></div>
+                    <div style="display: flex;">
+                        <span style="background: #f3f4f6; border: 1px solid #d1d5db; border-right: none; padding: 10px; border-radius: 6px 0 0 6px; font-size: 0.9rem; color: #6b7280;">acme.com/</span>
+                        <input type="text" class="input-text" value="jason-fried" style="border-radius: 0 6px 6px 0;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Display Name</label>
+                    <input type="text" class="input-text" value="Jason Fried" style="margin-top: 8px;">
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Bio</label>
+                    <textarea class="input-text" rows="4" style="margin-top: 8px;">Product Designer based in San Francisco. Love coffee and CSS.</textarea>
+                    <div class="helper-text">Brief description for your profile. URLs are hyperlinked.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Personal Details -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="sec-title">Personal Information</div>
+                <div class="sec-desc">Private details used for billing and identity verification.</div>
+            </div>
+            <div class="section-body">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <div class="form-group">
+                        <label class="label">First name</label>
+                        <input type="text" class="input-text" value="Jason" style="margin-top: 8px;">
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Last name</label>
+                        <input type="text" class="input-text" value="Fried" style="margin-top: 8px;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Email address</label>
+                    <div style="display: flex; gap: 10px; margin-top: 8px;">
+                         <span style="flex: 1; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; color: #6b7280;">jason@example.com</span>
+                         <button class="btn btn-secondary">Change</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Phone number</label>
+                    <input type="tel" class="input-text" value="+1 (555) 123-4567" style="margin-top: 8px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Preferences (Toggles) -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="sec-title">Preferences</div>
+                <div class="sec-desc">Customize your workflow.</div>
+            </div>
+            <div class="section-body">
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">Dark Mode</div>
+                        <div class="toggle-desc">Use system theme where possible</div>
+                    </div>
+                    <div class="toggle-switch checked"><div class="toggle-thumb"></div></div>
+                </div>
+
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">Email Notifications</div>
+                        <div class="toggle-desc">Receive a digest of weekly activity</div>
+                    </div>
+                    <div class="toggle-switch checked"><div class="toggle-thumb"></div></div>
+                </div>
+
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">Two-Factor Authentication</div>
+                        <div class="toggle-desc">Secure your account via SMS or Authenticator</div>
+                    </div>
+                    <div class="toggle-switch"><div class="toggle-thumb"></div></div>
+                </div>
+
+                <div class="toggle-row">
+                    <div>
+                        <div class="toggle-label">Desktop Notifications</div>
+                        <div class="toggle-desc">Get push notifications in browser</div>
+                    </div>
+                    <div class="toggle-switch checked"><div class="toggle-thumb"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Danger Zone -->
+        <div class="form-section" style="border-color: #fecaca;">
+            <div class="section-header" style="background: #fef2f2;">
+                <div class="sec-title" style="color: #dc2626;">Danger Zone</div>
+            </div>
+            <div class="section-body">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 500; color: #1f2937;">Delete Account</div>
+                        <div style="font-size: 0.85rem; color: #6b7280; margin-top: 4px;">Permanently remove your account and all of its data.</div>
+                    </div>
+                    <button class="btn btn-danger">Delete Account</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-secondary">Cancel</button>
+            <button class="btn btn-primary">Save Changes</button>
+        </div>
+    </main>
+
+</body>
+</html>

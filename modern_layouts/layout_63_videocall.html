@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 63: Video Conference (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #202124;
+            --bg-tile: #3c4043;
+            --text-white: #ffffff;
+            --control-bg: #3c4043;
+            --red: #ea4335;
+            --green: #0f9d58;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-dark); color: var(--text-white); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* GRID AREA */
+        .video-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4 columns for 8-12 tiles */
+            grid-template-rows: repeat(3, 1fr);
+            gap: 12px;
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .video-tile {
+            background: var(--bg-tile);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .video-tile.presenting { border-color: #8ab4f8; }
+        
+        .avatar {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: #5f6368;
+            color: white;
+            font-size: 1.5rem;
+            display: flex; align-items: center; justify-content: center; font-weight: 500;
+        }
+        
+        .user-label {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            background: rgba(32, 33, 36, 0.6);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+        }
+        
+        .mic-off { color: #ea4335; font-size: 1rem; }
+        .audio-wave { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+        .wave-bar { width: 3px; background: #8ab4f8; animation: wave 0.5s infinite ease-in-out alternate; }
+        @keyframes wave { 0% { height: 3px; } 100% { height: 12px; } }
+
+        .pin-icon { position: absolute; top: 12px; right: 12px; opacity: 0.6; cursor: pointer; }
+
+        /* BOTTOM BAR */
+        .controls-bar {
+            height: 88px;
+            background: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 100;
+        }
+        
+        .meeting-info { display: flex; align-items: center; gap: 16px; width: 300px; }
+        .meeting-code { font-weight: 500; border-right: 1px solid #5f6368; padding-right: 16px; }
+        
+        .center-controls { display: flex; gap: 12px; }
+        .control-btn {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: var(--control-bg);
+            border: 1px solid #5f6368;
+            color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .control-btn:hover { background: #4a4e51; }
+        .control-btn.end-call { background: var(--red); width: 64px; border-radius: 30px; border: none; }
+        .control-btn.active { background: #8ab4f8; color: #202124; border: none; }
+        .control-btn.off { background: #ea4335; border: none; }
+
+        .right-controls { display: flex; gap: 12px; align-items: center; width: 300px; justify-content: flex-end; }
+        .icon-text { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.65rem; cursor: pointer; color: #e8eaed; width: 50px; }
+        .icon-text:hover { color: white; }
+
+        /* SIDEBAR (CHAT & PEOPLE) */
+        .sidebar {
+            width: 360px;
+            background: white;
+            color: #202124;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #ddd;
+            transition: transform 0.3s ease;
+        }
+        .sb-header { padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; }
+        .sb-title { font-size: 1.1rem; font-weight: 500; }
+        
+        .tab-row { display: flex; border-bottom: 1px solid #eee; }
+        .sb-tab { flex: 1; text-align: center; padding: 12px; font-size: 0.85rem; font-weight: 700; color: #5f6368; cursor: pointer; border-bottom: 2px solid transparent; }
+        .sb-tab.active { color: #1a73e8; border-color: #1a73e8; }
+
+        .sb-content { flex: 1; overflow-y: auto; padding: 20px; }
+        
+        /* Participant List */
+        .participant { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .p-av { width: 32px; height: 32px; border-radius: 50%; background: #eee; }
+        .p-name { flex: 1; font-size: 0.9rem; font-weight: 500; }
+        .p-icons { display: flex; gap: 10px; color: #5f6368; }
+
+        /* Chat */
+        .chat-msg { margin-bottom: 20px; }
+        .cm-meta { font-size: 0.75rem; color: #5f6368; font-weight: 700; margin-bottom: 4px; }
+        .cm-text { font-size: 0.9rem; line-height: 1.4; }
+
+    </style>
+</head>
+<body>
+
+    <div style="flex: 1; display: flex; overflow: hidden;">
+        
+        <div class="video-grid">
+            <!-- Row 1 -->
+            <div class="video-tile presenting" style="background-image: url('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80'); background-size: cover;">
+                <div class="user-label">Sarah Jenkins (Presenting)</div>
+                <div class="pin-icon">📌</div>
+            </div>
+            <div class="video-tile">
+                <div class="avatar" style="background: #1e8e3e;">M</div>
+                <div class="user-label"><span class="mic-off">🔇</span> Mike Ross</div>
+            </div>
+            <div class="video-tile" style="background-image: url('https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=600&q=80'); background-size: cover;">
+                <div class="user-label"><div class="audio-wave"><div class="wave-bar"></div><div class="wave-bar" style="animation-delay:0.1s"></div><div class="wave-bar" style="animation-delay:0.2s"></div></div> Jessica Pearson</div>
+            </div>
+            <div class="video-tile">
+                <div class="avatar" style="background: #d93025;">H</div>
+                <div class="user-label">Harvey Specter</div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="video-tile" style="background-image: url('https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=600&q=80'); background-size: cover;">
+                <div class="user-label">Louis Litt</div>
+            </div>
+            <div class="video-tile">
+                <div class="avatar" style="background: #f9ab00; color: black;">D</div>
+                <div class="user-label"><span class="mic-off">🔇</span> Donna Paulsen</div>
+            </div>
+            <div class="video-tile">
+                <div class="avatar">R</div>
+                <div class="user-label">Rachel Zane</div>
+            </div>
+            <div class="video-tile" style="background: #000;">
+                <div class="user-label">You</div>
+            </div>
+
+            <!-- Row 3 filler -->
+            <div class="video-tile"><div class="avatar">K</div><div class="user-label">Katrina B.</div></div>
+            <div class="video-tile"><div class="avatar">A</div><div class="user-label">Alex W.</div></div>
+            <div class="video-tile"><div class="avatar">S</div><div class="user-label">Samantha W.</div></div>
+            <div class="video-tile"><div class="avatar">G</div><div class="user-label">Gretchen</div></div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="sb-header"><span class="sb-title">Meeting details</span><span>×</span></div>
+            <div class="tab-row">
+                <div class="sb-tab active">People (12)</div>
+                <div class="sb-tab">Chat</div>
+            </div>
+            <div class="sb-content">
+                <div class="participant"><div class="p-av"></div><div class="p-name">You (Meeting host)</div><div class="p-icons">🎤 📹</div></div>
+                <div class="participant"><div class="p-av" style="background:#1e8e3e"></div><div class="p-name">Mike Ross</div><div class="p-icons">🔇 📹</div></div>
+                <div class="participant"><div class="p-av" style="background:#d93025"></div><div class="p-name">Harvey Specter</div><div class="p-icons">🎤 📹</div></div>
+                <div class="participant"><div class="p-av"></div><div class="p-name">Sarah Jenkins</div><div class="p-icons">🎤 📹</div></div>
+                <div class="participant"><div class="p-av"></div><div class="p-name">Jessica Pearson</div><div class="p-icons">🎤 📹</div></div>
+                <div class="participant"><div class="p-av"></div><div class="p-name">Louis Litt</div><div class="p-icons">🎤 📹</div></div>
+                <div class="participant"><div class="p-av"></div><div class="p-name">Donna Paulsen</div><div class="p-icons">🔇 📹</div></div>
+            </div>
+        </aside>
+
+    </div>
+
+    <div class="controls-bar">
+        <div class="meeting-info">
+            <div class="meeting-code">abc-defg-hij</div>
+            <div style="font-size: 0.9rem;">Weekly Sync Portfolio</div>
+        </div>
+        
+        <div class="center-controls">
+            <div class="control-btn off">🎤</div>
+            <div class="control-btn">📹</div>
+            <div class="control-btn">💬</div>
+            <div class="control-btn active">⬆</div>
+            <div class="control-btn">✋</div>
+            <div class="control-btn">⋮</div>
+            <div class="control-btn end-call">📞</div>
+        </div>
+
+        <div class="right-controls">
+            <div class="icon-text"><span>ℹ️</span>Info</div>
+            <div class="icon-text" style="color: #8ab4f8;"><span>👥</span>12</div>
+            <div class="icon-text"><span>💬</span></div>
+            <div class="icon-text"><span>🔺</span></div>
+            <div class="icon-text"><span>🔐</span></div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 34: Food Delivery (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --text-main: #000000;
+            --text-sub: #545454;
+            --bg-gray: #f6f6f6;
+            --green: #05944f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); }
+
+        /* HEADER */
+        header {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 100;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; }
+        .logo span { color: var(--green); }
+
+        .address-pill {
+            background: #eee;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center; gap: 8px;
+            cursor: pointer;
+        }
+        
+        .search-container { flex: 1; max-width: 600px; margin: 0 20px; position: relative; }
+        .search-input { width: 100%; background: #eee; border: none; padding: 12px 12px 12px 40px; border-radius: 8px; font-size: 1rem; outline: none; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.5; }
+
+        .nav-actions { display: flex; gap: 16px; }
+        .btn { padding: 10px 16px; border-radius: 30px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none; }
+        .btn-black { background: black; color: white; }
+        .btn-white { background: white; color: black; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+        /* CATEGORIES */
+        .category-scroll {
+            display: flex;
+            gap: 24px;
+            padding: 20px 40px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            border-bottom: 1px solid #eee;
+        }
+        .cat-item { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 80px; cursor: pointer; transition: 0.2s; }
+        .cat-item:hover { transform: scale(1.1); }
+        .cat-img { width: 64px; height: 64px; background: #eee; border-radius: 50%; object-fit: cover; }
+        .cat-name { font-size: 0.8rem; font-weight: 600; }
+
+        /* PROMO SECTION */
+        .promo-section { padding: 30px 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .promo-card {
+            height: 180px;
+            border-radius: 12px;
+            padding: 24px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .promo-card.green { background: #05944f; }
+        .promo-card.orange { background: #e67e22; }
+        .promo-card.purple { background: #8e44ad; }
+        
+        .promo-title { font-size: 1.8rem; font-weight: 800; line-height: 1.1; margin-bottom: 8px; z-index: 1; }
+        .promo-desc { font-size: 0.9rem; opacity: 0.9; z-index: 1; margin-bottom: 16px; }
+        .food-bg { position: absolute; right: -20px; bottom: -20px; width: 150px; height: 150px; background: rgba(255,255,255,0.2); border-radius: 50%; }
+
+        /* RESTAURANTS GRID */
+        .grid-container { padding: 0 40px 60px; }
+        .section-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px; }
+        .sec-title { font-size: 1.8rem; font-weight: 800; }
+        
+        .restaurant-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 32px 24px;
+        }
+
+        .rest-card { cursor: pointer; transition: 0.2s; }
+        .rest-card:hover { transform: translateY(-4px); }
+        .img-box {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #eee;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .rest-img { width: 100%; height: 100%; object-fit: cover; }
+        .badge-offer { position: absolute; top: 12px; left: 12px; background: var(--green); color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .badge-time { position: absolute; bottom: 12px; right: 12px; background: white; padding: 4px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .fav-btn { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+
+        .rest-info { display: flex; justify-content: space-between; }
+        .rest-name { font-weight: 700; font-size: 1.1rem; margin-bottom: 4px; }
+        .rest-tags { font-size: 0.85rem; color: var(--text-sub); }
+        .rating { background: #eee; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
+
+        /* FOOTER */
+        footer { background: black; color: white; padding: 60px 40px; }
+        .footer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; max-width: 1200px; margin-bottom: 40px; }
+        .footer-col h4 { font-size: 1.1rem; margin-bottom: 20px; }
+        .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .footer-col a { color: #999; text-decoration: none; font-size: 0.9rem; }
+        .footer-col a:hover { color: white; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 24px;">
+            <div style="font-size: 1.5rem; cursor: pointer;">☰</div>
+            <div class="logo">Crave<span>Eats</span></div>
+        </div>
+        <div class="search-container">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" placeholder="What are you craving?">
+        </div>
+        <div class="nav-actions">
+            <div class="address-pill">📍 710 Market St, SF • Now</div>
+            <button class="btn btn-black">Cart • 3</button>
+            <button class="btn btn-white">Log in</button>
+        </div>
+    </header>
+
+    <div class="category-scroll">
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Burgers</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Sushi</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Pizza</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Indian</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1562967960-f55ca787429c?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Salads</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1529327658704-e3c5f95a006c?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Wings</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Chinese</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Mexican</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Thai</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Dessert</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1544333346-64e4fe158ce0?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Breakfast</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Healthy</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Bakery</span></div>
+        <div class="cat-item"><img class="cat-img" src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=100&q=80"><span class="cat-name">Vegetarian</span></div>
+    </div>
+
+    <div class="promo-section">
+        <div class="promo-card green">
+            <div class="promo-title">Buy 1 Get 1 Free</div>
+            <div class="promo-desc">On selected local favorites. Limited time only!</div>
+            <button class="btn btn-white" style="width: fit-content;">Explore Now</button>
+            <div class="food-bg"></div>
+        </div>
+        <div class="promo-card orange">
+            <div class="promo-title">30% OFF Sushi</div>
+            <div class="promo-desc">Fresh rolls delivered to your door.</div>
+            <button class="btn btn-white" style="width: fit-content;">Order Sushi</button>
+            <div class="food-bg"></div>
+        </div>
+        <div class="promo-card purple">
+            <div class="promo-title">Free Delivery</div>
+            <div class="promo-desc">With Crave Premium membership trial.</div>
+            <button class="btn btn-white" style="width: fit-content;">Start Free Trial</button>
+            <div class="food-bg"></div>
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <div class="section-header">
+            <h2 class="sec-title">Popular Near You</h2>
+            <div style="font-weight: 700; text-decoration: underline; cursor: pointer;">See all</div>
+        </div>
+
+        <div class="restaurant-grid">
+            <!-- 12 Restaurant Cards -->
+            <div class="rest-card">
+                <div class="img-box">
+                    <img class="rest-img" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80">
+                    <div class="badge-offer">Buy 1 Get 1 Free</div>
+                    <div class="badge-time">20-30 min</div>
+                    <div class="fav-btn">♡</div>
+                </div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">Burger King</div>
+                        <div class="rest-tags">$ • American • Burgers</div>
+                        <div class="rest-tags" style="color:var(--green); font-weight: 600;">$0.49 Delivery Fee</div>
+                    </div>
+                    <div class="rating">4.5</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box">
+                    <img class="rest-img" src="https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=500&q=80">
+                    <div class="badge-time">35-45 min</div>
+                    <div class="fav-btn">♡</div>
+                </div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">Sushi Master</div>
+                        <div class="rest-tags">$$ • Japanese • Seafood</div>
+                        <div class="rest-tags" style="color:var(--green); font-weight: 600;">Free Delivery</div>
+                    </div>
+                    <div class="rating">4.8</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box">
+                    <img class="rest-img" src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=500&q=80">
+                    <div class="badge-offer">Top Rated</div>
+                    <div class="badge-time">15-25 min</div>
+                    <div class="fav-btn">♡</div>
+                </div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">Joe's Pizza</div>
+                        <div class="rest-tags">$$ • Italian • Pizza</div>
+                        <div class="rest-tags">$1.99 Delivery Fee</div>
+                    </div>
+                    <div class="rating">4.9</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box">
+                    <img class="rest-img" src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=500&q=80">
+                    <div class="badge-time">30-40 min</div>
+                    <div class="fav-btn">♡</div>
+                </div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">Spice Garden</div>
+                        <div class="rest-tags">$$ • Indian • Curry</div>
+                        <div class="rest-tags">Free Delivery</div>
+                    </div>
+                    <div class="rating">4.6</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box"><img class="rest-img" src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=500&q=80"></div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">BBQ Nation</div>
+                        <div class="rest-tags">$$$ • Barbecue • Meat</div>
+                        <div class="rest-tags">$3.99 Delivery Fee</div>
+                    </div>
+                    <div class="rating">4.7</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box"><img class="rest-img" src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80"></div>
+                <div class="rest-info">
+                    <div>
+                        <div class="rest-name">Green Bowl</div>
+                        <div class="rest-tags">$$ • Healthy • Salad</div>
+                        <div class="rest-tags">Free Delivery</div>
+                    </div>
+                    <div class="rating">4.4</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box"><img class="rest-img" src="https://images.unsplash.com/photo-1567620905732-2d1ec7bb7445?auto=format&fit=crop&w=500&q=80"></div>
+                <div class="rest-info">
+                    <div><div class="rest-name">Pancake House</div><div class="rest-tags">$ • Breakfast</div></div>
+                    <div class="rating">4.3</div>
+                </div>
+            </div>
+
+            <div class="rest-card">
+                <div class="img-box"><img class="rest-img" src="https://images.unsplash.com/photo-1551782450-a2132b4ba21d?auto=format&fit=crop&w=500&q=80"></div>
+                <div class="rest-info">
+                    <div><div class="rest-name">Taco Bell</div><div class="rest-tags">$ • Mexican</div></div>
+                    <div class="rating">4.1</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="#">Careers</a></li>
+                    <li><a href="#">Blog</a></li>
+                    <li><a href="#">Gift Cards</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Partners</h4>
+                <ul>
+                    <li><a href="#">Add your restaurant</a></li>
+                    <li><a href="#">Become a driver</a></li>
+                    <li><a href="#">Business accounts</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Support</h4>
+                <ul>
+                    <li><a href="#">Help Center</a></li>
+                    <li><a href="#">Contact Support</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Download</h4>
+                <ul>
+                    <li><a href="#">App Store</a></li>
+                    <li><a href="#">Google Play</a></li>
+                </ul>
+            </div>
+        </div>
+        <div style="border-top: 1px solid #333; padding-top: 40px; color: #666; font-size: 0.8rem;">
+            © 2026 CraveEats Inc. All rights reserved. Built for Gemini Cut-out Test.
+        </div>
+    </footer>
+
+</body>
+</html>

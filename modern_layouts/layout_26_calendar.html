@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 26: Calendar (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --grid-line: #dadce0;
+            --bg-body: #ffffff;
+            --text-main: #3c4043;
+            --event-blue: #039be5;
+            --event-green: #33b679;
+            --event-red: #d50000;
+            --event-purple: #8e24aa;
+            --event-graphite: #616161;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header {
+            height: 64px;
+            border-bottom: 1px solid var(--grid-line);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+        }
+        
+        .header-left { display: flex; align-items: center; gap: 20px; }
+        .logo { font-size: 1.4rem; font-weight: 400; display: flex; align-items: center; gap: 8px; color: #5f6368; }
+        .logo-icon { width: 32px; height: 32px; font-size: 1.5rem; }
+        .today-btn { border: 1px solid var(--grid-line); padding: 8px 16px; border-radius: 4px; font-weight: 500; cursor: pointer; }
+        .today-btn:hover { background: #f1f3f4; }
+        .nav-arrows { display: flex; gap: 16px; font-size: 1.2rem; cursor: pointer; color: #5f6368; }
+        .current-month { font-size: 1.4rem; font-weight: 400; color: #3c4043; }
+
+        .view-select { display: flex; align-items: center; gap: 6px; border: 1px solid var(--grid-line); padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+
+        /* MAIN LAYOUT */
+        .layout-container { flex: 1; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 256px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+        }
+        
+        .create-btn {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            border-radius: 24px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            width: fit-content;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+            color: #3c4043;
+        }
+        .create-btn:hover { box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+
+        .mini-calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            row-gap: 10px;
+            text-align: center;
+            font-size: 0.75rem;
+        }
+        .mini-cal-header { grid-column: span 7; display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 500; font-size: 0.9rem; }
+        .mini-day-head { color: #70757a; }
+        .mini-day { cursor: pointer; width: 24px; height: 24px; line-height: 24px; margin: 0 auto; border-radius: 50%; }
+        .mini-day:hover { background: #f1f3f4; }
+        .mini-day.active { background: var(--primary); color: white; }
+        .mini-day.dim { color: #ccc; }
+
+        .calendar-list { font-size: 0.9rem; }
+        .cal-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+        .checkbox { width: 18px; height: 18px; border-radius: 4px; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; color: white; }
+        .checkbox.c-blue { background: var(--event-blue); }
+        .checkbox.c-green { background: var(--event-green); }
+        .checkbox.c-purple { background: var(--event-purple); }
+        .checkbox.c-red { background: var(--event-red); }
+        .checkbox.c-graphite { background: var(--event-graphite); }
+        .checkbox::after { content: '✓'; font-size: 0.7rem; font-weight: 900; }
+
+        /* CALENDAR GRID */
+        .main-calendar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .week-header {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            border-bottom: 1px solid var(--grid-line);
+            flex-shrink: 0;
+            padding-right: 16px; /* Scrollbar offset */
+        }
+        .gmt-zone { font-size: 0.65rem; color: #70757a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; border-right: 1px solid var(--grid-line); }
+        .day-col-header { text-align: center; padding: 10px 0; border-right: 1px solid var(--grid-line); }
+        .day-name { font-size: 0.7rem; color: #70757a; font-weight: 500; text-transform: uppercase; }
+        .day-num { font-size: 1.5rem; width: 40px; height: 40px; line-height: 40px; margin: 4px auto 0; border-radius: 50%; cursor: pointer; }
+        .day-num:hover { background: #f1f3f4; }
+        .day-num.active { background: var(--primary); color: white; }
+
+        /* ALL DAY SECTION */
+        .all-day-section {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            border-bottom: 1px solid var(--grid-line);
+            flex-shrink: 0;
+            padding-right: 16px;
+        }
+        .all-day-label { font-size: 0.7rem; color: #70757a; text-align: right; padding: 4px 8px; border-right: 1px solid var(--grid-line); }
+        .all-day-grid { grid-column: 2 / span 7; position: relative; height: 30px; }
+        .all-day-event {
+            position: absolute; top: 2px; height: 24px;
+            background: var(--event-blue); color: white; font-size: 0.75rem; border-radius: 4px; padding: 4px 8px; white-space: nowrap; overflow: hidden; cursor: pointer;
+        }
+
+        .grid-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            grid-template-rows: repeat(24, 60px); /* 24 hours, 60px per hour */
+            position: relative;
+        }
+
+        /* Grid lines */
+        .time-slot {
+            border-bottom: 1px solid var(--grid-line);
+            border-right: 1px solid var(--grid-line);
+            position: relative;
+            grid-column: 1;
+        }
+        .time-label { position: relative; top: -10px; font-size: 0.75rem; color: #70757a; text-align: right; padding-right: 8px; }
+
+        .day-col-bg {
+            grid-row: 1 / span 24;
+            border-right: 1px solid var(--grid-line);
+            position: relative;
+        }
+        /* Horizontal lines for the grid body */
+        .grid-bg {
+            grid-column: 2 / span 7;
+            grid-row: 1 / span 24;
+            background: linear-gradient(to bottom, transparent 59px, var(--grid-line) 60px);
+            background-size: 100% 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* EVENTS */
+        .event {
+            position: absolute;
+            left: 2px; right: 2px;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            color: white;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 1;
+            transition: 0.1s;
+            border-left: 3px solid rgba(0,0,0,0.2);
+        }
+        .event:hover { filter: brightness(0.95); z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .ev-title { font-weight: 600; font-size: 0.8rem; }
+        .ev-time { font-size: 0.7rem; }
+
+        /* Current Time Line */
+        .current-time-line {
+            position: absolute;
+            left: 0; right: 0;
+            border-top: 2px solid #ea4335;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .current-time-dot {
+            position: absolute;
+            left: -6px; top: -5px;
+            width: 10px; height: 10px;
+            background: #ea4335;
+            border-radius: 50%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="logo-icon">📅</div>
+            <div class="logo">Calendar</div>
+            <div class="today-btn">Today</div>
+            <div class="nav-arrows"><span>&lt;</span> <span>&gt;</span></div>
+            <div class="current-month">January 2026</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div class="view-select">Week ▾</div>
+            <div style="width: 32px; height: 32px; background: purple; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center;">U</div>
+        </div>
+    </header>
+
+    <div class="layout-container">
+        
+        <aside class="sidebar">
+            <div class="create-btn">
+                <span style="font-size: 1.5rem; margin-right: 8px; color: #333;">+</span> Create
+            </div>
+
+            <div class="mini-calendar">
+                <div class="mini-cal-header">
+                    <span>January 2026</span>
+                    <span>&lt; &gt;</span>
+                </div>
+                <div class="mini-day-head">S</div><div class="mini-day-head">M</div><div class="mini-day-head">T</div><div class="mini-day-head">W</div><div class="mini-day-head">T</div><div class="mini-day-head">F</div><div class="mini-day-head">S</div>
+                
+                <div class="mini-day dim">28</div><div class="mini-day dim">29</div><div class="mini-day dim">30</div><div class="mini-day dim">31</div><div class="mini-day">1</div><div class="mini-day">2</div><div class="mini-day">3</div>
+                <div class="mini-day">4</div><div class="mini-day">5</div><div class="mini-day">6</div><div class="mini-day">7</div><div class="mini-day active">8</div><div class="mini-day">9</div><div class="mini-day">10</div>
+                <div class="mini-day">11</div><div class="mini-day">12</div><div class="mini-day">13</div><div class="mini-day">14</div><div class="mini-day">15</div><div class="mini-day">16</div><div class="mini-day">17</div>
+                <div class="mini-day">18</div><div class="mini-day">19</div><div class="mini-day">20</div><div class="mini-day">21</div><div class="mini-day">22</div><div class="mini-day">23</div><div class="mini-day">24</div>
+            </div>
+
+            <div class="calendar-list">
+                <div style="font-size: 0.85rem; font-weight: 500; color: #70757a; margin-bottom: 12px;">My calendars</div>
+                <div class="cal-item"><div class="checkbox c-blue"></div> User Name</div>
+                <div class="cal-item"><div class="checkbox c-purple"></div> Birthdays</div>
+                <div class="cal-item"><div class="checkbox c-green"></div> Tasks</div>
+                <div class="cal-item"><div class="checkbox c-red"></div> Holidays</div>
+                <div class="cal-item"><div class="checkbox c-graphite"></div> Reminders</div>
+            </div>
+        </aside>
+
+        <main class="main-calendar">
+            <div class="week-header">
+                <div class="gmt-zone">GMT+8</div>
+                <div class="day-col-header"><div class="day-name">SUN</div><div class="day-num">4</div></div>
+                <div class="day-col-header"><div class="day-name">MON</div><div class="day-num">5</div></div>
+                <div class="day-col-header"><div class="day-name">TUE</div><div class="day-num">6</div></div>
+                <div class="day-col-header"><div class="day-name">WED</div><div class="day-num">7</div></div>
+                <div class="day-col-header"><div class="day-name">THU</div><div class="day-num active">8</div></div>
+                <div class="day-col-header"><div class="day-name">FRI</div><div class="day-num">9</div></div>
+                <div class="day-col-header"><div class="day-name">SAT</div><div class="day-num">10</div></div>
+            </div>
+
+            <div class="all-day-section">
+                <div class="all-day-label">all-day</div>
+                <div class="all-day-grid">
+                    <div class="all-day-event" style="left: 14%; width: 28%; background: var(--event-red);">Vacation: Mike</div>
+                    <div class="all-day-event" style="left: 57%; width: 14%; background: var(--event-green);">Payday</div>
+                </div>
+            </div>
+
+            <div class="grid-scroll-area">
+                <!-- Time Labels -->
+                <div class="time-slot" style="grid-row: 1;"><div class="time-label">12 AM</div></div>
+                <div class="time-slot" style="grid-row: 2;"><div class="time-label">1 AM</div></div>
+                <div class="time-slot" style="grid-row: 3;"><div class="time-label">2 AM</div></div>
+                <div class="time-slot" style="grid-row: 4;"><div class="time-label">3 AM</div></div>
+                <div class="time-slot" style="grid-row: 5;"><div class="time-label">4 AM</div></div>
+                <div class="time-slot" style="grid-row: 6;"><div class="time-label">5 AM</div></div>
+                <div class="time-slot" style="grid-row: 7;"><div class="time-label">6 AM</div></div>
+                <div class="time-slot" style="grid-row: 8;"><div class="time-label">7 AM</div></div>
+                <div class="time-slot" style="grid-row: 9;"><div class="time-label">8 AM</div></div>
+                <div class="time-slot" style="grid-row: 10;"><div class="time-label">9 AM</div></div>
+                <div class="time-slot" style="grid-row: 11;"><div class="time-label">10 AM</div></div>
+                <div class="time-slot" style="grid-row: 12;"><div class="time-label">11 AM</div></div>
+                <div class="time-slot" style="grid-row: 13;"><div class="time-label">12 PM</div></div>
+                <div class="time-slot" style="grid-row: 14;"><div class="time-label">1 PM</div></div>
+                <div class="time-slot" style="grid-row: 15;"><div class="time-label">2 PM</div></div>
+                <div class="time-slot" style="grid-row: 16;"><div class="time-label">3 PM</div></div>
+                <div class="time-slot" style="grid-row: 17;"><div class="time-label">4 PM</div></div>
+                <div class="time-slot" style="grid-row: 18;"><div class="time-label">5 PM</div></div>
+                <div class="time-slot" style="grid-row: 19;"><div class="time-label">6 PM</div></div>
+                <div class="time-slot" style="grid-row: 20;"><div class="time-label">7 PM</div></div>
+                <div class="time-slot" style="grid-row: 21;"><div class="time-label">8 PM</div></div>
+                <div class="time-slot" style="grid-row: 22;"><div class="time-label">9 PM</div></div>
+                <div class="time-slot" style="grid-row: 23;"><div class="time-label">10 PM</div></div>
+                <div class="time-slot" style="grid-row: 24;"><div class="time-label">11 PM</div></div>
+                
+                <!-- Background Grid Lines -->
+                <div class="grid-bg"></div>
+
+                <!-- Day Columns Borders -->
+                <div class="day-col-bg" style="grid-column: 2;"></div>
+                <div class="day-col-bg" style="grid-column: 3;"></div>
+                <div class="day-col-bg" style="grid-column: 4;"></div>
+                <div class="day-col-bg" style="grid-column: 5;"></div>
+                <div class="day-col-bg" style="grid-column: 6;">
+                    <!-- Current Time Indicator -->
+                    <div class="current-time-line" style="top: 350px;">
+                        <div class="current-time-dot"></div>
+                    </div>
+                </div>
+                <div class="day-col-bg" style="grid-column: 7;"></div>
+                <div class="day-col-bg" style="grid-column: 8;"></div>
+
+                <!-- EVENTS (Heavy) -->
+                
+                <!-- Monday -->
+                <div class="event" style="grid-column: 3; top: 600px; height: 60px; background: var(--event-blue);">
+                    <div class="ev-title">Weekly Sync</div>
+                    <div class="ev-time">10:00 - 11:00 AM</div>
+                </div>
+                <div class="event" style="grid-column: 3; top: 780px; height: 30px; background: var(--event-graphite);">
+                    <div class="ev-title">Lunch</div>
+                </div>
+
+                <!-- Tuesday -->
+                <div class="event" style="grid-column: 4; top: 840px; height: 90px; background: var(--event-purple);">
+                    <div class="ev-title">Design Review</div>
+                    <div class="ev-time">2:00 - 3:30 PM</div>
+                </div>
+                <div class="event" style="grid-column: 4; top: 540px; height: 60px; background: var(--event-green);">
+                    <div class="ev-title">Client Meeting</div>
+                    <div class="ev-time">9:00 - 10:00 AM</div>
+                </div>
+
+                <!-- Wednesday -->
+                <div class="event" style="grid-column: 5; top: 540px; height: 120px; background: var(--event-green);">
+                    <div class="ev-title">Focus Time</div>
+                    <div class="ev-time">9:00 - 11:00 AM</div>
+                </div>
+                 <div class="event" style="grid-column: 5; top: 960px; height: 60px; background: var(--event-red);">
+                    <div class="ev-title">Dentist Appointment</div>
+                    <div class="ev-time">4:00 - 5:00 PM</div>
+                </div>
+
+                <!-- Thursday (Today) -->
+                <div class="event" style="grid-column: 6; top: 600px; height: 60px; background: var(--event-blue);">
+                    <div class="ev-title">Client Call</div>
+                    <div class="ev-time">10:00 - 11:00 AM</div>
+                </div>
+                <div class="event" style="grid-column: 6; top: 750px; height: 60px; background: var(--event-graphite);">
+                    <div class="ev-title">Lunch with Team</div>
+                    <div class="ev-time">12:30 - 1:30 PM</div>
+                </div>
+                <div class="event" style="grid-column: 6; top: 900px; height: 120px; background: var(--event-purple);">
+                    <div class="ev-title">Project Sprint Planning</div>
+                    <div class="ev-time">3:00 - 5:00 PM</div>
+                    <div>Room 302</div>
+                </div>
+                <!-- Overlapping event -->
+                <div class="event" style="grid-column: 6; top: 930px; height: 60px; width: 45%; left: 50%; background: var(--event-green);">
+                    <div class="ev-title">Code Review</div>
+                </div>
+
+                <!-- Friday -->
+                 <div class="event" style="grid-column: 7; top: 600px; height: 30px; background: var(--event-blue);">
+                    <div class="ev-title">Standup</div>
+                    <div class="ev-time">10:00 - 10:30 AM</div>
+                </div>
+                <div class="event" style="grid-column: 7; top: 1020px; height: 120px; background: var(--event-purple);">
+                    <div class="ev-title">Happy Hour</div>
+                    <div class="ev-time">5:00 - 7:00 PM</div>
+                </div>
+                
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 90: Web3 Wallet (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1a1b1e;
+            --card-bg: #25262b;
+            --primary: #339af0;
+            --text-white: #ffffff;
+            --text-gray: #909296;
+            --border: #2c2e33;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #e9ecef; height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+        /* EXTENSION FRAME */
+        .wallet-container {
+            width: 360px;
+            height: 600px;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--text-white);
+            position: relative;
+        }
+
+        /* HEADER */
+        .header {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .network-pill {
+            background: rgba(51, 154, 240, 0.1);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .network-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; }
+        
+        .account-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card-bg);
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .identicon { width: 20px; height: 20px; background: linear-gradient(45deg, #f06, #4a90e2); border-radius: 50%; }
+
+        /* HERO BALANCE */
+        .hero { text-align: center; padding: 30px 20px; }
+        .balance { font-size: 2.5rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 4px; }
+        .usd-val { color: var(--text-gray); font-size: 0.9rem; }
+
+        /* ACTIONS */
+        .action-row { display: flex; justify-content: center; gap: 24px; margin-bottom: 20px; }
+        .action-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        .circle-btn { width: 48px; height: 48px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; transition: 0.2s; }
+        .circle-btn:hover { transform: scale(1.05); }
+        .action-label { font-size: 0.8rem; font-weight: 500; }
+
+        /* TABS */
+        .tabs { display: flex; border-bottom: 1px solid var(--border); }
+        .tab { flex: 1; text-align: center; padding: 12px; font-size: 0.9rem; font-weight: 600; color: var(--text-gray); cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        /* ASSET LIST */
+        .list-container { flex: 1; overflow-y: auto; }
+        
+        .asset-item {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .asset-item:hover { background: var(--card-bg); }
+        
+        .asset-left { display: flex; align-items: center; gap: 12px; }
+        .token-icon { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; color: black; font-size: 0.8rem; }
+        
+        .asset-name { font-weight: 700; font-size: 1rem; }
+        .asset-sub { font-size: 0.8rem; color: var(--text-gray); }
+        
+        .asset-right { text-align: right; }
+        .asset-bal { font-weight: 700; font-size: 1rem; }
+        .asset-fiat { font-size: 0.8rem; color: var(--text-gray); }
+
+        /* BOTTOM NAV */
+        .bottom-nav {
+            height: 60px;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .nav-icon { font-size: 1.4rem; color: var(--text-gray); cursor: pointer; }
+        .nav-icon.active { color: var(--primary); }
+
+    </style>
+</head>
+<body>
+
+    <div class="wallet-container">
+        <div class="header">
+            <div class="network-pill"><div class="network-dot"></div> Ethereum</div>
+            <div class="account-badge">
+                <div class="identicon"></div>
+                <span>Account 1</span>
+                <span>▼</span>
+            </div>
+        </div>
+
+        <div class="hero">
+            <div class="balance">4.205 ETH</div>
+            <div class="usd-val">$12,842.50 USD <span style="color: #40c057;">+2.4%</span></div>
+        </div>
+
+        <div class="action-row">
+            <div class="action-btn">
+                <div class="circle-btn">↓</div>
+                <div class="action-label">Buy</div>
+            </div>
+            <div class="action-btn">
+                <div class="circle-btn">↑</div>
+                <div class="action-label">Send</div>
+            </div>
+            <div class="action-btn">
+                <div class="circle-btn">⇄</div>
+                <div class="action-label">Swap</div>
+            </div>
+            <div class="action-btn">
+                <div class="circle-btn">⟳</div>
+                <div class="action-label">Bridge</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active">Tokens</div>
+            <div class="tab">NFTs</div>
+            <div class="tab">Activity</div>
+        </div>
+
+        <div class="list-container">
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #627eea; color: white;">ETH</div>
+                    <div><div class="asset-name">Ethereum</div><div class="asset-sub">$3,054.20</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">4.205</div><div class="asset-fiat">$12,842.50</div></div>
+            </div>
+
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #2775ca; color: white;">USDC</div>
+                    <div><div class="asset-name">USD Coin</div><div class="asset-sub">$1.00</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">540.00</div><div class="asset-fiat">$540.00</div></div>
+            </div>
+
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #e84142; color: white;">UNI</div>
+                    <div><div class="asset-name">Uniswap</div><div class="asset-sub">$6.50</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">120.00</div><div class="asset-fiat">$780.00</div></div>
+            </div>
+
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #111; color: white;">LINK</div>
+                    <div><div class="asset-name">Chainlink</div><div class="asset-sub">$14.20</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">50.00</div><div class="asset-fiat">$710.00</div></div>
+            </div>
+
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #f7931a; color: white;">WBTC</div>
+                    <div><div class="asset-name">Wrapped BTC</div><div class="asset-sub">$98,420.00</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">0.05</div><div class="asset-fiat">$4,921.00</div></div>
+            </div>
+
+            <div class="asset-item">
+                <div class="asset-left">
+                    <div class="token-icon" style="background: #f4b731; color: white;">DAI</div>
+                    <div><div class="asset-name">Dai</div><div class="asset-sub">$1.00</div></div>
+                </div>
+                <div class="asset-right"><div class="asset-bal">200.00</div><div class="asset-fiat">$200.00</div></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-icon active">👛</div>
+            <div class="nav-icon">🧭</div>
+            <div class="nav-icon">📊</div>
+            <div class="nav-icon">⚙️</div>
+        </div>
+    </div>
+
+</body>
+</html>

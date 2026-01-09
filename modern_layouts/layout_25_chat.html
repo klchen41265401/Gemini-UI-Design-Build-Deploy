@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 25: Team Chat (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-sidebar: #3f0e40;
+            --bg-sidebar-hover: #350d36;
+            --bg-main: #ffffff;
+            --border: #e2e2e2;
+            --text-sidebar: #cfc3cf;
+            --text-main: #1d1c1d;
+            --accent: #1164a3;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Lato', sans-serif; height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            color: var(--text-sidebar);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .workspace-header {
+            height: 49px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-weight: 900;
+            font-size: 1.1rem;
+            color: white;
+            cursor: pointer;
+        }
+        .workspace-header:hover { background: var(--bg-sidebar-hover); }
+
+        .sidebar-scroll { flex: 1; overflow-y: auto; padding: 10px 0; }
+        
+        .channel-group { margin-bottom: 16px; }
+        .group-header { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 0.9rem; margin-bottom: 4px; opacity: 0.8; cursor: pointer; }
+        .group-header:hover { opacity: 1; }
+        
+        .channel-item { padding: 4px 16px; cursor: pointer; opacity: 0.8; display: flex; align-items: center; gap: 6px; }
+        .channel-item:hover { background: var(--bg-sidebar-hover); opacity: 1; }
+        .channel-item.active { background: #1164a3; color: white; opacity: 1; }
+        .channel-item.unread { color: white; font-weight: 700; opacity: 1; }
+        
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg-sidebar); }
+        .status-dot.online { background: #2bac76; }
+        .status-dot.busy { background: transparent; border: 2px solid #cfc3cf; }
+
+        /* MAIN CHAT AREA */
+        .main-col { flex: 1; display: flex; flex-direction: column; background: var(--bg-main); min-width: 0; }
+        
+        .channel-header {
+            height: 49px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            flex-shrink: 0;
+        }
+        .header-title { font-weight: 900; color: var(--text-main); font-size: 1.1rem; display: flex; align-items: center; gap: 4px; }
+        .header-desc { font-weight: 400; font-size: 0.85rem; color: #616061; margin-left: 8px; }
+
+        .chat-scroll { flex: 1; overflow-y: auto; padding: 20px 0; }
+        
+        .date-divider { position: relative; text-align: center; margin: 20px 0; }
+        .date-divider::before { content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: var(--border); z-index: 0; }
+        .date-pill { background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; position: relative; z-index: 1; color: #1d1c1d; }
+
+        .message-group { padding: 8px 20px; display: flex; gap: 10px; position: relative; }
+        .message-group:hover { background: #f8f8f8; }
+        
+        .avatar { width: 36px; height: 36px; border-radius: 4px; background: #ddd; flex-shrink: 0; }
+        
+        .msg-content { flex: 1; min-width: 0; }
+        .msg-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+        .username { font-weight: 900; color: var(--text-main); cursor: pointer; }
+        .timestamp { font-size: 0.75rem; color: #616061; }
+        
+        .msg-text { color: #1d1c1d; line-height: 1.5; font-size: 0.95rem; }
+        .msg-text code { background: #f2f2f2; color: #e01e5a; padding: 2px 4px; border-radius: 3px; font-family: monospace; border: 1px solid #e0e0e0; }
+        
+        .reactions-bar { display: flex; gap: 4px; margin-top: 4px; }
+        .reaction { background: #f2f2f2; border-radius: 12px; padding: 2px 6px; font-size: 0.8rem; border: 1px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+        .reaction:hover { background: white; border-color: #ddd; }
+        .reaction.user-reacted { background: #eef7ff; border-color: #b3d7ff; color: #1164a3; }
+        
+        .reply-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
+        .user-stack { display: flex; }
+        .mini-av { width: 16px; height: 16px; border-radius: 2px; border: 1px solid white; margin-left: -4px; background: #ccc; }
+        .reply-text { font-size: 0.8rem; font-weight: 700; color: #1164a3; }
+        .reply-last { font-size: 0.75rem; color: #616061; font-weight: 400; }
+
+        /* FILES */
+        .file-attachment {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+            width: fit-content;
+            background: white;
+        }
+        .file-icon { width: 32px; height: 32px; background: #eee; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+        .file-info { display: flex; flex-direction: column; }
+        .file-name { font-weight: 700; font-size: 0.9rem; }
+        .file-meta { font-size: 0.8rem; color: #616061; }
+
+        /* INPUT AREA */
+        .input-area { padding: 0 20px 20px; }
+        .input-box { border: 1px solid #868686; border-radius: 8px; overflow: hidden; }
+        .toolbar-top { background: #f8f8f8; border-bottom: 1px solid #ddd; padding: 4px 8px; display: flex; gap: 10px; font-weight: 700; font-size: 0.8rem; color: #616061; }
+        .main-input { width: 100%; border: none; padding: 10px; outline: none; min-height: 40px; font-family: inherit; font-size: 0.95rem; resize: none; }
+        .toolbar-bottom { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; }
+        .input-actions { display: flex; gap: 12px; color: #616061; font-size: 1.1rem; }
+        .send-btn { background: #007a5a; color: white; border: none; width: 32px; height: 32px; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        /* RIGHT THREAD PANEL */
+        .thread-panel {
+            width: 350px;
+            border-left: 1px solid var(--border);
+            background: #f8f8f8;
+            display: flex;
+            flex-direction: column;
+        }
+        .thread-header { height: 49px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); font-weight: 900; font-size: 1rem; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="workspace-header">
+            Acme Corp ⌄
+            <div style="width: 32px; height: 32px; background: white; border-radius: 50%; color: var(--bg-sidebar); display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">✏️</div>
+        </div>
+        <div class="sidebar-scroll">
+            <div class="channel-group">
+                <div class="group-header">Channels</div>
+                <div class="channel-item active"># general</div>
+                <div class="channel-item unread"># engineering</div>
+                <div class="channel-item"># design-systems</div>
+                <div class="channel-item"># announcements</div>
+                <div class="channel-item unread"># random</div>
+                <div class="channel-item"># marketing</div>
+                <div class="channel-item"># help-it</div>
+                <div class="channel-item"># finance</div>
+                <div class="channel-item"># product</div>
+                <div class="channel-item"># sales</div>
+                <div class="channel-item"># hr</div>
+                <div class="channel-item"># legal</div>
+            </div>
+            
+             <div class="channel-group">
+                <div class="group-header">Direct Messages</div>
+                <div class="channel-item"><span class="status-dot online"></span> Sarah Jenkins</div>
+                <div class="channel-item unread"><span class="status-dot online"></span> Mike Ross (3)</div>
+                <div class="channel-item"><span class="status-dot busy"></span> Rachel Zane</div>
+                <div class="channel-item"><span class="status-dot busy"></span> Harvey Specter</div>
+                <div class="channel-item"><span class="status-dot busy"></span> Louis Litt</div>
+                <div class="channel-item"><span class="status-dot online"></span> Donna Paulsen</div>
+                <div class="channel-item"><span class="status-dot online"></span> Jessica Pearson</div>
+                <div class="channel-item"><span class="status-dot busy"></span> Katrina Bennett</div>
+            </div>
+             <div class="channel-group">
+                <div class="group-header">Apps</div>
+                <div class="channel-item">GitHub</div>
+                <div class="channel-item">Jira Cloud</div>
+                <div class="channel-item">Google Calendar</div>
+                <div class="channel-item">Zoom</div>
+                <div class="channel-item">Figma</div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-col">
+        <header class="channel-header">
+            <div class="header-title"># general <span class="header-desc">Company-wide announcements and chatter</span></div>
+            <div style="display: flex; gap: -5px;">
+                <div class="avatar" style="width: 24px; height: 24px; border: 2px solid white; margin-left: -5px;"></div>
+                <div class="avatar" style="width: 24px; height: 24px; border: 2px solid white; margin-left: -5px; background: #666;"></div>
+                <div class="avatar" style="width: 24px; height: 24px; border: 2px solid white; margin-left: -5px; background: #999;"></div>
+                <span style="font-size: 0.8rem; color: #666; margin-left: 8px; font-weight: 700;">124</span>
+            </div>
+        </header>
+
+        <div class="chat-scroll">
+            <div class="date-divider"><span class="date-pill">Yesterday</span></div>
+
+            <div class="message-group">
+                <div class="avatar" style="background: #2bac76;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Mike Ross</span>
+                        <span class="timestamp">4:30 PM</span>
+                    </div>
+                    <div class="msg-text">Has anyone seen the new coffee machine in the break room? It's amazing. ☕</div>
+                    <div class="reactions-bar">
+                        <div class="reaction">☕ 5</div>
+                        <div class="reaction">❤️ 2</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="message-group">
+                <div class="avatar" style="background: #1164a3;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Sarah Jenkins</span>
+                        <span class="timestamp">4:35 PM</span>
+                    </div>
+                    <div class="msg-text">Yes! I tried the espresso, it's actually decent.</div>
+                </div>
+            </div>
+
+            <div class="date-divider"><span class="date-pill">Today</span></div>
+
+            <!-- Message 1 -->
+            <div class="message-group">
+                <div class="avatar" style="background: #e01e5a;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Jason (CEO)</span>
+                        <span class="timestamp">9:42 AM</span>
+                    </div>
+                    <div class="msg-text">Happy Monday everyone! 🚀 Just wanted to remind you all about the All-Hands meeting happening at 2 PM today. We have some exciting news to share about the Series B funding.</div>
+                    <div class="file-attachment">
+                        <div class="file-icon">PDF</div>
+                        <div class="file-info">
+                            <div class="file-name">All_Hands_Agenda.pdf</div>
+                            <div class="file-meta">1.2 MB</div>
+                        </div>
+                    </div>
+                    <div class="reactions-bar">
+                        <div class="reaction user-reacted">🔥 12</div>
+                        <div class="reaction">🙌 8</div>
+                        <div class="reaction">👀 4</div>
+                    </div>
+                    <div class="reply-bar">
+                        <div class="user-stack">
+                            <div class="mini-av"></div><div class="mini-av"></div>
+                        </div>
+                        <span class="reply-text">4 replies</span>
+                        <span class="reply-last">Last reply today at 10:05 AM</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message 2 -->
+            <div class="message-group">
+                <div class="avatar" style="background: #1164a3;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Sarah Jenkins</span>
+                        <span class="timestamp">10:15 AM</span>
+                    </div>
+                    <div class="msg-text">Has anyone seen the updated designs for the <code>/dashboard</code> route? I think Figma link is broken.</div>
+                </div>
+            </div>
+
+            <!-- Message 3 -->
+            <div class="message-group">
+                <div class="avatar" style="background: #2bac76;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Mike Ross</span>
+                        <span class="timestamp">10:18 AM</span>
+                    </div>
+                    <div class="msg-text">@Sarah Jenkins checking now... looks like permissions issue. Try this link instead: <a href="#" style="color: #1164a3;">figma.com/file/xyz...</a></div>
+                    <div class="reactions-bar">
+                        <div class="reaction">✅ 1</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Message 4 (System) -->
+            <div class="message-group" style="align-items: center;">
+                <div style="width: 36px; display: flex; justify-content: flex-end; padding-right: 4px;">➡️</div>
+                <div class="msg-content" style="color: #616061; font-style: italic;">
+                    <strong>Katherine Pearson</strong> has joined the channel.
+                </div>
+            </div>
+
+             <!-- Message 5 -->
+            <div class="message-group">
+                <div class="avatar" style="background: #ecb22e;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">DevBot</span>
+                        <span class="timestamp">11:00 AM</span>
+                        <span style="background: #ddd; font-size: 0.6rem; padding: 1px 4px; border-radius: 4px; text-transform: uppercase;">App</span>
+                    </div>
+                    <div class="msg-text">
+                        <div style="border-left: 4px solid #2bac76; padding-left: 10px;">
+                            <strong>Deployment Successful</strong><br>
+                            Project <code>acme-web</code> deployed to production in 45s.<br>
+                            <a href="#" style="color: #1164a3;">View Release Notes</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More filler for density -->
+            <div class="message-group">
+                <div class="avatar" style="background: #9c27b0;"></div>
+                <div class="msg-content">
+                    <div class="msg-header"><span class="username">Dwight Schrute</span><span class="timestamp">11:05 AM</span></div>
+                    <div class="msg-text">Who moved my stapler?!</div>
+                </div>
+            </div>
+            <div class="message-group">
+                <div class="avatar" style="background: #3f51b5;"></div>
+                <div class="msg-content">
+                    <div class="msg-header"><span class="username">Jim Halpert</span><span class="timestamp">11:06 AM</span></div>
+                    <div class="msg-text">Check the Jell-O.</div>
+                    <div class="reactions-bar"><div class="reaction">😂 15</div></div>
+                </div>
+            </div>
+            <div class="message-group">
+                <div class="avatar" style="background: #ff5722;"></div>
+                <div class="msg-content">
+                    <div class="msg-header"><span class="username">Pam Beesly</span><span class="timestamp">11:07 AM</span></div>
+                    <div class="msg-text">Classic.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-box">
+                <div class="toolbar-top">
+                    <span>B</span> <span>I</span> <span>S</span> <span style="border-left: 1px solid #ccc; margin: 0 4px;"></span> <span>Link</span> <span>List</span> <span>Code</span>
+                </div>
+                <textarea class="main-input" placeholder="Message #general"></textarea>
+                <div class="toolbar-bottom">
+                    <div class="input-actions">
+                        <span>+</span> <span>@</span> <span>😊</span> <span>📎</span>
+                    </div>
+                    <button class="send-btn">➤</button>
+                </div>
+            </div>
+             <div style="font-size: 0.75rem; color: #616061; margin-top: 4px; text-align: right;">
+                <strong>Enter</strong> to send
+            </div>
+        </div>
+    </main>
+
+    <aside class="thread-panel">
+        <div class="thread-header">
+            <div>Thread</div>
+            <div style="font-weight: 400; font-size: 1.2rem; cursor: pointer;">×</div>
+        </div>
+        <div class="chat-scroll" style="padding: 0;">
+             <div style="padding: 16px; border-bottom: 1px solid var(--border);">
+                 <div class="msg-header">
+                    <span class="username">Jason (CEO)</span>
+                    <span class="timestamp">9:42 AM</span>
+                </div>
+                <div class="msg-text">Happy Monday everyone! 🚀 Just wanted to remind you all about the All-Hands meeting...</div>
+             </div>
+             <div style="padding: 10px 16px; font-size: 0.8rem; color: #616061; display: flex; align-items: center; gap: 8px;">
+                 <div style="height: 1px; background: #ddd; flex: 1;"></div> 4 replies <div style="height: 1px; background: #ddd; flex: 1;"></div>
+             </div>
+             
+             <!-- Reply 1 -->
+             <div class="message-group">
+                <div class="avatar" style="width: 28px; height: 28px; background: #555;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Dwight</span>
+                        <span class="timestamp">9:45 AM</span>
+                    </div>
+                    <div class="msg-text">Will there be snacks?</div>
+                </div>
+             </div>
+
+             <!-- Reply 2 -->
+             <div class="message-group">
+                <div class="avatar" style="width: 28px; height: 28px; background: #999;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Jim</span>
+                        <span class="timestamp">9:46 AM</span>
+                    </div>
+                    <div class="msg-text">Asking the real questions.</div>
+                    <div class="reactions-bar">
+                         <div class="reaction">😂 2</div>
+                    </div>
+                </div>
+             </div>
+
+             <!-- Reply 3 -->
+             <div class="message-group">
+                <div class="avatar" style="width: 28px; height: 28px; background: #333;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Ryan</span>
+                        <span class="timestamp">9:50 AM</span>
+                    </div>
+                    <div class="msg-text">I'll bring the fire guy.</div>
+                </div>
+             </div>
+
+             <!-- Reply 4 -->
+             <div class="message-group">
+                <div class="avatar" style="width: 28px; height: 28px; background: #666;"></div>
+                <div class="msg-content">
+                    <div class="msg-header">
+                        <span class="username">Kelly</span>
+                        <span class="timestamp">10:05 AM</span>
+                    </div>
+                    <div class="msg-text">Can we talk about my new app idea?</div>
+                </div>
+             </div>
+        </div>
+        <div class="input-area" style="padding: 16px;">
+             <div class="input-box">
+                <textarea class="main-input" placeholder="Reply..." style="min-height: 30px;"></textarea>
+            </div>
+        </div>
+    </aside>
+
+</body>
+</html>

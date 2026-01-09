@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services Hub - Deep Ocean Edition</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --deep-ocean: #000814;
+            --surface-blue: #001d3d;
+            --ocean-blue: #003566;
+            --vibrant-cyan: #00d4ff;
+            --accent-gold: #ffc300;
+            --text-main: #edf6f9;
+            --text-muted: #8d99ae;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--deep-ocean);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* -------------------
+           Background Effects
+           ------------------- */
+        .bg-bubbles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            background-color: rgba(0, 212, 255, 0.1);
+            border-radius: 50%;
+            animation: rise infinite ease-in;
+        }
+
+        @keyframes rise {
+            0% {
+                bottom: -100px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 0.6;
+            }
+            100% {
+                bottom: 120vh;
+                transform: translateX(-50px);
+                opacity: 0;
+            }
+        }
+
+        /* -------------------
+           Header Section
+           ------------------- */
+        header {
+            background-color: var(--surface-blue);
+            padding: 2rem 4rem;
+            border-bottom: 4px solid var(--vibrant-cyan);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            color: var(--vibrant-cyan);
+            text-shadow: 0 0 15px rgba(0, 212, 255, 0.6);
+            animation: pulse-glow 3s infinite;
+        }
+
+        .brand-text h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: white;
+            line-height: 1;
+        }
+
+        .brand-text p {
+            color: var(--vibrant-cyan);
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .system-stats {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--ocean-blue);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            border-color: var(--vibrant-cyan);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .stat-icon {
+            color: var(--vibrant-cyan);
+            font-size: 1.2rem;
+        }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            font-family: 'Consolas', monospace;
+            color: white;
+        }
+
+        /* -------------------
+           Main Layout
+           ------------------- */
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 2rem;
+            gap: 2rem;
+            max-width: 1800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: var(--surface-blue);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--ocean-blue);
+            height: fit-content;
+            position: sticky;
+            top: 2rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .nav-title {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+            padding-left: 10px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-muted);
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+            padding-left: 1.5rem;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, var(--ocean-blue) 0%, transparent 100%);
+            color: var(--vibrant-cyan);
+            border-left: 4px solid var(--vibrant-cyan);
+            box-shadow: 5px 0 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Content Grid */
+        .content-area {
+            flex: 1;
+        }
+
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--ocean-blue);
+        }
+
+        .category-header h2 {
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .category-header i {
+            color: var(--vibrant-cyan);
+            font-size: 1.5rem;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* Service Card */
+        .card {
+            background: var(--surface-blue);
+            border: 1px solid var(--ocean-blue);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            height: 100%;
+        }
+
+        /* Card Hover Effects */
+        .card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--vibrant-cyan);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4), 
+                        0 0 15px rgba(0, 212, 255, 0.2);
+            z-index: 2;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--vibrant-cyan);
+            transform: scaleY(0);
+            transform-origin: bottom;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover::before {
+            transform: scaleY(1);
+        }
+
+        /* Custom Badge */
+        .badge-custom {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #ff00cc, #333399);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 5;
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { filter: brightness(100%); }
+            50% { filter: brightness(130%); }
+            100% { filter: brightness(100%); }
+        }
+
+        .card-icon-wrapper {
+            background: rgba(0, 0, 0, 0.3);
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s;
+        }
+
+        .card:hover .card-icon-wrapper {
+            background: var(--vibrant-cyan);
+            border-color: var(--vibrant-cyan);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+            transition: transform 0.3s;
+        }
+
+        .card:hover .card-icon {
+            transform: scale(1.1);
+        }
+
+        .card-title {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            flex-grow: 1;
+            margin-bottom: 1rem;
+        }
+
+        .card-footer {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .card-url {
+            font-family: 'Consolas', monospace;
+            font-size: 0.75rem;
+            color: var(--vibrant-cyan);
+            opacity: 0.7;
+        }
+
+        .card-arrow {
+            color: var(--vibrant-cyan);
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.3s;
+        }
+
+        .card:hover .card-arrow {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Animation Keyframes */
+        @keyframes pulse-glow {
+            0%, 100% { text-shadow: 0 0 15px rgba(0, 212, 255, 0.4); }
+            50% { text-shadow: 0 0 30px rgba(0, 212, 255, 0.8); }
+        }
+
+        /* Entrance Animation */
+        .stagger-enter-active,
+        .stagger-leave-active {
+            transition: all 0.5s ease;
+        }
+        .stagger-enter-from,
+        .stagger-leave-to {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        /* Scrollbar Customization */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--deep-ocean);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--ocean-blue);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--vibrant-cyan);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                position: static;
+                display: flex;
+                overflow-x: auto;
+                padding: 1rem;
+                gap: 1rem;
+                border-bottom: 1px solid var(--ocean-blue);
+            }
+            .nav-item {
+                flex-shrink: 0;
+                margin-bottom: 0;
+                border-left: none;
+                border-bottom: 4px solid transparent;
+            }
+            .nav-item:hover {
+                padding-left: 1rem;
+                background: rgba(255,255,255,0.05);
+            }
+            .nav-item.active {
+                border-left: none;
+                border-bottom: 4px solid var(--vibrant-cyan);
+                background: linear-gradient(0deg, var(--ocean-blue) 0%, transparent 100%);
+            }
+            .nav-title {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Bubble Effect -->
+    <div class="bg-bubbles" id="bubbles"></div>
+
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="brand">
+                <i class="fa-solid fa-anchor logo-icon"></i>
+                <div class="brand-text">
+                    <h1>Services Hub</h1>
+                    <p>Advanced Command Center</p>
+                </div>
+            </div>
+
+            <div class="system-stats">
+                <div class="stat-box">
+                    <i class="fa-solid fa-microchip stat-icon"></i>
+                    <div class="stat-info">
+                        <span class="stat-label">CPU</span>
+                        <span class="stat-value">{{ cpuUsage }}%</span>
+                    </div>
+                </div>
+                <div class="stat-box">
+                    <i class="fa-solid fa-memory stat-icon"></i>
+                    <div class="stat-info">
+                        <span class="stat-label">RAM</span>
+                        <span class="stat-value">{{ memUsage }}%</span>
+                    </div>
+                </div>
+                <div class="stat-box">
+                    <i class="fa-solid fa-temperature-three-quarters stat-icon"></i>
+                    <div class="stat-info">
+                        <span class="stat-label">TEMP</span>
+                        <span class="stat-value" :style="{color: tempColor}">{{ cpuTemp }}°C</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Sidebar Navigation -->
+            <aside class="sidebar">
+                <div class="nav-title">Navigation</div>
+                <div 
+                    v-for="cat in categories" 
+                    :key="cat.id"
+                    class="nav-item"
+                    :class="{ active: selectedCategory === cat.id }"
+                    @click="selectedCategory = cat.id"
+                >
+                    <i :class="cat.iconClass"></i>
+                    <span>{{ cat.name }}</span>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="content-area">
+                
+                <!-- Dynamic Category Sections -->
+                <transition-group name="stagger" tag="div">
+                    <div v-for="cat in filteredCategories" :key="cat.id" style="margin-bottom: 3rem;">
+                        <div class="category-header">
+                            <i :class="cat.iconClass"></i>
+                            <h2>{{ cat.name }}</h2>
+                        </div>
+                        
+                        <div class="services-grid">
+                            <a 
+                                v-for="service in getServicesByCategory(cat.id)" 
+                                :key="service.name"
+                                :href="service.url"
+                                target="_blank"
+                                class="card"
+                            >
+                                <div v-if="service.isCustom" class="badge-custom">DEV</div>
+                                
+                                <div class="card-icon-wrapper">
+                                    <div class="card-icon">{{ service.icon }}</div>
+                                </div>
+                                
+                                <div class="card-title">{{ service.name }}</div>
+                                <div class="card-desc">{{ service.description }}</div>
+                                
+                                <div class="card-footer">
+                                    <div class="card-url">{{ getShortUrl(service.url) }}</div>
+                                    <i class="fa-solid fa-arrow-right card-arrow"></i>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </transition-group>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // -------------------------
+        // Config & Data Simulation
+        // -------------------------
+        const CONFIG = {
+            BASE_DOMAIN: 'home.local',
+            HTTPS_PORT: 8444,
+            SERVICES: {
+                hub: 'hub', portainer: 'portainer', adminer: 'adminer', cloudbeaver: 'cloudbeaver',
+                sysinfo: 'sysinfo', netdata: 'netdata', uptime: 'uptime', cockpit: 'cockpit',
+                hardware: 'hardware', ai: 'ai', webui: 'webui', anythingllm: 'anythingllm',
+                grafana: 'grafana', prometheus: 'prometheus', n8n: 'n8n', homeassistant: 'homeassistant',
+                docs: 'docs', matrix: 'matrix', nextcloud: 'nextcloud', bookstack: 'bookstack',
+                joplin: 'joplin', onlyoffice: 'onlyoffice', git: 'git', code: 'code',
+                nocodb: 'nocodb', immich: 'immich', jellyfin: 'jellyfin', music: 'music',
+                photoprism: 'photoprism', qbit: 'qbit', vault: 'vault', auth: 'auth',
+                freshrss: 'freshrss', linkwarden: 'linkwarden', wekan: 'wekan', searx: 'searx',
+                apprise: 'apprise', discord: 'discord', erp: 'erp', softwarestore: 'softwarestore'
+            },
+            getUrl(serviceName, path = '') {
+                // For preview purpose, if not in same network, this might not resolve.
+                // Using placeholder logic or the original logic.
+                const subdomain = this.SERVICES[serviceName] || serviceName;
+                return `https://${subdomain}.${this.BASE_DOMAIN}:${this.HTTPS_PORT}${path}`;
+            }
+        };
+
+        function getServiceUrl(serviceName, path = '') {
+            return CONFIG.getUrl(serviceName, path);
+        }
+
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    selectedCategory: 'all',
+                    cpuUsage: 12,
+                    memUsage: 34,
+                    cpuTemp: 45,
+                    categories: [
+                        { id: 'all', name: 'Overview', iconClass: 'fa-solid fa-border-all' },
+                        { id: 'management', name: 'Management', iconClass: 'fa-solid fa-server' },
+                        { id: 'ai', name: 'AI & Intelligence', iconClass: 'fa-solid fa-brain' },
+                        { id: 'media', name: 'Media Center', iconClass: 'fa-solid fa-film' },
+                        { id: 'collaboration', name: 'Collaboration', iconClass: 'fa-solid fa-users' },
+                        { id: 'development', name: 'Development', iconClass: 'fa-solid fa-code' },
+                        { id: 'security', name: 'Security', iconClass: 'fa-solid fa-shield-halved' },
+                        { id: 'utilities', name: 'Utilities', iconClass: 'fa-solid fa-toolbox' },
+                        { id: 'custom', name: 'Custom Dev', iconClass: 'fa-solid fa-star' }
+                    ],
+                    services: [
+                         // Management
+                        { name: 'Portainer', icon: '🐳', description: 'Docker Container Management', url: getServiceUrl('portainer'), category: 'management' },
+                        { name: 'Coolify', icon: '🧊', description: 'App Platform (Maintenance)', url: getServiceUrl('coolify'), category: 'management' },
+                        { name: 'CloudBeaver', icon: '🐻', description: 'Universal Database Tool', url: getServiceUrl('cloudbeaver'), category: 'management' },
+                        { name: 'Adminer', icon: '🗄️', description: 'Lightweight DB Management', url: getServiceUrl('adminer'), category: 'management' },
+                        { name: 'Netdata', icon: '📊', description: 'Real-time Health Monitoring', url: getServiceUrl('netdata'), category: 'management' },
+                        { name: 'Uptime Kuma', icon: '📡', description: 'Uptime Monitoring', url: getServiceUrl('uptime'), category: 'management' },
+                        { name: 'Hardware Control', icon: '⚡', description: 'Fan & CPU Control', url: getServiceUrl('hardware'), category: 'management' },
+                        { name: 'SysInfo', icon: 'ℹ️', description: 'System Information', url: getServiceUrl('sysinfo'), category: 'management' },
+
+                        // AI
+                        { name: 'AI Hub', icon: '🤖', description: 'Unified AI Interface (React)', url: getServiceUrl('ai'), category: 'ai', isCustom: true },
+                        { name: 'AI Routing', icon: '⚙️', description: 'Model Routing Config', url: 'ai-routing-editor.html', category: 'ai', isCustom: true },
+                        { name: 'Open WebUI', icon: '💬', description: 'LLM Chat Interface', url: getServiceUrl('webui'), category: 'ai' },
+                        { name: 'AnythingLLM', icon: '📁', description: 'Document Chat & Analysis', url: getServiceUrl('anythingllm'), category: 'ai' },
+                        { name: 'n8n', icon: '🔄', description: 'Workflow Automation', url: getServiceUrl('n8n'), category: 'ai' },
+                        { name: 'Grafana', icon: '📈', description: 'Metrics Dashboard', url: getServiceUrl('grafana'), category: 'ai' },
+
+                        // Media
+                        { name: 'Immich', icon: '📸', description: 'High Performance Photo Mgmt', url: getServiceUrl('immich'), category: 'media' },
+                        { name: 'Jellyfin', icon: '🎬', description: 'Media System', url: getServiceUrl('jellyfin'), category: 'media' },
+                        { name: 'Navidrome', icon: '🎵', description: 'Music Server', url: getServiceUrl('music'), category: 'media' },
+                        { name: 'PhotoPrism', icon: '🖼️', description: 'AI Photo Organizer', url: getServiceUrl('photoprism'), category: 'media' },
+                        { name: 'qBittorrent', icon: '📥', description: 'Torrent Client', url: getServiceUrl('qbit'), category: 'media' },
+                        { name: 'Music Studio', icon: '🎹', description: 'DAW & Production', url: getServiceUrl('musicstudio'), category: 'media', isCustom: true },
+
+                        // Collaboration
+                        { name: 'Docmost', icon: '📝', description: 'Wiki & Documentation', url: getServiceUrl('docs'), category: 'collaboration' },
+                        { name: 'Matrix', icon: '💬', description: 'Secure Chat Server', url: getServiceUrl('matrix'), category: 'collaboration' },
+                        { name: 'Nextcloud', icon: '☁️', description: 'Productivity Suite', url: getServiceUrl('nextcloud'), category: 'collaboration' },
+                        { name: 'OnlyOffice', icon: '📄', description: 'Online Office Suite', url: getServiceUrl('onlyoffice'), category: 'collaboration' },
+                        
+                        // Development
+                        { name: 'GitLab', icon: '🦊', description: 'DevOps Lifecycle', url: getServiceUrl('git'), category: 'development' },
+                        { name: 'Code Server', icon: '💻', description: 'VS Code in Browser', url: getServiceUrl('code'), category: 'development' },
+                        { name: 'NocoDB', icon: '🔢', description: 'Smart Database', url: getServiceUrl('nocodb'), category: 'development' },
+
+                        // Utilities
+                        { name: 'Apprise', icon: '🔔', description: 'Push Notifications', url: getServiceUrl('apprise'), category: 'utilities' },
+                        { name: 'FreshRSS', icon: '📰', description: 'RSS Aggregator', url: getServiceUrl('freshrss'), category: 'utilities' },
+                        { name: 'Linkwarden', icon: '🔖', description: 'Bookmark Manager', url: getServiceUrl('linkwarden'), category: 'utilities' },
+                        { name: 'SearXNG', icon: '🔍', description: 'Metasearch Engine', url: getServiceUrl('searx'), category: 'utilities' },
+                        { name: 'SW Manager', icon: '💿', description: 'Linux App Manager', url: 'software-manager.html', category: 'utilities', isCustom: true },
+
+                        // Security & Custom
+                        { name: 'Vaultwarden', icon: '🔐', description: 'Password Manager', url: getServiceUrl('vault'), category: 'security' },
+                        { name: 'WireGuard', icon: '🛡️', description: 'VPN Tunnel', url: getServiceUrl('auth'), category: 'security' },
+                        { name: 'Auth Sys', icon: '👤', description: 'User Authentication', url: getServiceUrl('auth'), category: 'custom', isCustom: true },
+                        { name: 'ERP System', icon: '🏭', description: 'Enterprise Planning', url: getServiceUrl('erp'), category: 'custom', isCustom: true }
+                    ]
+                }
+            },
+            computed: {
+                filteredCategories() {
+                    if (this.selectedCategory === 'all') {
+                        return this.categories.filter(c => c.id !== 'all');
+                    }
+                    return this.categories.filter(c => c.id === this.selectedCategory);
+                },
+                tempColor() {
+                    if (this.cpuTemp > 80) return '#ff4d4d'; // red
+                    if (this.cpuTemp > 60) return '#ffca28'; // yellow
+                    return '#00d4ff'; // cyan
+                }
+            },
+            methods: {
+                getServicesByCategory(catId) {
+                    if (catId === 'custom') {
+                        return this.services.filter(s => s.isCustom);
+                    }
+                    return this.services.filter(s => s.category === catId);
+                },
+                getShortUrl(url) {
+                    try {
+                        const urlObj = new URL(url);
+                        return urlObj.hostname;
+                    } catch (e) {
+                        return url;
+                    }
+                },
+                // Simulating live data update
+                updateStats() {
+                    this.cpuUsage = Math.floor(Math.random() * 20) + 5;
+                    this.cpuTemp = Math.floor(Math.random() * 10) + 40;
+                }
+            },
+            mounted() {
+                // Generate background bubbles
+                const bubbleContainer = document.getElementById('bubbles');
+                for (let i = 0; i < 20; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    const size = Math.random() * 60 + 20 + 'px';
+                    bubble.style.width = size;
+                    bubble.style.height = size;
+                    bubble.style.left = Math.random() * 100 + '%';
+                    bubble.style.animationDuration = Math.random() * 10 + 5 + 's';
+                    bubble.style.animationDelay = Math.random() * 5 + 's';
+                    bubbleContainer.appendChild(bubble);
+                }
+
+                // Simulate stats update
+                setInterval(this.updateStats, 2000);
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

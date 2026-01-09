@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 31: Hotel Booking (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #c19b76;
+            --text-dark: #1a1a1a;
+            --text-light: #666;
+            --bg-light: #f9f9f9;
+            --border: #e0e0e0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Lato', sans-serif; color: var(--text-dark); background: white; }
+        h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+        /* HEADER */
+        header { padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .logo { font-size: 1.5rem; font-weight: 700; letter-spacing: 1px; }
+        .nav-links { display: flex; gap: 30px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+        .book-btn { background: var(--text-dark); color: white; padding: 12px 24px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; border: none; }
+
+        /* HERO GALLERY */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-rows: 250px 250px;
+            gap: 8px;
+            padding: 20px 40px;
+        }
+        .gallery-item { background: #ddd; position: relative; overflow: hidden; cursor: pointer; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; }
+        .gallery-item:hover img { transform: scale(1.05); }
+        
+        .main-img { grid-row: span 2; border-radius: 8px 0 0 8px; }
+        .corner-tr { border-radius: 0 8px 0 0; }
+        .corner-br { border-radius: 0 0 8px 0; }
+
+        /* CONTENT LAYOUT */
+        .content-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 60px;
+        }
+
+        /* LEFT COLUMN */
+        .hotel-header { margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 30px; }
+        .hotel-title { font-size: 2.5rem; margin-bottom: 10px; }
+        .hotel-loc { color: var(--text-light); display: flex; align-items: center; gap: 6px; }
+        
+        .amenities-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px; }
+        .amenity { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 20px; border: 1px solid var(--border); border-radius: 8px; transition: 0.2s; cursor: pointer; }
+        .amenity:hover { border-color: var(--primary); color: var(--primary); }
+        .am-icon { font-size: 1.5rem; }
+        .am-name { font-size: 0.8rem; font-weight: 700; }
+
+        .description { line-height: 1.8; color: var(--text-light); margin-bottom: 40px; }
+        
+        .room-list { display: flex; flex-direction: column; gap: 20px; }
+        .room-card { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .room-img { width: 240px; background: #eee; position: relative; }
+        .room-img img { width: 100%; height: 100%; object-fit: cover; }
+        .room-info { padding: 24px; flex: 1; display: flex; flex-direction: column; }
+        .room-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+        .room-price { color: var(--primary); font-size: 1.3rem; font-weight: 700; margin-top: auto; }
+        .book-room-btn { align-self: flex-end; padding: 10px 20px; border: 1px solid var(--text-dark); background: transparent; cursor: pointer; font-weight: 700; margin-top: -30px; }
+        .book-room-btn:hover { background: var(--text-dark); color: white; }
+
+        /* REVIEWS */
+        .reviews-section { margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--border); }
+        .review-card { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .reviewer { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .rev-avatar { width: 40px; height: 40px; border-radius: 50%; background: #ccc; }
+        
+        /* RIGHT COLUMN (STICKY BOOKING) */
+        .booking-widget {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 100px;
+        }
+        
+        .price-display { font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; font-family: 'Playfair Display', serif; }
+        .price-display span { font-size: 1rem; color: var(--text-light); font-family: 'Lato', sans-serif; font-weight: 400; }
+
+        .date-picker {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .date-row { display: flex; border-bottom: 1px solid var(--border); }
+        .date-col { flex: 1; padding: 12px; }
+        .date-col:first-child { border-right: 1px solid var(--border); }
+        .d-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+        .d-val { font-size: 0.9rem; }
+        .guest-row { padding: 12px; }
+
+        .submit-btn { width: 100%; background: var(--primary); color: white; border: none; padding: 16px; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .submit-btn:hover { background: #a58260; }
+        
+        .charge-row { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--text-light); font-size: 0.9rem; }
+        .total-row { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); font-weight: 700; font-size: 1.1rem; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">LUXE.</div>
+        <nav class="nav-links">
+            <div>Destinations</div>
+            <div>Experiences</div>
+            <div>About</div>
+            <div>Journal</div>
+        </nav>
+        <button class="book-btn">Book Now</button>
+    </header>
+
+    <div class="gallery-grid">
+        <div class="gallery-item main-img"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80"></div>
+        <div class="gallery-item"><img src="https://images.unsplash.com/photo-1571896349842-6e53ce41e86a?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"></div>
+        <div class="gallery-item corner-tr"><img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"></div>
+        <div class="gallery-item"><img src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"></div>
+        <div class="gallery-item corner-br"><img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"></div>
+    </div>
+
+    <div class="content-container">
+        
+        <main>
+            <div class="hotel-header">
+                <h1 class="hotel-title">The Grand Azure Resort</h1>
+                <div class="hotel-loc">📍 Amalfi Coast, Italy • ★★★★★ 5-Star Luxury</div>
+            </div>
+
+            <div class="amenities-grid">
+                <div class="amenity"><span class="am-icon">🏊</span><span class="am-name">Infinity Pool</span></div>
+                <div class="amenity"><span class="am-icon">💆</span><span class="am-name">Spa & Wellness</span></div>
+                <div class="amenity"><span class="am-icon">🍽️</span><span class="am-name">Fine Dining</span></div>
+                <div class="amenity"><span class="am-icon">🛥️</span><span class="am-name">Private Yacht</span></div>
+                <div class="amenity"><span class="am-icon">🏋️</span><span class="am-name">Gym</span></div>
+                <div class="amenity"><span class="am-icon">🍸</span><span class="am-name">Rooftop Bar</span></div>
+                <div class="amenity"><span class="am-icon">🅿️</span><span class="am-name">Valet Parking</span></div>
+                <div class="amenity"><span class="am-icon">🛎️</span><span class="am-name">24h Concierge</span></div>
+            </div>
+
+            <div class="description">
+                <p>Perched on the dramatic cliffs of the Amalfi Coast, The Grand Azure offers an unparalleled experience of luxury and tranquility. Every room features panoramic sea views, hand-crafted Italian furniture, and private terraces.</p>
+                <p>Indulge in our Michelin-starred restaurant, relax in our world-class spa, or take a private boat tour along the coastline. This is not just a hotel; it's a destination.</p>
+            </div>
+
+            <h3 style="margin-bottom: 20px;">Available Rooms</h3>
+            <div class="room-list">
+                <div class="room-card">
+                    <div class="room-img"><img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80"></div>
+                    <div class="room-info">
+                        <div class="room-title">Deluxe Sea View Suite</div>
+                        <p style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">King Bed • 45m² • Balcony • Breakfast Included</p>
+                        <ul style="font-size: 0.8rem; color: #888; padding-left: 16px;">
+                            <li>Rain shower</li>
+                            <li>Mini bar</li>
+                            <li>Smart TV</li>
+                        </ul>
+                        <div class="room-price">$850 / night</div>
+                        <button class="book-room-btn">Select</button>
+                    </div>
+                </div>
+                <div class="room-card">
+                    <div class="room-img"><img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80"></div>
+                    <div class="room-info">
+                        <div class="room-title">Presidential Villa</div>
+                        <p style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">2 Bedrooms • Private Pool • 120m² • Butler Service</p>
+                        <ul style="font-size: 0.8rem; color: #888; padding-left: 16px;">
+                            <li>Private terrace</li>
+                            <li>Jacuzzi</li>
+                            <li>Living room</li>
+                        </ul>
+                        <div class="room-price">$2,400 / night</div>
+                        <button class="book-room-btn">Select</button>
+                    </div>
+                </div>
+                <div class="room-card">
+                    <div class="room-img"><img src="https://images.unsplash.com/photo-1590490360182-c33d57733427?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80"></div>
+                    <div class="room-info">
+                        <div class="room-title">Junior Suite</div>
+                        <p style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">Queen Bed • 35m² • Garden View</p>
+                        <div class="room-price">$650 / night</div>
+                        <button class="book-room-btn">Select</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reviews-section">
+                <h3 style="margin-bottom: 20px;">Guest Reviews (4.9/5)</h3>
+                <div class="review-card">
+                    <div class="reviewer">
+                        <div class="rev-avatar"></div>
+                        <div><strong>Alice M.</strong> <span style="font-size:0.8rem; color:#666;">• Stayed Oct 2025</span></div>
+                    </div>
+                    <p style="font-size: 0.9rem; color: #444;">Absolutely stunning. The view from the room was breathtaking. Service was impeccable.</p>
+                </div>
+                <div class="review-card">
+                    <div class="reviewer">
+                        <div class="rev-avatar" style="background:#555;"></div>
+                        <div><strong>Bob D.</strong> <span style="font-size:0.8rem; color:#666;">• Stayed Sep 2025</span></div>
+                    </div>
+                    <p style="font-size: 0.9rem; color: #444;">Pricey, but worth every penny for a special occasion. The infinity pool is a dream.</p>
+                </div>
+            </div>
+        </main>
+
+        <aside>
+            <div class="booking-widget">
+                <div class="price-display">$850 <span>night</span></div>
+                
+                <div class="date-picker">
+                    <div class="date-row">
+                        <div class="date-col">
+                            <div class="d-label">Check-in</div>
+                            <div class="d-val">Oct 14, 2026</div>
+                        </div>
+                        <div class="date-col">
+                            <div class="d-label">Check-out</div>
+                            <div class="d-val">Oct 19, 2026</div>
+                        </div>
+                    </div>
+                    <div class="guest-row">
+                        <div class="d-label">Guests</div>
+                        <div class="d-val">2 Adults</div>
+                    </div>
+                </div>
+
+                <button class="submit-btn">Reserve</button>
+                <div style="text-align: center; font-size: 0.8rem; margin-top: 10px; color: #666;">You won't be charged yet</div>
+
+                <div style="margin-top: 20px;">
+                    <div class="charge-row"><span>$850 x 5 nights</span><span>$4,250</span></div>
+                    <div class="charge-row"><span>Cleaning fee</span><span>$150</span></div>
+                    <div class="charge-row"><span>Service fee</span><span>$300</span></div>
+                    <div class="total-row"><span>Total</span><span>$4,700</span></div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 40: Real Estate Map (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gray: #f5f6f7;
+            --primary: #0061df;
+            --text-main: #2a2a33;
+            --text-sub: #696974;
+            --border: #e6e6eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Public Sans', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; color: var(--text-main); }
+
+        /* HEADER */
+        header {
+            height: 64px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+            background: white;
+            z-index: 20;
+        }
+        
+        .logo { font-weight: 700; font-size: 1.4rem; color: var(--primary); margin-right: 20px; }
+        
+        .search-area {
+            flex: 1;
+            max-width: 500px;
+            display: flex;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            height: 40px;
+            overflow: hidden;
+        }
+        .search-input { flex: 1; border: none; padding: 0 12px; font-size: 0.95rem; outline: none; }
+        .search-btn { background: var(--primary); color: white; border: none; padding: 0 16px; font-weight: 600; cursor: pointer; }
+
+        .nav-items { display: flex; gap: 24px; font-weight: 600; font-size: 0.9rem; margin-left: 20px; }
+        .nav-link { cursor: pointer; }
+        .nav-link:hover { color: var(--primary); }
+
+        /* FILTER BAR */
+        .filter-bar {
+            height: 50px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 12px;
+            background: white;
+            flex-shrink: 0;
+        }
+        .filter-pill { border: 1px solid #ccc; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .filter-pill:hover { border-color: var(--primary); color: var(--primary); background: #f0f7ff; }
+        .filter-pill.active { background: #e6f2ff; border-color: var(--primary); color: var(--primary); font-weight: 600; }
+
+        /* CONTENT */
+        .content-split { flex: 1; display: flex; overflow: hidden; }
+
+        /* LISTING (LEFT) */
+        .listings-panel {
+            width: 750px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .list-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline; }
+        .result-count { font-weight: 600; font-size: 1.1rem; }
+        .sort-select { font-size: 0.9rem; color: var(--primary); font-weight: 600; cursor: pointer; }
+
+        .listings-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .home-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: 0.2s;
+            background: white;
+            display: flex;
+            flex-direction: column;
+        }
+        .home-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        
+        .card-img-box {
+            height: 200px;
+            background: #eee;
+            position: relative;
+        }
+        .home-img { width: 100%; height: 100%; object-fit: cover; }
+        .status-tag { position: absolute; top: 8px; left: 8px; background: rgba(255,255,255,0.9); padding: 2px 6px; font-size: 0.65rem; font-weight: 700; border-radius: 2px; text-transform: uppercase; color: var(--text-main); }
+        .like-btn { position: absolute; top: 8px; right: 8px; color: white; font-size: 1.2rem; text-shadow: 0 1px 3px rgba(0,0,0,0.5); cursor: pointer; }
+
+        .card-content { padding: 12px; display: flex; flex-direction: column; flex: 1; }
+        .price { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+        .details { font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+        .details span { margin: 0 4px; color: #ccc; }
+        .address { font-size: 0.85rem; color: var(--text-sub); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .broker { font-size: 0.7rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; margin-top: auto; }
+        
+        .tags-row { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+        .tag { font-size: 0.7rem; background: #f0f2f5; color: #555; padding: 2px 6px; border-radius: 4px; }
+
+        /* MAP (RIGHT) */
+        .map-container {
+            flex: 1;
+            background: #e5e3df;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Map Markers */
+        .map-marker {
+            position: absolute;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            transform: translate(-50%, -100%);
+            cursor: pointer;
+            border: 1px solid #ccc;
+            white-space: nowrap;
+            transition: z-index 0s, transform 0.2s;
+        }
+        .map-marker::after {
+            content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+            border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid white;
+        }
+        .map-marker:hover { background: var(--primary); color: white; border-color: var(--primary); z-index: 100; transform: translate(-50%, -100%) scale(1.1); }
+        .map-marker:hover::after { border-top-color: var(--primary); }
+        .map-marker.visited { color: #888; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center;">
+            <div class="logo">Estately</div>
+            <div class="nav-items">
+                <span class="nav-link" style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 20px;">Buy</span>
+                <span class="nav-link">Rent</span>
+                <span class="nav-link">Sell</span>
+                <span class="nav-link">Mortgage</span>
+            </div>
+        </div>
+        <div class="search-area">
+            <input class="search-input" type="text" value="Seattle, WA">
+            <button class="search-btn">🔍</button>
+        </div>
+        <div class="nav-items">
+            <span class="nav-link">Saved</span>
+            <span class="nav-link">Sign in</span>
+        </div>
+    </header>
+
+    <div class="filter-bar">
+        <div class="filter-pill active">For Sale</div>
+        <div class="filter-pill">Price</div>
+        <div class="filter-pill">Beds & Baths</div>
+        <div class="filter-pill">Home Type</div>
+        <div class="filter-pill">More</div>
+        <div style="margin-left: auto; display: flex; gap: 12px; align-items: center;">
+            <span style="font-size: 0.8rem; color: var(--text-sub); cursor: pointer;">Save search</span>
+        </div>
+    </div>
+
+    <div class="content-split">
+        
+        <aside class="listings-panel">
+            <div class="list-header">
+                <div class="result-count">42 Homes For Sale</div>
+                <div class="sort-select">Sort: Newest ▾</div>
+            </div>
+            
+            <div class="listings-scroll">
+                <!-- Card 1 -->
+                <div class="home-card">
+                    <div class="card-img-box">
+                        <div class="status-tag">New - 4 hours ago</div>
+                        <div class="like-btn">♡</div>
+                        <img class="home-img" src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=400&q=80">
+                    </div>
+                    <div class="card-content">
+                        <div class="price">$1,250,000</div>
+                        <div class="details">3 bds <span>|</span> 2 ba <span>|</span> 1,840 sqft</div>
+                        <div class="address">2401 Queen Anne Ave N, Seattle, WA 98109</div>
+                        <div class="tags-row"><span class="tag">Garage</span><span class="tag">View</span></div>
+                        <div class="broker">RED FIN CORP</div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="home-card">
+                    <div class="card-img-box">
+                        <div class="status-tag">Open House Sat</div>
+                        <div class="like-btn">♡</div>
+                        <img class="home-img" src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=400&q=80">
+                    </div>
+                    <div class="card-content">
+                        <div class="price">$899,000</div>
+                        <div class="details">2 bds <span>|</span> 1 ba <span>|</span> 950 sqft</div>
+                        <div class="address">1420 E Pine St #402, Seattle, WA 98122</div>
+                        <div class="tags-row"><span class="tag">Condo</span><span class="tag">Gym</span></div>
+                        <div class="broker">WINDERMERE</div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="home-card">
+                    <div class="card-img-box">
+                        <div class="like-btn">♡</div>
+                        <img class="home-img" src="https://images.unsplash.com/photo-1600596542815-27b88e955031?auto=format&fit=crop&w=400&q=80">
+                    </div>
+                    <div class="card-content">
+                        <div class="price">$2,450,000</div>
+                        <div class="details">4 bds <span>|</span> 3.5 ba <span>|</span> 3,200 sqft</div>
+                        <div class="address">3812 42nd Ave NE, Seattle, WA 98105</div>
+                        <div class="tags-row"><span class="tag">Waterfront</span><span class="tag">Pool</span></div>
+                        <div class="broker">COMPASS</div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="home-card">
+                    <div class="card-img-box">
+                        <div class="status-tag">Price Cut: $50k</div>
+                        <div class="like-btn">♡</div>
+                        <img class="home-img" src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=400&q=80">
+                    </div>
+                    <div class="card-content">
+                        <div class="price">$725,000</div>
+                        <div class="details">2 bds <span>|</span> 2 ba <span>|</span> 1,100 sqft</div>
+                        <div class="address">800 5th Ave, Seattle, WA 98104</div>
+                        <div class="tags-row"><span class="tag">Downtown</span></div>
+                        <div class="broker">KELLER WILLIAMS</div>
+                    </div>
+                </div>
+
+                <!-- More Cards for density -->
+                <div class="home-card"><div class="card-img-box"><img class="home-img" src="https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=400&q=80"></div><div class="card-content"><div class="price">$650,000</div><div class="details">2 bds <span>|</span> 1 ba</div><div class="address">123 Pine St, Seattle</div><div class="broker">ZILLOW</div></div></div>
+                <div class="home-card"><div class="card-img-box"><img class="home-img" src="https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83?auto=format&fit=crop&w=400&q=80"></div><div class="card-content"><div class="price">$1,100,000</div><div class="details">3 bds <span>|</span> 2.5 ba</div><div class="address">456 Oak Ave, Seattle</div><div class="broker">RED FIN</div></div></div>
+                <div class="home-card"><div class="card-img-box"><img class="home-img" src="https://images.unsplash.com/photo-1560184897-ae75f418493e?auto=format&fit=crop&w=400&q=80"></div><div class="card-content"><div class="price">$3,200,000</div><div class="details">5 bds <span>|</span> 4 ba</div><div class="address">789 Lake Dr, Seattle</div><div class="broker">LUXE</div></div></div>
+                <div class="home-card"><div class="card-img-box"><img class="home-img" src="https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=400&q=80"></div><div class="card-content"><div class="price">$950,000</div><div class="details">3 bds <span>|</span> 2 ba</div><div class="address">321 Maple St, Seattle</div><div class="broker">COMPASS</div></div></div>
+            </div>
+        </aside>
+
+        <main class="map-container">
+            <!-- Simulated Map Background -->
+            <div style="width: 100%; height: 100%; background: #e3e1dd; opacity: 0.6; background-image: radial-gradient(#ccc 1px, transparent 1px); background-size: 20px 20px;"></div>
+            
+            <!-- Markers -->
+            <div class="map-marker" style="top: 40%; left: 30%; z-index: 10;">$1.25M</div>
+            <div class="map-marker" style="top: 50%; left: 60%; background: #2a2a33; color: white; border: none; z-index: 20;">$899k</div>
+            <div class="map-marker" style="top: 20%; left: 45%;">$2.45M</div>
+            <div class="map-marker" style="top: 70%; left: 35%;">$725k</div>
+            <div class="map-marker visited" style="top: 60%; left: 70%;">$1.1M</div>
+            <div class="map-marker" style="top: 30%; left: 80%;">$3.2M</div>
+            <div class="map-marker" style="top: 25%; left: 55%;">$650k</div>
+            <div class="map-marker" style="top: 65%; left: 45%;">$950k</div>
+            <div class="map-marker" style="top: 35%; left: 65%;">$1.1M</div>
+            
+            <div style="position: absolute; bottom: 20px; right: 20px; background: white; padding: 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); font-size: 1.2rem; display: flex; flex-direction: column; gap: 4px;">
+                <div style="cursor: pointer;">+</div>
+                <div style="cursor: pointer;">−</div>
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

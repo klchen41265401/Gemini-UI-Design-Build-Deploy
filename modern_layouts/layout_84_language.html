@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 84: Language App (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --primary: #58cc02;
+            --primary-shadow: #58a700;
+            --text-main: #3c3c3c;
+            --gray-light: #e5e5e5;
+            --gray-dark: #afaeb3;
+            --gold: #ffc800;
+            --blue: #1cb0f6;
+            --purple: #ce82ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Nunito', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            padding: 20px;
+            border-right: 2px solid var(--gray-light);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        
+        .logo { font-size: 2rem; font-weight: 800; color: var(--primary); margin-bottom: 20px; padding-left: 10px; }
+        
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #777;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border: 2px solid transparent;
+            font-size: 0.9rem;
+            transition: 0.1s;
+        }
+        .nav-item:hover { background: #f7f7f7; }
+        .nav-item.active { background: #ddf4ff; color: var(--blue); border-color: #84d8ff; }
+        
+        .nav-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+
+        /* MAIN CONTENT (PATH) */
+        .main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+            background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9IiNlNWU1ZTUiLz48L3N2Zz4=');
+        }
+
+        .path-container {
+            width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            padding-bottom: 100px;
+        }
+
+        .unit-header {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 0 var(--primary-shadow);
+            position: relative;
+            z-index: 20;
+        }
+        .unit-info h2 { font-size: 1.5rem; margin-bottom: 4px; }
+        .unit-info p { opacity: 0.9; font-weight: 600; font-size: 1.1rem; }
+        .guide-btn { background: white; color: var(--primary); padding: 12px 24px; border-radius: 12px; font-weight: 700; text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 0 #ddd; border: 2px solid transparent; transition: 0.1s; }
+        .guide-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* LEVEL NODES */
+        .level-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .level-node {
+            width: 70px;
+            height: 70px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 6px 0 var(--primary-shadow);
+            color: white;
+            font-size: 2rem;
+            transition: 0.1s;
+        }
+        .level-node:active:not(.locked) { transform: translateY(6px); box-shadow: none; }
+        
+        .level-node.locked { background: #e5e5e5; box-shadow: 0 6px 0 #cdcdcd; color: #afafaf; cursor: not-allowed; }
+        .level-node.gold { background: var(--gold); box-shadow: 0 6px 0 #cb9f00; }
+        .level-node.purple { background: var(--purple); box-shadow: 0 6px 0 #a462cc; }
+
+        .crown-icon { position: absolute; top: -20px; right: -10px; font-size: 2rem; transform: rotate(20deg); text-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+        .star-rating { position: absolute; bottom: -25px; display: flex; gap: 2px; }
+        .star-mini { color: var(--gold); font-size: 0.8rem; }
+
+        /* Simulated Path Snake */
+        .pos-center { margin-left: 0; }
+        .pos-left-1 { margin-right: 80px; }
+        .pos-left-2 { margin-right: 140px; }
+        .pos-right-1 { margin-left: 80px; }
+        .pos-right-2 { margin-left: 140px; }
+
+        /* Character */
+        .mascot { width: 120px; position: absolute; right: -140px; top: 20px; animation: bounce 2s infinite ease-in-out; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* RIGHT PANEL */
+        .sidebar-right {
+            width: 380px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            border-left: 2px solid var(--gray-light);
+            overflow-y: auto;
+        }
+
+        .stats-bar { display: flex; gap: 20px; justify-content: space-between; margin-bottom: 10px; }
+        .stat-pill { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; color: #777; cursor: pointer; }
+        .stat-pill:hover { opacity: 0.8; }
+        .fire { color: #ff9600; }
+        .gem { color: #1cb0f6; }
+        .heart { color: #ff4b4b; }
+
+        .widget-box { border: 2px solid var(--gray-light); border-radius: 16px; padding: 20px; }
+        .widget-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .view-all { color: var(--blue); font-size: 0.9rem; text-transform: uppercase; cursor: pointer; }
+
+        .leaderboard-item { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 4px; border-radius: 8px; cursor: pointer; }
+        .leaderboard-item:hover { background: #f7f7f7; }
+        .rank-num { font-weight: 700; color: var(--primary); width: 20px; text-align: center; }
+        .user-av { width: 40px; height: 40px; background: #ddd; border-radius: 50%; border: 2px solid transparent; }
+        .user-name { font-weight: 700; flex: 1; }
+        .user-xp { color: var(--gray-dark); font-weight: 700; }
+
+        .daily-quest { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .quest-icon { font-size: 2rem; }
+        .quest-info { flex: 1; }
+        .quest-desc { font-weight: 800; font-size: 0.95rem; margin-bottom: 6px; }
+        .quest-bar-bg { height: 12px; background: #e5e5e5; border-radius: 6px; overflow: hidden; }
+        .quest-bar-fill { height: 100%; background: var(--gold); width: 70%; transition: width 0.5s; }
+
+        /* Promotion Box */
+        .promo-box { background: #111; color: white; border-radius: 16px; padding: 20px; text-align: center; }
+        .promo-title { color: var(--gold); font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; }
+        .promo-btn { width: 100%; background: white; color: #111; padding: 10px; border-radius: 12px; font-weight: 800; text-transform: uppercase; margin-top: 16px; cursor: pointer; border: none; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">duolingo</div>
+        <div class="nav-item active"><div class="nav-icon">🏠</div> Learn</div>
+        <div class="nav-item"><div class="nav-icon">💪</div> Practice</div>
+        <div class="nav-item"><div class="nav-icon">🏆</div> Leaderboard</div>
+        <div class="nav-item"><div class="nav-icon">🛒</div> Shop</div>
+        <div class="nav-item"><div class="nav-icon">👤</div> Profile</div>
+        <div class="nav-item"><div class="nav-icon">⋯</div> More</div>
+    </nav>
+
+    <div class="main-scroll">
+        <div class="path-container">
+            <!-- Unit Header -->
+            <div class="unit-header">
+                <div class="unit-info">
+                    <h2>Unit 3</h2>
+                    <p>Order food, describe people</p>
+                </div>
+                <button class="guide-btn">Guidebook</button>
+            </div>
+
+            <!-- Path Nodes (Snake Pattern) -->
+            <div class="level-row pos-center">
+                <div class="level-node gold">★<div class="crown-icon">👑</div><div class="star-rating"><span class="star-mini">★</span><span class="star-mini">★</span><span class="star-mini">★</span></div></div>
+            </div>
+            
+            <div class="level-row pos-left-1">
+                <div class="level-node gold">📚<div class="star-rating"><span class="star-mini">★</span><span class="star-mini">★</span><span class="star-mini">★</span></div></div>
+            </div>
+            
+            <div class="level-row pos-left-2">
+                <div class="level-node purple" style="position: relative;">🎁<div style="position: absolute; top: -10px; right: -10px; background: var(--blue); width: 24px; height: 24px; border-radius: 50%; border:2px solid white;"></div></div>
+                <img class="mascot" src="https://d35aaqx5ub95lt.cloudfront.net/images/feff877bdfdf29ec72765275cb987627.svg">
+            </div>
+            
+            <div class="level-row pos-left-1">
+                <div class="level-node" style="background: var(--blue); box-shadow: 0 6px 0 #1899d6;">🏋️</div>
+            </div>
+            
+            <div class="level-row pos-center">
+                <div class="level-node locked">🔒</div>
+            </div>
+            
+            <div class="level-row pos-right-1">
+                <div class="level-node locked">🔒</div>
+            </div>
+            
+            <div class="level-row pos-right-2">
+                <div class="level-node locked">🔒</div>
+            </div>
+
+            <div class="level-row pos-right-1">
+                <div class="level-node locked">🔒</div>
+            </div>
+
+            <div class="level-row pos-center">
+                <div class="level-node locked">🏆</div>
+            </div>
+
+            <div class="unit-header" style="margin-top: 40px; background: var(--purple); box-shadow: 0 4px 0 #a462cc;">
+                <div class="unit-info">
+                    <h2>Unit 4</h2>
+                    <p>Travel plans, directions</p>
+                </div>
+                <button class="guide-btn" style="color: var(--purple);">Guidebook</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="sidebar-right">
+        <div class="stats-bar">
+            <div class="stat-pill"><span class="fire">🔥</span> 12</div>
+            <div class="stat-pill"><span class="gem">💎</span> 1450</div>
+            <div class="stat-pill"><span class="heart">❤️</span> 5</div>
+        </div>
+
+        <div class="promo-box">
+            <div class="promo-title">Try Super Duolingo</div>
+            <p>No ads, personalized practice, and unlimited hearts!</p>
+            <button class="promo-btn">Try 2 Weeks Free</button>
+        </div>
+
+        <div class="widget-box">
+            <div class="widget-title">Daily Quests <span class="view-all">View All</span></div>
+            <div class="daily-quest">
+                <div class="quest-icon">⚡</div>
+                <div class="quest-info">
+                    <div class="quest-desc">Earn 50 XP</div>
+                    <div class="quest-bar-bg"><div class="quest-bar-fill" style="width: 80%;"></div></div>
+                </div>
+            </div>
+            <div class="daily-quest">
+                <div class="quest-icon">🎯</div>
+                <div class="quest-info">
+                    <div class="quest-desc">Score 90% or higher in 3 lessons</div>
+                    <div class="quest-bar-bg"><div class="quest-bar-fill" style="width: 33%; background: var(--blue);"></div></div>
+                </div>
+            </div>
+            <div class="daily-quest">
+                <div class="quest-icon">🎧</div>
+                <div class="quest-info">
+                    <div class="quest-desc">Complete 2 listening exercises</div>
+                    <div class="quest-bar-bg"><div class="quest-bar-fill" style="width: 0%; background: var(--purple);"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="widget-box">
+            <div class="widget-title">Diamond League <span>12h remaining</span></div>
+            <div class="leaderboard-item">
+                <div class="rank-num">1</div>
+                <div class="user-av" style="background: #a5ed6e;"></div>
+                <div class="user-name">LanguageMaster</div>
+                <div class="user-xp">1420 XP</div>
+            </div>
+            <div class="leaderboard-item" style="background: #e5e5e5; border: 2px solid var(--primary);">
+                <div class="rank-num">2</div>
+                <div class="user-av" style="background: var(--primary);"></div>
+                <div class="user-name">You</div>
+                <div class="user-xp">1250 XP</div>
+            </div>
+            <div class="leaderboard-item">
+                <div class="rank-num">3</div>
+                <div class="user-av" style="background: #ce82ff;"></div>
+                <div class="user-name">PolyGlot99</div>
+                <div class="user-xp">980 XP</div>
+            </div>
+            <div class="leaderboard-item">
+                <div class="rank-num">4</div>
+                <div class="user-av" style="background: #ff9600;"></div>
+                <div class="user-name">SpanishLearner</div>
+                <div class="user-xp">850 XP</div>
+            </div>
+            <div class="leaderboard-item">
+                <div class="rank-num">5</div>
+                <div class="user-av" style="background: #1cb0f6;"></div>
+                <div class="user-name">DuoFan</div>
+                <div class="user-xp">720 XP</div>
+            </div>
+        </div>
+    </aside>
+
+</body>
+</html>

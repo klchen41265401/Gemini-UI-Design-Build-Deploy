@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 24: Masonry Gallery (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --text-main: #111111;
+            --overlay-bg: rgba(0,0,0,0.4);
+            --btn-bg: #e60023;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg-body); color: var(--text-main); }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 100;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .logo { width: 40px; height: 40px; background: var(--btn-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 1.2rem; cursor: pointer; }
+        .nav-btn { padding: 12px 16px; border-radius: 24px; font-weight: 700; cursor: pointer; }
+        .nav-btn.active { background: black; color: white; }
+        .nav-btn:hover:not(.active) { background: #f0f0f0; }
+
+        .search-bar { flex: 1; background: #e9e9e9; height: 48px; border-radius: 24px; display: flex; align-items: center; padding: 0 20px; color: #767676; font-size: 1rem; }
+        .search-bar:hover { background: #e1e1e1; }
+        
+        .icon-btn { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #5f5f5f; cursor: pointer; border-radius: 50%; }
+        .icon-btn:hover { background: #f0f0f0; }
+
+        /* MASONRY GRID */
+        .masonry-container {
+            column-count: 5;
+            column-gap: 16px;
+            padding: 16px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1400px) { .masonry-container { column-count: 4; } }
+        @media (max-width: 1100px) { .masonry-container { column-count: 3; } }
+        @media (max-width: 800px) { .masonry-container { column-count: 2; } }
+
+        .pin-card {
+            break-inside: avoid;
+            margin-bottom: 16px;
+            border-radius: 16px;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        
+        .pin-image {
+            width: 100%;
+            display: block;
+            border-radius: 16px;
+        }
+
+        /* Overlay on hover */
+        .pin-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 12px;
+            border-radius: 16px;
+        }
+        .pin-card:hover .pin-overlay { opacity: 1; }
+
+        .overlay-top { display: flex; justify-content: flex-end; }
+        .save-btn { background: var(--btn-bg); color: white; border: none; padding: 12px 20px; border-radius: 24px; font-weight: 700; cursor: pointer; }
+        .save-btn:hover { filter: brightness(0.9); }
+
+        .overlay-bottom { display: flex; justify-content: space-between; align-items: center; }
+        .source-pill { background: rgba(255,255,255,0.9); padding: 6px 12px; border-radius: 16px; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; color: black; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .action-cluster { display: flex; gap: 8px; }
+        .mini-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; }
+
+        .pin-meta { padding: 8px 4px 16px 4px; }
+        .pin-title { font-size: 0.9rem; font-weight: 600; line-height: 1.2; margin-bottom: 4px; color: #111; }
+        .pin-user { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #111; }
+        .user-avatar { width: 24px; height: 24px; border-radius: 50%; background: #ccc; object-fit: cover; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">P</div>
+        <div class="nav-btn active">Home</div>
+        <div class="nav-btn">Explore</div>
+        <div class="nav-btn">Create</div>
+        <div class="search-bar">Search for "cyberpunk aesthetic"</div>
+        <div class="icon-btn">🔔</div>
+        <div class="icon-btn">💬</div>
+        <div class="icon-btn">
+            <div style="width: 24px; height: 24px; background: #333; border-radius: 50%;"></div>
+        </div>
+    </header>
+
+    <main class="masonry-container">
+        
+        <!-- Pin 1 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1515462277126-2dd0c162007a?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/3;">
+                <div class="pin-overlay">
+                    <div class="overlay-top"><button class="save-btn">Save</button></div>
+                    <div class="overlay-bottom">
+                        <div class="source-pill">↗ behance.net</div>
+                        <div class="action-cluster">
+                            <div class="mini-icon">🔗</div>
+                            <div class="mini-icon">⋯</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="pin-meta">
+                <div class="pin-title">Neon City Vibes - 80s Retro</div>
+                <div class="pin-user"><div class="user-avatar" style="background: #f00;"></div><span>RetroGod</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 2 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/2;">
+                <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Yosemite Valley Landscape Photography</div>
+                <div class="pin-user"><div class="user-avatar" style="background: green;"></div><span>NatureLover</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 3 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1549880181-56a44cf4a9a5?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/3.5;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+            <div class="pin-meta">
+                <div class="pin-title">Mountain Hiking Gear Essentials for 2026</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>OutdoorLife</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 4 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1518780664697-55e3ad937233?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 1/1;">
+                <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Minimalist Architecture Inspiration</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>ArchDaily</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 5 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1531297461136-82lw9z2l33?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/4;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+            <div class="pin-meta">
+                <div class="pin-title">Cybernetic Implants Concept Art - Character Design</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>SciFiWorld</span></div>
+            </div>
+        </div>
+
+         <!-- Pin 6 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/2.5;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Portrait Photography Lighting Techniques</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>PhotoMaster</span></div>
+            </div>
+        </div>
+
+         <!-- Pin 7 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/2;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Finance Dashboard UI Kit - Dark Mode</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>UI8</span></div>
+            </div>
+        </div>
+
+         <!-- Pin 8 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1511367461989-f85a21fda167?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 1/1.5;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Abstract 3D Renders for Backgrounds</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>BlenderGuru</span></div>
+            </div>
+        </div>
+
+         <!-- Pin 9 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/1.5;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Red Nike Air Max Concept</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>SneakerHead</span></div>
+            </div>
+        </div>
+
+         <!-- Pin 10 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/3;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Industrial Product Design Sketches</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>IDSA</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 11 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1596854407944-bf87f6fdd49e?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/4;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Mid-century Modern Living Room</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>InteriorMag</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 12 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 1/1;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Vegan Pizza Recipe - Quick & Easy</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>VeggieLife</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 13 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1550989460-0adf9ea622e2?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/3;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Grocery Shopping List Template</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>OrganizedHome</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 14 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1512314889357-e157c22f938d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/2;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Travel Guide: Kyoto Japan</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>Wanderlust</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 15 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1618331835717-801e976710b2?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 1/2;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Phone Wallpaper - Abstract Gradient</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>Wallpapers4U</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 16 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1525909002-1b05e0c869d8?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 1/1;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Succulent Plant Care Guide</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>PlantMom</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 17 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 4/3;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Milky Way Photography Settings</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>AstroPic</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 18 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/4;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Retro Gaming Setup Ideas</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>GamerDen</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 19 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 2/3;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">Fashion Lookbook 2026</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>StyleIcon</span></div>
+            </div>
+        </div>
+
+        <!-- Pin 20 -->
+        <div class="pin-card">
+            <div style="position: relative;">
+                <img class="pin-image" src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" style="aspect-ratio: 3/2;">
+                 <div class="pin-overlay"><div class="overlay-top"><button class="save-btn">Save</button></div></div>
+            </div>
+             <div class="pin-meta">
+                <div class="pin-title">DIY Bookbinding Tutorial</div>
+                <div class="pin-user"><div class="user-avatar"></div><span>CraftyHands</span></div>
+            </div>
+        </div>
+
+    </main>
+</body>
+</html>

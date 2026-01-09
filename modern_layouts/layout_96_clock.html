@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 96: Minimal Clock (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #111;
+            --text: #eee;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* BACKGROUND ANIMATION */
+        .blob {
+            position: absolute;
+            width: 70vw;
+            height: 70vw;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            animation: float 20s infinite alternate;
+            z-index: 0;
+        }
+        .blob:nth-child(2) {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            right: -20%; bottom: -20%;
+            animation-duration: 25s;
+            animation-direction: alternate-reverse;
+        }
+        .blob:nth-child(3) {
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            left: -20%; bottom: 20%;
+            width: 50vw; height: 50vw;
+            animation-duration: 30s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        /* CLOCK CONTAINER */
+        .clock-container {
+            z-index: 10;
+            text-align: center;
+            position: relative;
+            mix-blend-mode: overlay;
+        }
+
+        .time-display {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 20vw;
+            line-height: 0.8;
+            color: white;
+            text-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .date-display {
+            font-size: 2vw;
+            letter-spacing: 0.8em;
+            text-transform: uppercase;
+            margin-top: 40px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        /* SECOND TICKER (CIRCLE) */
+        .seconds-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85vw;
+            height: 85vw;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .seconds-dot {
+            position: absolute;
+            top: 0; left: 50%;
+            width: 16px; height: 16px;
+            background: white;
+            border-radius: 50%;
+            transform-origin: 0 42.5vw; /* Radius */
+            animation: tick 60s infinite linear;
+            box-shadow: 0 0 20px white;
+        }
+
+        @keyframes tick { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* WEATHER WIDGET */
+        .weather-widget {
+            position: absolute;
+            bottom: 60px;
+            right: 60px;
+            text-align: right;
+            z-index: 10;
+        }
+        .temp { font-size: 4rem; font-weight: 300; line-height: 1; }
+        .desc { font-size: 1.2rem; text-transform: uppercase; letter-spacing: 3px; opacity: 0.7; margin-top: 8px; }
+        .loc { font-size: 0.8rem; opacity: 0.5; margin-top: 4px; }
+
+        /* QUOTE WIDGET */
+        .quote-widget {
+            position: absolute;
+            bottom: 60px;
+            left: 60px;
+            max-width: 400px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            opacity: 0.8;
+            z-index: 10;
+            font-style: italic;
+            border-left: 2px solid rgba(255,255,255,0.3);
+            padding-left: 20px;
+        }
+        .author { display: block; margin-top: 10px; font-size: 0.8rem; font-style: normal; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* ALARM LIST */
+        .alarms {
+            position: absolute;
+            top: 60px;
+            right: 60px;
+            text-align: right;
+            font-size: 0.9rem;
+            opacity: 0.6;
+            z-index: 10;
+        }
+        .alarm-item { margin-bottom: 8px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="blob"></div>
+    <div class="blob"></div>
+    <div class="blob"></div>
+
+    <div class="seconds-ring">
+        <div class="seconds-dot"></div>
+    </div>
+
+    <div class="clock-container">
+        <div class="time-display">10:42</div>
+        <div class="date-display">Thursday, January 8</div>
+    </div>
+
+    <div class="quote-widget">
+        "Time is a created thing. To say 'I don't have time,' is like saying, 'I don't want to'."
+        <span class="author">— Lao Tzu</span>
+    </div>
+
+    <div class="weather-widget">
+        <div class="temp">72°</div>
+        <div class="desc">Clear Sky</div>
+        <div class="loc">San Francisco, CA</div>
+    </div>
+
+    <div class="alarms">
+        <div class="alarm-item">🔔 07:00 AM - Wake Up</div>
+        <div class="alarm-item">🔔 02:00 PM - Meeting</div>
+    </div>
+
+</body>
+</html>

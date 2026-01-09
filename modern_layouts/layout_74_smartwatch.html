@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 74: Smart Watch (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #111;
+            --watch-case: #222;
+            --watch-band: #333;
+            --screen-bg: #000;
+            --accent: #ff9500;
+            --move: #fa114f;
+            --exercise: #a2fa11;
+            --stand: #11d6fa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto Condensed', sans-serif; background: var(--bg-body); height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+        /* WATCH FRAME */
+        .watch-container {
+            position: relative;
+            width: 340px;
+            height: 420px;
+            background: var(--watch-case);
+            border-radius: 64px;
+            box-shadow: 0 30px 100px rgba(0,0,0,0.8), inset 0 0 30px rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 5px solid #444;
+        }
+        
+        /* Crown & Buttons */
+        .crown {
+            position: absolute; right: -12px; top: 80px; width: 14px; height: 54px;
+            background: #555; border-radius: 0 6px 6px 0;
+            background-image: repeating-linear-gradient(to bottom, #444 0px, #444 2px, #666 3px);
+        }
+        .side-btn { position: absolute; right: -6px; bottom: 80px; width: 6px; height: 80px; background: #444; border-radius: 0 4px 4px 0; }
+
+        /* SCREEN */
+        .screen {
+            width: 300px;
+            height: 380px;
+            background: var(--screen-bg);
+            border-radius: 54px;
+            position: relative;
+            overflow-y: auto;
+            color: white;
+            scrollbar-width: none;
+        }
+        .screen::-webkit-scrollbar { display: none; }
+
+        /* FACE LAYOUT */
+        .watch-face { padding: 24px; display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
+
+        /* COMPLICATIONS (TOP) */
+        .top-comp { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.85rem; }
+        .battery { color: var(--exercise); display: flex; align-items: center; gap: 4px; }
+        
+        /* MAIN RINGS */
+        .rings-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 12px solid #1a1a1a;
+            border-top-color: currentColor;
+            border-right-color: currentColor;
+            transform: rotate(-45deg);
+        }
+        .r-move { width: 100%; height: 100%; color: var(--move); z-index: 3; border-left-color: currentColor; }
+        .r-ex { width: 75%; height: 75%; color: var(--exercise); z-index: 2; border-width: 11px; }
+        .r-stand { width: 50%; height: 50%; color: var(--stand); z-index: 1; border-width: 10px; }
+        
+        .face-time { position: absolute; font-size: 2rem; font-weight: 700; transform: rotate(45deg); /* Counter-rotate time */ }
+
+        /* DETAIL LIST (DOM Weight) */
+        .details-list { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+        .detail-item { background: #111; padding: 12px; border-radius: 16px; border: 1px solid #222; }
+        .detail-header { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #888; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .detail-val { font-size: 1.2rem; font-weight: 700; }
+        
+        /* HR Graph */
+        .hr-graph { display: flex; align-items: flex-end; gap: 2px; height: 30px; margin-top: 8px; }
+        .hr-bar { flex: 1; background: var(--move); opacity: 0.6; min-height: 4px; }
+
+        /* NOTIFICATIONS */
+        .notification { background: #1a1a1a; border-radius: 16px; padding: 12px; display: flex; gap: 10px; align-items: center; border-left: 4px solid var(--stand); }
+        .notif-icon { font-size: 1.2rem; }
+        .notif-text { font-size: 0.8rem; line-height: 1.2; }
+
+    </style>
+</head>
+<body>
+
+    <div class="watch-container">
+        <div class="crown"></div>
+        <div class="side-btn"></div>
+
+        <div class="screen">
+            <div class="watch-face">
+                <div class="top-comp">
+                    <div class="battery">⚡ 85%</div>
+                    <div>10:09 AM</div>
+                    <div style="color: #fa114f;">24°</div>
+                </div>
+
+                <div class="rings-container">
+                    <div class="ring r-move"></div>
+                    <div class="ring r-ex"></div>
+                    <div class="ring r-stand"></div>
+                    <div class="face-time">10:09</div>
+                </div>
+
+                <div class="details-list">
+                    <div class="detail-item">
+                        <div class="detail-header">Activity <span>Today</span></div>
+                        <div style="display:flex; justify-content: space-between; align-items: flex-end;">
+                            <div><div class="detail-val" style="color:var(--move)">640</div><div style="font-size:0.6rem">CALORIES</div></div>
+                            <div><div class="detail-val" style="color:var(--exercise)">42</div><div style="font-size:0.6rem">MINUTES</div></div>
+                            <div><div class="detail-val" style="color:var(--stand)">10</div><div style="font-size:0.6rem">HOURS</div></div>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-header">Heart Rate <span>72 BPM</span></div>
+                        <div class="hr-graph">
+                            <div class="hr-bar" style="height:40%"></div><div class="hr-bar" style="height:45%"></div><div class="hr-bar" style="height:60%"></div><div class="hr-bar" style="height:55%"></div><div class="hr-bar" style="height:80%"></div><div class="hr-bar" style="height:70%"></div><div class="hr-bar" style="height:50%"></div><div class="hr-bar" style="height:45%"></div><div class="hr-bar" style="height:40%"></div><div class="hr-bar" style="height:42%"></div>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-header">Next Event <span>11:30 AM</span></div>
+                        <div class="detail-val">Design Sync</div>
+                        <div style="font-size:0.7rem; color:#888;">Meeting Room 4 • 2nd Floor</div>
+                    </div>
+
+                    <div class="notification">
+                        <div class="notif-icon">💬</div>
+                        <div class="notif-text"><strong>Sarah:</strong> Can you check the updated mockups?</div>
+                    </div>
+
+                    <div class="notification" style="border-left-color: var(--exercise);">
+                        <div class="notif-icon">📅</div>
+                        <div class="notif-text"><strong>Calendar:</strong> Lunch with the team in 30 min</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

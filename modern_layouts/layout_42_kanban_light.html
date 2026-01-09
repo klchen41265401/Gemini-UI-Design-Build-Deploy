@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 42: Kanban Light (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f7f8fa;
+            --bg-column: #f1f2f4;
+            --bg-card: #ffffff;
+            --text-main: #172b4d;
+            --text-sub: #6b778c;
+            --border: #e2e4e7;
+            --primary: #5e6ad2;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header {
+            height: 56px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .board-name { font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .star { color: #f4b400; cursor: pointer; }
+        
+        .avatars { display: flex; }
+        .av { width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; margin-left: -8px; background: #ccc; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: white; font-weight: 600; }
+        .av.add { background: #f1f2f4; color: var(--text-main); border-color: transparent; margin-left: 8px; cursor: pointer; }
+
+        /* BOARD AREA */
+        .board-container {
+            flex: 1;
+            overflow-x: auto;
+            padding: 24px;
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .column {
+            width: 280px;
+            flex-shrink: 0;
+            background: var(--bg-column);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+        }
+
+        .col-header {
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .count { background: rgba(0,0,0,0.05); padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; color: var(--text-sub); margin-left: 8px; }
+        .col-opts { color: var(--text-sub); cursor: pointer; }
+
+        .card-list {
+            padding: 0 8px 8px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .kanban-card {
+            background: var(--bg-card);
+            padding: 12px;
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.1s;
+        }
+        .kanban-card:hover { border-color: #5e6ad2; transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+
+        .tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; font-weight: 600; text-transform: uppercase; }
+        .tag-design { background: #e3f2fd; color: #0c66e4; }
+        .tag-bug { background: #ffeceb; color: #de350b; }
+        .tag-feature { background: #e3fcef; color: #006644; }
+        .tag-copy { background: #fff0b3; color: #172b4d; }
+
+        .card-title { font-size: 0.9rem; line-height: 1.4; color: #172b4d; margin-bottom: 8px; }
+        
+        .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+        .card-id { font-size: 0.75rem; color: var(--text-sub); }
+        .card-member { width: 24px; height: 24px; border-radius: 50%; background: #0052cc; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; }
+
+        .add-card-btn {
+            margin: 8px;
+            padding: 8px;
+            border-radius: 4px;
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .add-card-btn:hover { background: rgba(0,0,0,0.05); color: var(--text-main); }
+
+        /* Scrollbar styling */
+        .card-list::-webkit-scrollbar { width: 6px; }
+        .card-list::-webkit-scrollbar-thumb { background: #dcdde2; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="board-name">
+            Project Alpha <span class="star">★</span>
+        </div>
+        <div class="avatars">
+            <div class="av" style="background: #0052cc;">JD</div>
+            <div class="av" style="background: #00875a;">SK</div>
+            <div class="av" style="background: #de350b;">MR</div>
+            <div class="av" style="background: #6554c0;">AL</div>
+            <div class="av add">+</div>
+        </div>
+    </header>
+
+    <div class="board-container">
+        
+        <!-- Column 1: Backlog -->
+        <div class="column">
+            <div class="col-header"><div>Backlog <span class="count">8</span></div><div class="col-opts">•••</div></div>
+            <div class="card-list">
+                <div class="kanban-card">
+                    <div class="tags"><span class="tag tag-design">Design</span></div>
+                    <div class="card-title">Update brand guidelines with new color palette</div>
+                    <div class="card-footer"><span class="card-id">ALP-102</span><div class="card-member">JD</div></div>
+                </div>
+                <div class="kanban-card">
+                    <div class="card-title">Research competitor pricing models</div>
+                    <div class="card-footer"><span class="card-id">ALP-105</span></div>
+                </div>
+                <div class="kanban-card">
+                    <div class="tags"><span class="tag tag-feature">Enhancement</span></div>
+                    <div class="card-title">Add dark mode support to settings page</div>
+                    <div class="card-footer"><span class="card-id">ALP-110</span><div class="card-member">SK</div></div>
+                </div>
+                <div class="kanban-card">
+                    <div class="card-title">Write API documentation for v2 endpoints</div>
+                    <div class="card-footer"><span class="card-id">ALP-112</span></div>
+                </div>
+                <div class="kanban-card"><div class="tags"><span class="tag tag-copy">Copy</span></div><div class="card-title">Draft Q1 newsletter content</div><div class="card-footer"><span class="card-id">ALP-115</span></div></div>
+                <div class="kanban-card"><div class="card-title">Evaluate new analytics tools</div><div class="card-footer"><span class="card-id">ALP-118</span></div></div>
+                <div class="kanban-card"><div class="tags"><span class="tag tag-bug">Bug</span></div><div class="card-title">IE11 compatibility check</div><div class="card-footer"><span class="card-id">ALP-120</span></div></div>
+                <div class="kanban-card"><div class="card-title">Team bonding event ideas</div><div class="card-footer"><span class="card-id">ALP-122</span></div></div>
+            </div>
+            <div class="add-card-btn">+ Add card</div>
+        </div>
+
+        <!-- Column 2: Selected for Dev -->
+        <div class="column">
+            <div class="col-header"><div>Selected for Dev <span class="count">5</span></div><div class="col-opts">•••</div></div>
+            <div class="card-list">
+                <div class="kanban-card"><div class="tags"><span class="tag tag-feature">Frontend</span></div><div class="card-title">Implement drag and drop for dashboard</div><div class="card-footer"><span class="card-id">ALP-101</span><div class="card-member">JD</div></div></div>
+                <div class="kanban-card"><div class="card-title">Refactor user authentication context</div><div class="card-footer"><span class="card-id">ALP-104</span><div class="card-member">SK</div></div></div>
+                <div class="kanban-card"><div class="tags"><span class="tag tag-design">Design</span></div><div class="card-title">Create icons for new nav menu</div><div class="card-footer"><span class="card-id">ALP-108</span><div class="card-member">AL</div></div></div>
+                <div class="kanban-card"><div class="tags"><span class="tag tag-bug">Bug</span></div><div class="card-title">Fix mobile menu collapse issue</div><div class="card-footer"><span class="card-id">ALP-98</span><div class="card-member">MR</div></div></div>
+                <div class="kanban-card"><div class="card-title">Setup CI/CD pipeline for staging</div><div class="card-footer"><span class="card-id">ALP-92</span></div></div>
+            </div>
+            <div class="add-card-btn">+ Add card</div>
+        </div>
+
+        <!-- Column 3: In Progress -->
+        <div class="column">
+            <div class="col-header"><div>In Progress <span class="count">2</span></div><div class="col-opts">•••</div></div>
+            <div class="card-list">
+                <div class="kanban-card">
+                    <div class="tags"><span class="tag tag-feature">Backend</span></div>
+                    <div class="card-title">Optimize database queries for reporting</div>
+                    <div class="card-footer"><span class="card-id">ALP-95</span><div class="card-member">MR</div></div>
+                </div>
+                <div class="kanban-card">
+                    <div class="tags"><span class="tag tag-feature">Frontend</span></div>
+                    <div class="card-title">Integrate Stripe payment gateway</div>
+                    <div class="card-footer"><span class="card-id">ALP-90</span><div class="card-member">JD</div></div>
+                </div>
+            </div>
+            <div class="add-card-btn">+ Add card</div>
+        </div>
+
+        <!-- Column 4: Code Review -->
+        <div class="column">
+            <div class="col-header"><div>Code Review <span class="count">3</span></div><div class="col-opts">•••</div></div>
+            <div class="card-list">
+                <div class="kanban-card"><div class="card-title">User profile settings page</div><div class="card-footer"><span class="card-id">ALP-88</span><div class="card-member">SK</div></div></div>
+                <div class="kanban-card"><div class="tags"><span class="tag tag-bug">Bug</span></div><div class="card-title">Fix login redirect loop</div><div class="card-footer"><span class="card-id">ALP-85</span><div class="card-member">MR</div></div></div>
+                <div class="kanban-card"><div class="card-title">Add pagination to tables</div><div class="card-footer"><span class="card-id">ALP-89</span></div></div>
+            </div>
+            <div class="add-card-btn">+ Add card</div>
+        </div>
+
+        <!-- Column 5: Done -->
+        <div class="column">
+            <div class="col-header"><div>Done <span class="count">4</span></div><div class="col-opts">•••</div></div>
+            <div class="card-list">
+                <div class="kanban-card" style="opacity: 0.6;"><div class="tags"><span class="tag tag-design">Design</span></div><div class="card-title">Finalize logo vector assets</div><div class="card-footer"><span class="card-id">ALP-80</span><div style="color: green;">✔</div></div></div>
+                <div class="kanban-card" style="opacity: 0.6;"><div class="tags"><span class="tag tag-bug">Bug</span></div><div class="card-title">Fix typo on landing page</div><div class="card-footer"><span class="card-id">ALP-82</span><div style="color: green;">✔</div></div></div>
+                <div class="kanban-card" style="opacity: 0.6;"><div class="card-title">Setup project repository</div><div class="card-footer"><span class="card-id">ALP-01</span><div style="color: green;">✔</div></div></div>
+                <div class="kanban-card" style="opacity: 0.6;"><div class="card-title">Configure Jira workflow</div><div class="card-footer"><span class="card-id">ALP-02</span><div style="color: green;">✔</div></div></div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

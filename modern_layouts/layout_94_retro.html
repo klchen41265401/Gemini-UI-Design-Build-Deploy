@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 94: Retro OS (Mega DOM Edition)</title>
+    <style>
+        :root {
+            --bg-teal: #008080;
+            --win-gray: #c0c0c0;
+            --win-blue: #000080;
+            --border-light: #ffffff;
+            --border-dark: #808080;
+            --border-black: #000000;
+        }
+
+        /* Courier New is a web-safe font close to the pixel fonts */
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Courier New', monospace; }
+        body { background: var(--bg-teal); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* DESKTOP ICONS */
+        .desktop {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 20px;
+            position: relative;
+        }
+
+        .icon {
+            width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            text-align: center;
+        }
+        .icon:active .icon-img { filter:  brightness(0.5) sepia(1) hue-rotate(180deg) saturate(5); }
+        .icon-img { width: 32px; height: 32px; background: white; margin-bottom: 4px; image-rendering: pixelated; border: 1px solid black; }
+        .icon-label { font-size: 12px; color: white; background: transparent; padding: 2px; text-shadow: 1px 1px 0 black; }
+        .icon.selected .icon-label { background: var(--win-blue); border: 1px dotted white; }
+
+        /* WINDOW */
+        .window {
+            position: absolute;
+            background: var(--win-gray);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            box-shadow: 4px 4px 0 var(--border-black);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-bar {
+            background: var(--win-blue);
+            color: white;
+            padding: 2px 2px 2px 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 14px;
+            margin: 2px;
+        }
+        .title-controls { display: flex; gap: 2px; }
+        .win-btn {
+            width: 16px; height: 14px;
+            background: var(--win-gray);
+            border-top: 1px solid var(--border-light);
+            border-left: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-black);
+            border-bottom: 1px solid var(--border-black);
+            font-size: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: black;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .win-btn:active { border: 1px solid var(--border-black); border-bottom: 1px solid var(--border-light); border-right: 1px solid var(--border-light); }
+
+        .menu-bar { display: flex; gap: 12px; padding: 2px 8px; font-size: 12px; border-bottom: 1px solid var(--border-dark); }
+        .menu-item::first-letter { text-decoration: underline; }
+
+        .window-content { padding: 4px; flex: 1; font-size: 14px; display: flex; flex-direction: column; }
+        
+        .inset-box {
+            background: white;
+            border-top: 2px solid var(--border-black);
+            border-left: 2px solid var(--border-black);
+            border-right: 2px solid var(--border-light);
+            border-bottom: 2px solid var(--border-light);
+            padding: 4px;
+            flex: 1;
+            overflow-y: scroll;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* SCROLLBAR SIMULATION */
+        ::-webkit-scrollbar { width: 16px; background: var(--win-gray); }
+        ::-webkit-scrollbar-thumb {
+            background: var(--win-gray);
+            border-top: 1px solid var(--border-light);
+            border-left: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-black);
+            border-bottom: 1px solid var(--border-black);
+        }
+        ::-webkit-scrollbar-button {
+            background: var(--win-gray);
+            border-top: 1px solid var(--border-light);
+            border-left: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-black);
+            border-bottom: 1px solid var(--border-black);
+            height: 16px;
+        }
+
+        /* TASKBAR */
+        .taskbar {
+            height: 28px;
+            background: var(--win-gray);
+            border-top: 2px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            gap: 4px;
+            z-index: 100;
+        }
+
+        .start-btn {
+            height: 100%;
+            padding: 0 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+            font-size: 12px;
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            cursor: pointer;
+            box-shadow: 1px 1px 0 black;
+        }
+        .start-btn:active { border: 2px solid var(--border-black); border-bottom: 2px solid var(--border-light); border-right: 2px solid var(--border-light); box-shadow: none; }
+        
+        .logo-win { width: 16px; height: 16px; background: black; clip-path: polygon(0 0, 45% 0, 45% 45%, 0 45%, 0 55%, 45% 55%, 45% 100%, 100% 100%, 100% 55%, 55% 55%, 55% 45%, 100% 45%, 100% 0, 55% 0, 55% 45%, 0% 45%); }
+
+        .task-item {
+            height: 100%;
+            width: 160px;
+            padding: 0 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            background: var(--win-gray);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-black);
+            cursor: pointer;
+        }
+        .task-item.active {
+            background: #e0e0e0;
+            border: 2px solid var(--border-black);
+            border-bottom: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-light);
+            background-image: repeating-linear-gradient(45deg, #ccc 0, #ccc 1px, transparent 1px, transparent 2px);
+            font-weight: 700;
+        }
+
+        .tray {
+            margin-left: auto;
+            border-top: 2px solid var(--border-black);
+            border-left: 2px solid var(--border-black);
+            border-right: 2px solid var(--border-light);
+            border-bottom: 2px solid var(--border-light);
+            padding: 0 6px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            background: #c0c0c0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="desktop">
+        <!-- Icons -->
+        <div class="icon">
+            <div class="icon-img" style="background: navy;"></div>
+            <div class="icon-label">My Computer</div>
+        </div>
+        <div class="icon">
+            <div class="icon-img" style="background: #008080;"></div>
+            <div class="icon-label">Network Neighborhood</div>
+        </div>
+        <div class="icon">
+            <div class="icon-img" style="background: white; border: 1px solid black;"></div>
+            <div class="icon-label">Recycle Bin</div>
+        </div>
+        <div class="icon">
+            <div class="icon-img" style="background: yellow;"></div>
+            <div class="icon-label">The Internet</div>
+        </div>
+        <div class="icon">
+            <div class="icon-img" style="background: #aaa;"></div>
+            <div class="icon-label">Briefcase</div>
+        </div>
+        <div class="icon">
+            <div class="icon-img" style="background: blue;"></div>
+            <div class="icon-label">Inbox</div>
+        </div>
+
+        <!-- Notepad Window -->
+        <div class="window" style="top: 80px; left: 200px; width: 450px; height: 350px; z-index: 10;">
+            <div class="title-bar">
+                <span>Notepad - Readme.txt</span>
+                <div class="title-controls">
+                    <div class="win-btn">_</div>
+                    <div class="win-btn">□</div>
+                    <div class="win-btn">×</div>
+                </div>
+            </div>
+            <div class="menu-bar">
+                <span class="menu-item">File</span>
+                <span class="menu-item">Edit</span>
+                <span class="menu-item">Search</span>
+                <span class="menu-item">Help</span>
+            </div>
+            <div class="window-content">
+                <textarea class="inset-box" style="width:100%; height:100%; border:none; outline:none; resize:none;">
+Welcome to Windows 95 Simulation.
+
+This layout uses CSS borders to create the classic 3D bevel effect.
+No images were used for the UI elements, only CSS.
+
+To do list:
+- Install Minesweeper
+- Dial-up internet
+- Defrag C: drive
+- Buy more RAM (8MB is not enough)
+                </textarea>
+            </div>
+        </div>
+
+        <!-- Minesweeper Window -->
+        <div class="window" style="top: 150px; left: 50px; width: 200px; height: 240px; z-index: 5;">
+            <div class="title-bar">
+                <span>Minesweeper</span>
+                <div class="title-controls"><div class="win-btn">_</div><div class="win-btn">×</div></div>
+            </div>
+            <div class="menu-bar"><span class="menu-item">Game</span><span class="menu-item">Help</span></div>
+            <div class="window-content" style="background:#c0c0c0; display:flex; justify-content:center;">
+                <div class="inset-box" style="background:#c0c0c0; border:2px solid #808080; border-right-color:white; border-bottom-color:white; width:100%; display:grid; grid-template-columns:repeat(8, 1fr); gap:1px;">
+                    <!-- Fake Grid -->
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <!-- Row 2 -->
+                    <div style="background:#c0c0c0; border:1px solid #808080; text-align:center;">1</div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                    <div style="background:#c0c0c0; border:2px solid white; border-right-color:#808080; border-bottom-color:#808080;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="taskbar">
+        <div class="start-btn"><span style="font-style:italic; font-weight:900;">❖</span> Start</div>
+        <div style="width: 2px; height: 80%; border-left: 1px solid var(--border-black); border-right: 1px solid var(--border-light); margin: 0 2px;"></div>
+        
+        <div class="task-item active">
+            <div style="width:12px;height:12px;background:white; border:1px solid black;"></div> Readme.txt
+        </div>
+        <div class="task-item">
+            <div style="width:12px;height:12px;background:red; border:1px solid black;"></div> Minesweeper
+        </div>
+        <div class="task-item">
+            <div style="width:12px;height:12px;background:blue; border:1px solid black;"></div> Internet Expl...
+        </div>
+
+        <div class="tray">
+            <span>🔈</span>
+            <span>10:42 PM</span>
+        </div>
+    </div>
+
+</body>
+</html>

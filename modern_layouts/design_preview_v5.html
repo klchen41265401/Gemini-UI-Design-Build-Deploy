@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Services Hub - Endless Highway</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Press+Start+2P&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --synth-purple: #240046; 
+            --synth-pink: #ff0099; 
+            --synth-orange: #ffcc00; 
+            --synth-cyan: #00f3ff;
+        }
+        
+        body { 
+            margin: 0; 
+            background: #12001f; 
+            color: #fff; 
+            font-family: 'Roboto', sans-serif; 
+            overflow: hidden; 
+        }
+        
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        /* VHS Overlay */
+        .vhs-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        #app { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 10; }
+
+        /* Header */
+        header { 
+            padding: 1.5rem 3rem; 
+            background: linear-gradient(180deg, rgba(36, 0, 70, 0.9), transparent);
+            border-bottom: 2px solid var(--synth-pink); 
+            display: flex; justify-content: space-between; align-items: center; 
+            box-shadow: 0 0 30px var(--synth-pink);
+        }
+        
+        h1 { 
+            font-family: 'Audiowide', cursive; 
+            font-size: 2.5rem; 
+            background: -webkit-linear-gradient(top, #ffcc00, #ff0099);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0; 
+            text-transform: uppercase;
+            filter: drop-shadow(2px 2px 0px rgba(0,243,255,0.5));
+        }
+        
+        .retro-clock { font-family: 'Press Start 2P', cursive; font-size: 0.8rem; color: var(--synth-cyan); text-shadow: 2px 2px 0 var(--synth-purple); }
+
+        /* Layout */
+        .layout { display: flex; flex: 1; padding: 2rem; gap: 3rem; overflow: hidden; }
+        
+        /* Sidebar */
+        .sidebar { width: 260px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; padding-right: 10px; }
+        
+        .retro-btn {
+            background: rgba(36, 0, 70, 0.6); 
+            border: 2px solid var(--synth-cyan); 
+            padding: 15px; 
+            color: #fff; 
+            font-family: 'Audiowide', cursive; 
+            text-transform: uppercase; 
+            cursor: pointer; 
+            transition: 0.2s; 
+            transform: skewX(-10deg); 
+            box-shadow: 5px 5px 0 rgba(0, 243, 255, 0.3);
+            text-align: center;
+        }
+        
+        .retro-btn:hover, .retro-btn.active { 
+            background: var(--synth-pink); 
+            border-color: #fff; 
+            transform: skewX(-10deg) translate(-2px, -2px); 
+            box-shadow: 8px 8px 0 var(--synth-cyan);
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        /* Content */
+        .content-area { flex: 1; overflow-y: auto; padding-right: 20px; }
+        
+        .section-header {
+            font-family: 'Press Start 2P'; 
+            color: var(--synth-orange); 
+            text-shadow: 3px 3px 0 var(--synth-purple); 
+            margin-top: 30px; margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .card-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; }
+        
+        /* Synth Card */
+        .sunset-card { 
+            background: linear-gradient(135deg, rgba(36, 0, 70, 0.8), rgba(60, 9, 108, 0.8));
+            border: 2px solid var(--synth-purple); 
+            border-radius: 10px; 
+            padding: 20px; 
+            text-decoration: none; 
+            color: white; 
+            transition: 0.3s; 
+            position: relative; 
+            overflow: hidden; 
+            box-shadow: 0 0 15px rgba(255, 0, 153, 0.2); 
+            display: flex; flex-direction: column; height: 100%; min-height: 180px;
+        }
+        
+        .sunset-card::after {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, var(--synth-orange), var(--synth-pink), var(--synth-cyan));
+        }
+
+        .sunset-card:hover { 
+            transform: scale(1.03) translateY(-5px); 
+            border-color: var(--synth-cyan); 
+            box-shadow: 0 0 30px var(--synth-cyan), inset 0 0 20px rgba(255,0,153,0.3);
+            z-index: 10;
+        }
+        
+        .icon-box { 
+            font-size: 3rem; 
+            margin-bottom: 15px; 
+            background: -webkit-linear-gradient(#fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(2px 2px 0 var(--synth-pink));
+        }
+        
+        .card-title { 
+            font-family: 'Audiowide'; font-size: 1.4rem; margin-bottom: 10px; color: var(--synth-cyan);
+        }
+        
+        .card-desc { font-size: 0.9rem; opacity: 0.8; line-height: 1.4; }
+
+    </style>
+</head>
+<body>
+    <div id="canvas-bg"></div>
+    <div class="vhs-overlay"></div>
+    
+    <div id="app">
+        <header>
+            <h1>SUNSET.HUB</h1>
+            <div class="retro-clock">SYS.TIME: 1984</div>
+        </header>
+        
+        <div class="layout">
+            <aside class="sidebar">
+                <div v-for="c in cats" class="retro-btn" :class="{active: sel===c.id}" @click="sel=c.id">{{ c.name }}</div>
+            </aside>
+            <main class="content-area">
+                <div v-for="cat in fCats" :key="cat.id">
+                    <h2 class="section-header">> {{ cat.name }}</h2>
+                    <div class="card-container">
+                        <a v-for="s in getS(cat.id)" :href="s.url" class="sunset-card">
+                            <div class="icon-box"><i :class="s.icon"></i></div>
+                            <div class="card-title">{{ s.name }}</div>
+                            <div class="card-desc">{{ s.desc }}</div>
+                        </a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return {
+                sel: 'all',
+                cats: [
+                    {id:'all', name:'ALL TAPES'},
+                    {id:'management', name:'SYS ADMIN'},
+                    {id:'ai', name:'AI BRAIN'},
+                    {id:'media', name:'VHS ARCHIVE'},
+                    {id:'collaboration', name:'TEAM COMM'},
+                    {id:'development', name:'CODE LAB'},
+                    {id:'security', name:'FIREWALL'},
+                    {id:'utilities', name:'TOOLS'},
+                    {id:'custom', name:'HOMEBREW'}
+                ],
+                services: [
+                    {name:'Portainer', cat:'management', desc:'Container Management', url:'https://portainer.home.local:8444', icon:'fa-solid fa-docker'},
+                    {name:'Coolify', cat:'management', desc:'App Platform', url:'#', icon:'fa-solid fa-cubes'},
+                    {name:'CloudBeaver', cat:'management', desc:'Database Manager', url:'#', icon:'fa-solid fa-database'},
+                    {name:'Adminer', cat:'management', desc:'Lightweight DB Tool', url:'#', icon:'fa-solid fa-table'},
+                    {name:'Netdata', cat:'management', desc:'Real-time Monitoring', url:'#', icon:'fa-solid fa-chart-line'},
+                    {name:'Uptime Kuma', cat:'management', desc:'Uptime Monitor', url:'#', icon:'fa-solid fa-heart-pulse'},
+                    {name:'Hardware', cat:'management', desc:'H/W Control', url:'#', icon:'fa-solid fa-microchip'},
+                    {name:'SysInfo', cat:'management', desc:'System Info', url:'#', icon:'fa-solid fa-circle-info'},
+                    {name:'AI Hub', cat:'ai', desc:'Unified AI Interface', url:'#', icon:'fa-solid fa-robot', isCustom:true},
+                    {name:'AI Routing', cat:'ai', desc:'Model Routing', url:'ai-routing-editor.html', icon:'fa-solid fa-route', isCustom:true},
+                    {name:'Open WebUI', cat:'ai', desc:'LLM Chat', url:'#', icon:'fa-solid fa-comments'},
+                    {name:'AnythingLLM', cat:'ai', desc:'Doc Analysis', url:'#', icon:'fa-solid fa-file-pdf'},
+                    {name:'n8n', cat:'ai', desc:'Workflow Auto', url:'#', icon:'fa-solid fa-diagram-project'},
+                    {name:'Grafana', cat:'ai', desc:'Metrics', url:'#', icon:'fa-solid fa-chart-pie'},
+                    {name:'Home Assistant', cat:'ai', desc:'Smart Home', url:'#', icon:'fa-solid fa-house'},
+                    {name:'Immich', cat:'media', desc:'Photo Management', url:'#', icon:'fa-solid fa-image'},
+                    {name:'Jellyfin', cat:'media', desc:'Media Server', url:'#', icon:'fa-solid fa-play'},
+                    {name:'Navidrome', cat:'media', desc:'Music Stream', url:'#', icon:'fa-solid fa-music'},
+                    {name:'PhotoPrism', cat:'media', desc:'AI Photos', url:'#', icon:'fa-solid fa-camera'},
+                    {name:'qBittorrent', cat:'media', desc:'Torrent Client', url:'#', icon:'fa-solid fa-magnet'},
+                    {name:'Music Studio', cat:'media', desc:'DAW Production', url:'#', icon:'fa-solid fa-sliders', isCustom:true},
+                    {name:'Docmost', cat:'collaboration', desc:'Wiki Knowledge', url:'#', icon:'fa-solid fa-book'},
+                    {name:'Matrix', cat:'collaboration', desc:'Secure Chat', url:'#', icon:'fa-solid fa-comments-dollar'},
+                    {name:'Nextcloud', cat:'collaboration', desc:'Cloud Storage', url:'#', icon:'fa-solid fa-cloud'},
+                    {name:'OnlyOffice', cat:'collaboration', desc:'Office Suite', url:'#', icon:'fa-solid fa-file-word'},
+                    {name:'GitLab', cat:'development', desc:'DevOps', url:'#', icon:'fa-brands fa-gitlab'},
+                    {name:'Code Server', cat:'development', desc:'VS Code Web', url:'#', icon:'fa-solid fa-code'},
+                    {name:'NocoDB', cat:'development', desc:'Smart DB', url:'#', icon:'fa-solid fa-table-columns'},
+                    {name:'Vaultwarden', cat:'security', desc:'Password Mgr', url:'#', icon:'fa-solid fa-key'},
+                    {name:'WireGuard', cat:'security', desc:'VPN Tunnel', url:'#', icon:'fa-solid fa-shield-halved'},
+                    {name:'Apprise', cat:'utilities', desc:'Notifications', url:'#', icon:'fa-solid fa-bell'},
+                    {name:'FreshRSS', cat:'utilities', desc:'RSS Reader', url:'#', icon:'fa-solid fa-rss'},
+                    {name:'Linkwarden', cat:'utilities', desc:'Bookmarks', url:'#', icon:'fa-solid fa-bookmark'},
+                    {name:'SearXNG', cat:'utilities', desc:'Search Engine', url:'#', icon:'fa-solid fa-magnifying-glass'},
+                    {name:'SW Manager', cat:'utilities', desc:'App Store', url:'software-manager.html', icon:'fa-solid fa-download', isCustom:true},
+                    {name:'Discord Backup', cat:'utilities', desc:'Chat Export', url:'#', icon:'fa-brands fa-discord'},
+                    {name:'Auth Sys', cat:'custom', desc:'SSO System', url:'#', icon:'fa-solid fa-id-card', isCustom:true},
+                    {name:'ERP System', cat:'custom', desc:'ERP Core', url:'#', icon:'fa-solid fa-industry', isCustom:true}
+                ]
+            }},
+            computed: { fCats() { return this.sel==='all'?this.cats.filter(c=>c.id!=='all'):this.cats.filter(c=>c.id===this.sel); } },
+            methods: { getS(id) { return this.services.filter(s=>s.cat===id); } }
+        }).mount('#app');
+
+        // Three.js Outrun Scene
+        const scene = new THREE.Scene();
+        // Fog blends floor into sky
+        scene.fog = new THREE.Fog(0x240046, 10, 60);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 2, 10);
+        
+        const renderer = new THREE.WebGLRenderer({alpha: true, antialias: true});
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-bg').appendChild(renderer.domElement);
+
+        // 1. Sun (Shader for stripes)
+        const sunGeo = new THREE.CircleGeometry(20, 64);
+        const sunMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            transparent: true,
+            vertexShader: `
+                varying vec2 vUv;
+                void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+            `,
+            fragmentShader: `
+                varying vec2 vUv;
+                uniform float uTime;
+                void main() {
+                    float y = vUv.y;
+                    // Gradient
+                    vec3 col = mix(vec3(1.0, 0.0, 0.6), vec3(1.0, 0.8, 0.0), y);
+                    
+                    // Stripes
+                    float stripe = sin(y * 40.0 - uTime * 2.0); // Moving stripes
+                    // Cutout stripes near bottom
+                    if (y < 0.6 && stripe > 0.8) discard;
+                    
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `
+        });
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        sun.position.z = -40;
+        sun.position.y = 10;
+        scene.add(sun);
+
+        // 2. Moving Grid Floor
+        const planeGeo = new THREE.PlaneGeometry(100, 100, 40, 40);
+        const planeMat = new THREE.MeshBasicMaterial({ 
+            color: 0xff00de, 
+            wireframe: true, 
+            transparent: true,
+            opacity: 0.3 
+        });
+        const terrain = new THREE.Mesh(planeGeo, planeMat);
+        terrain.rotation.x = -Math.PI / 2;
+        scene.add(terrain);
+
+        // 3. Reflective Road surface (Under grid)
+        const roadGeo = new THREE.PlaneGeometry(100, 100);
+        const roadMat = new THREE.MeshBasicMaterial({ color: 0x12001f }); // Dark purple floor
+        const road = new THREE.Mesh(roadGeo, roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.y = -0.1;
+        scene.add(road);
+
+        // 4. Palm Trees (Simple Wireframe)
+        // ... (Skipping complex geometry for performance, using simple lines)
+        
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+            
+            sunMat.uniforms.uTime.value = t;
+            
+            // Move grid
+            terrain.position.z = (t * 10) % 2.5; // Loop grid segments
+            
+            // Camera sway
+            camera.position.x = Math.sin(t * 0.5) * 0.5;
+            
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>

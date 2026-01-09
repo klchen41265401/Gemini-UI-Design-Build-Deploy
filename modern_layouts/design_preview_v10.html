@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Services Hub - Frozen Tundra</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ice-blue: #e3f2fd;
+            --aurora-green: #64ffda;
+            --aurora-purple: #7c4dff;
+            --deep-space: #050a14;
+            --glass-ice: rgba(200, 230, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            background: var(--deep-space);
+            color: var(--ice-blue);
+            font-family: 'Exo 2', sans-serif;
+            overflow: hidden;
+        }
+
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        #app { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }
+
+        /* Header */
+        header {
+            padding: 2rem;
+            background: linear-gradient(180deg, rgba(5,10,20,0.8), transparent);
+            display: flex; justify-content: space-between; align-items: flex-end;
+        }
+
+        h1 {
+            font-weight: 200;
+            text-transform: uppercase;
+            letter-spacing: 0.5rem;
+            font-size: 2.2rem;
+            margin: 0;
+            text-shadow: 0 0 20px rgba(100, 255, 218, 0.5);
+        }
+
+        .temp-stat { font-size: 0.9rem; color: var(--aurora-green); opacity: 0.8; }
+
+        /* Layout */
+        .layout { display: flex; flex: 1; padding: 2rem; gap: 40px; overflow: hidden; }
+
+        /* Sidebar - Ice Pillars */
+        .sidebar {
+            width: 240px;
+            display: flex; flex-direction: column; gap: 10px;
+            overflow-y: auto; padding-right: 10px;
+        }
+
+        .ice-btn {
+            background: var(--glass-ice);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ice-btn:hover, .ice-btn.active {
+            background: rgba(255,255,255,0.2);
+            border-color: var(--aurora-green);
+            box-shadow: 0 0 20px rgba(100, 255, 218, 0.2);
+            color: #fff;
+        }
+
+        .ice-btn::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--aurora-green); transform: scaleY(0); transition: 0.3s;
+        }
+        .ice-btn.active::before { transform: scaleY(1); }
+
+        /* Content */
+        .content { flex: 1; overflow-y: auto; padding-right: 20px; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; }
+
+        /* Frost Card */
+        .frost-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 25px;
+            text-decoration: none;
+            color: #fff;
+            transition: 0.4s;
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            min-height: 180px;
+        }
+
+        .frost-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.1);
+            border-color: #fff;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3), inset 0 0 20px rgba(255,255,255,0.1);
+        }
+
+        /* Frost effect */
+        .frost-card::after {
+            content: ''; position: absolute; bottom: 0; right: 0; width: 100px; height: 100px;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+            opacity: 0; transition: 0.5s;
+        }
+        .frost-card:hover::after { opacity: 1; }
+
+        .icon-box {
+            font-size: 2.2rem;
+            color: var(--aurora-green);
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+        }
+
+        h3 { margin: 0 0 8px 0; font-weight: 600; letter-spacing: 1px; }
+        p { font-size: 0.9rem; color: #b0bec5; margin: 0; line-height: 1.5; }
+
+    </style>
+</head>
+<body>
+    <div id="canvas-bg"></div>
+    
+    <div id="app">
+        <header>
+            <h1>ARCTIC CORE</h1>
+            <div class="temp-stat">-42°C | STABLE</div>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <div v-for="c in categories" class="ice-btn" :class="{active: sel===c.id}" @click="sel=c.id">
+                    {{ c.name }}
+                </div>
+            </aside>
+
+            <main class="content">
+                <div v-for="cat in filteredCats" :key="cat.id">
+                    <h2 style="font-weight:200; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px; margin-bottom:20px;">{{ cat.name }}</h2>
+                    <div class="grid">
+                        <a v-for="s in getS(cat.id)" :href="s.url" class="frost-card">
+                            <div class="icon-box"><i :class="s.icon"></i></div>
+                            <h3>{{ s.name }}</h3>
+                            <p>{{ s.desc }}</p>
+                        </a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return {
+                sel: 'all',
+                categories: [
+                    {id:'all', name:'Global'},
+                    {id:'management', name:'Command'},
+                    {id:'ai', name:'Intelligence'},
+                    {id:'media', name:'Archives'},
+                    {id:'collaboration', name:'Nexus'},
+                    {id:'development', name:'Research'},
+                    {id:'security', name:'Defense'},
+                    {id:'utilities', name:'Support'},
+                    {id:'custom', name:'Classified'}
+                ],
+                services: [
+                    {name:'Portainer', cat:'management', desc:'Container Management', url:'https://portainer.home.local:8444', icon:'fa-solid fa-docker'},
+                    {name:'Coolify', cat:'management', desc:'App Platform', url:'#', icon:'fa-solid fa-cubes'},
+                    {name:'CloudBeaver', cat:'management', desc:'Database Manager', url:'#', icon:'fa-solid fa-database'},
+                    {name:'Adminer', cat:'management', desc:'Lightweight DB Tool', url:'#', icon:'fa-solid fa-table'},
+                    {name:'Netdata', cat:'management', desc:'Real-time Monitoring', url:'#', icon:'fa-solid fa-chart-line'},
+                    {name:'Uptime Kuma', cat:'management', desc:'Uptime Monitor', url:'#', icon:'fa-solid fa-heart-pulse'},
+                    {name:'Hardware', cat:'management', desc:'H/W Control', url:'#', icon:'fa-solid fa-microchip'},
+                    {name:'SysInfo', cat:'management', desc:'System Info', url:'#', icon:'fa-solid fa-circle-info'},
+                    {name:'AI Hub', cat:'ai', desc:'Unified AI Interface', url:'#', icon:'fa-solid fa-robot', isCustom:true},
+                    {name:'AI Routing', cat:'ai', desc:'Model Routing', url:'ai-routing-editor.html', icon:'fa-solid fa-route', isCustom:true},
+                    {name:'Open WebUI', cat:'ai', desc:'LLM Chat', url:'#', icon:'fa-solid fa-comments'},
+                    {name:'AnythingLLM', cat:'ai', desc:'Doc Analysis', url:'#', icon:'fa-solid fa-file-pdf'},
+                    {name:'n8n', cat:'ai', desc:'Workflow Auto', url:'#', icon:'fa-solid fa-diagram-project'},
+                    {name:'Grafana', cat:'ai', desc:'Metrics', url:'#', icon:'fa-solid fa-chart-pie'},
+                    {name:'Home Assistant', cat:'ai', desc:'Smart Home', url:'#', icon:'fa-solid fa-house'},
+                    {name:'Immich', cat:'media', desc:'Photo Management', url:'#', icon:'fa-solid fa-image'},
+                    {name:'Jellyfin', cat:'media', desc:'Media Server', url:'#', icon:'fa-solid fa-play'},
+                    {name:'Navidrome', cat:'media', desc:'Music Stream', url:'#', icon:'fa-solid fa-music'},
+                    {name:'PhotoPrism', cat:'media', desc:'AI Photos', url:'#', icon:'fa-solid fa-camera'},
+                    {name:'qBittorrent', cat:'media', desc:'Torrent Client', url:'#', icon:'fa-solid fa-magnet'},
+                    {name:'Music Studio', cat:'media', desc:'DAW Production', url:'#', icon:'fa-solid fa-sliders', isCustom:true},
+                    {name:'Docmost', cat:'collaboration', desc:'Wiki Knowledge', url:'#', icon:'fa-solid fa-book'},
+                    {name:'Matrix', cat:'collaboration', desc:'Secure Chat', url:'#', icon:'fa-solid fa-comments-dollar'},
+                    {name:'Nextcloud', cat:'collaboration', desc:'Cloud Storage', url:'#', icon:'fa-solid fa-cloud'},
+                    {name:'OnlyOffice', cat:'collaboration', desc:'Office Suite', url:'#', icon:'fa-solid fa-file-word'},
+                    {name:'GitLab', cat:'development', desc:'DevOps', url:'#', icon:'fa-brands fa-gitlab'},
+                    {name:'Code Server', cat:'development', desc:'VS Code Web', url:'#', icon:'fa-solid fa-code'},
+                    {name:'NocoDB', cat:'development', desc:'Smart DB', url:'#', icon:'fa-solid fa-table-columns'},
+                    {name:'Vaultwarden', cat:'security', desc:'Password Mgr', url:'#', icon:'fa-solid fa-key'},
+                    {name:'WireGuard', cat:'security', desc:'VPN Tunnel', url:'#', icon:'fa-solid fa-shield-halved'},
+                    {name:'Apprise', cat:'utilities', desc:'Notifications', url:'#', icon:'fa-solid fa-bell'},
+                    {name:'FreshRSS', cat:'utilities', desc:'RSS Reader', url:'#', icon:'fa-solid fa-rss'},
+                    {name:'Linkwarden', cat:'utilities', desc:'Bookmarks', url:'#', icon:'fa-solid fa-bookmark'},
+                    {name:'SearXNG', cat:'utilities', desc:'Search Engine', url:'#', icon:'fa-solid fa-magnifying-glass'},
+                    {name:'SW Manager', cat:'utilities', desc:'App Store', url:'software-manager.html', icon:'fa-solid fa-download', isCustom:true},
+                    {name:'Discord Backup', cat:'utilities', desc:'Chat Export', url:'#', icon:'fa-brands fa-discord'},
+                    {name:'Auth Sys', cat:'custom', desc:'SSO System', url:'#', icon:'fa-solid fa-id-card', isCustom:true},
+                    {name:'ERP System', cat:'custom', desc:'ERP Core', url:'#', icon:'fa-solid fa-industry', isCustom:true}
+                ]
+            }},
+            computed: { 
+                filteredCats() { return this.sel==='all' ? this.categories.filter(c=>c.id!=='all') : this.categories.filter(c=>c.id===this.sel); }
+            },
+            methods: { getS(id) { return this.services.filter(s=>s.cat===id); } }
+        }).mount('#app');
+
+        // Three.js Arctic Scene
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050a14, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 20);
+        camera.lookAt(0, 10, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-bg').appendChild(renderer.domElement);
+
+        // 1. Ice Floor (Reflective)
+        const iceGeo = new THREE.PlaneGeometry(200, 200, 64, 64);
+        const iceMat = new THREE.MeshPhysicalMaterial({
+            color: 0x102030,
+            metalness: 0.2,
+            roughness: 0.1,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1,
+            flatShading: true
+        });
+        
+        // Add some noise to ice
+        const count = iceGeo.attributes.position.count;
+        for(let i=0; i<count; i++) {
+            iceGeo.attributes.position.setZ(i, Math.random() * 0.5);
+        }
+        iceGeo.computeVertexNormals();
+        
+        const ice = new THREE.Mesh(iceGeo, iceMat);
+        ice.rotation.x = -Math.PI / 2;
+        scene.add(ice);
+
+        // 2. Aurora (Shader)
+        const auroraGeo = new THREE.PlaneGeometry(100, 40, 100, 40);
+        const auroraMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            side: THREE.DoubleSide,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            vertexShader: `
+                uniform float uTime;
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    vec3 pos = position;
+                    // Wavy curtain effect
+                    pos.z += sin(pos.x * 0.2 + uTime) * 5.0;
+                    pos.y += sin(pos.x * 0.5 + uTime * 0.5) * 2.0;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                varying vec2 vUv;
+                void main() {
+                    float alpha = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
+                    
+                    // Color shift
+                    vec3 col1 = vec3(0.0, 1.0, 0.8); // Cyan
+                    vec3 col2 = vec3(0.5, 0.0, 1.0); // Purple
+                    vec3 col = mix(col1, col2, sin(vUv.x * 2.0 + uTime) * 0.5 + 0.5);
+                    
+                    gl_FragColor = vec4(col, alpha * 0.6);
+                }
+            `
+        });
+        const aurora = new THREE.Mesh(auroraGeo, auroraMat);
+        aurora.position.y = 20;
+        aurora.position.z = -20;
+        scene.add(aurora);
+
+        // 3. Stars
+        const starsGeo = new THREE.BufferGeometry();
+        const starsPos = new Float32Array(2000 * 3);
+        for(let i=0; i<2000*3; i++) {
+            starsPos[i] = (Math.random()-0.5) * 200;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+        const stars = new THREE.Points(starsGeo, new THREE.PointsMaterial({color: 0xffffff, size: 0.2}));
+        scene.add(stars);
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+            
+            auroraMat.uniforms.uTime.value = t;
+            
+            // Slow camera drift
+            camera.position.x = Math.sin(t * 0.1) * 2;
+            
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+    </script>
+</body>
+</html>

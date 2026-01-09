@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 80: Stock Heatmap (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #111;
+            --text-white: #fff;
+            --green-dark: #0a4d2c;
+            --green-mid: #127a44;
+            --green-light: #2eb872;
+            --red-dark: #5c1216;
+            --red-mid: #a31c23;
+            --red-light: #e63946;
+            --neutral: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-body); color: var(--text-white); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header {
+            height: 50px;
+            background: #222;
+            border-bottom: 1px solid #444;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+        }
+        .market-status { font-size: 0.9rem; color: #aaa; }
+        .status-dot { width: 8px; height: 8px; background: var(--green-light); border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .indices { display: flex; gap: 20px; font-weight: 700; font-size: 0.9rem; }
+        .up { color: var(--green-light); }
+        .down { color: var(--red-light); }
+
+        /* TREEMAP CONTAINER */
+        .treemap {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            gap: 4px;
+        }
+
+        /* FLEXBOX TREEMAP SIMULATION */
+        .sector-col { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; }
+        .sector-row { display: flex; gap: 4px; flex: 1; min-width: 0; }
+        
+        .stock-block {
+            background: #333;
+            border: 1px solid rgba(0,0,0,0.2);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: 0.1s;
+        }
+        .stock-block:hover { border: 2px solid white; z-index: 10; transform: scale(1.02); }
+        
+        .ticker { font-weight: 900; font-size: 1.2rem; margin-bottom: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .change { font-weight: 700; font-size: 0.9rem; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .name { font-size: 0.65rem; opacity: 0.8; text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 90%; }
+
+        /* COLORS */
+        .bg-g1 { background: var(--green-light); } /* +3% */
+        .bg-g2 { background: var(--green-mid); }   /* +1% */
+        .bg-g3 { background: var(--green-dark); }  /* +0.5% */
+        .bg-n { background: var(--neutral); }      /* 0% */
+        .bg-r3 { background: var(--red-dark); }    /* -0.5% */
+        .bg-r2 { background: var(--red-mid); }     /* -1% */
+        .bg-r1 { background: var(--red-light); }   /* -3% */
+
+        /* SECTOR LABEL */
+        .sector-label {
+            position: absolute;
+            top: 4px; left: 4px;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 6px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            pointer-events: none;
+            z-index: 5;
+            text-transform: uppercase;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="market-status"><span class="status-dot"></span> US Market Open</div>
+        <div class="indices">
+            <span>S&P 500 <span class="up">+1.24%</span></span>
+            <span>Nasdaq <span class="up">+1.85%</span></span>
+            <span>Dow <span class="down">-0.12%</span></span>
+            <span>Russell 2000 <span class="up">+0.95%</span></span>
+            <span>VIX <span class="down">-2.40%</span></span>
+        </div>
+        <div style="font-size: 0.9rem; font-weight: 700;">S&P 500 Map</div>
+    </header>
+
+    <div class="treemap">
+        <!-- TECH SECTOR (LARGE) -->
+        <div class="sector-col" style="flex: 2.5;">
+            <div class="sector-row" style="flex: 2;">
+                <!-- AAPL -->
+                <div class="stock-block bg-g2" style="flex: 1.5;">
+                    <div class="sector-label">Technology</div>
+                    <div class="ticker">AAPL</div>
+                    <div class="change">+1.45%</div>
+                    <div class="name">Apple Inc.</div>
+                </div>
+                <!-- MSFT -->
+                <div class="stock-block bg-g1" style="flex: 1.4;">
+                    <div class="ticker">MSFT</div>
+                    <div class="change">+2.10%</div>
+                    <div class="name">Microsoft</div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 1.5;">
+                <!-- NVDA -->
+                <div class="stock-block bg-g1" style="flex: 1.2;">
+                    <div class="ticker">NVDA</div>
+                    <div class="change">+4.50%</div>
+                    <div class="name">Nvidia</div>
+                </div>
+                <div class="sector-col" style="flex: 1;">
+                    <!-- AVGO -->
+                    <div class="stock-block bg-g2" style="flex: 1;">
+                        <div class="ticker">AVGO</div>
+                        <div class="change">+1.2%</div>
+                    </div>
+                    <div class="sector-row" style="flex: 1;">
+                        <div class="stock-block bg-r2" style="flex: 1;">
+                            <div class="ticker">ORCL</div>
+                            <div class="change">-1.1%</div>
+                        </div>
+                        <div class="stock-block bg-g3" style="flex: 1;">
+                            <div class="ticker">ADBE</div>
+                            <div class="change">+0.4%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 0.8;">
+                <div class="stock-block bg-r1" style="flex: 1;"><div class="ticker">AMD</div><div class="change">-2.1%</div></div>
+                <div class="stock-block bg-g2" style="flex: 1;"><div class="ticker">CRM</div><div class="change">+1.5%</div></div>
+                <div class="stock-block bg-n" style="flex: 1;"><div class="ticker">INTC</div><div class="change">0.0%</div></div>
+                <div class="stock-block bg-g1" style="flex: 1;"><div class="ticker">QCOM</div><div class="change">+3.2%</div></div>
+            </div>
+        </div>
+
+        <!-- COMMUNICATION & CYCLICAL -->
+        <div class="sector-col" style="flex: 1.5;">
+            <div class="sector-row" style="flex: 1.2;">
+                <!-- GOOGL -->
+                <div class="stock-block bg-g2" style="flex: 1;">
+                    <div class="sector-label">Communication</div>
+                    <div class="ticker">GOOGL</div>
+                    <div class="change">+1.1%</div>
+                </div>
+                <!-- META -->
+                <div class="stock-block bg-g1" style="flex: 0.8;">
+                    <div class="ticker">META</div>
+                    <div class="change">+3.2%</div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 1;">
+                <!-- AMZN -->
+                <div class="stock-block bg-g3" style="flex: 1.2;">
+                    <div class="sector-label">Consumer Cyclical</div>
+                    <div class="ticker">AMZN</div>
+                    <div class="change">+0.8%</div>
+                </div>
+                <!-- TSLA -->
+                <div class="stock-block bg-r1" style="flex: 0.8;">
+                    <div class="ticker">TSLA</div>
+                    <div class="change">-2.8%</div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 0.6;">
+                <div class="stock-block bg-g2" style="flex: 1;"><div class="ticker">NFLX</div><div class="change">+1.8%</div></div>
+                <div class="stock-block bg-r2" style="flex: 1;"><div class="ticker">DIS</div><div class="change">-1.2%</div></div>
+                <div class="stock-block bg-n" style="flex: 1;"><div class="ticker">CMCSA</div><div class="change">0.0%</div></div>
+            </div>
+        </div>
+
+        <!-- FINANCE & HEALTH -->
+        <div class="sector-col" style="flex: 1.2;">
+            <div class="sector-row" style="flex: 1;">
+                <!-- BRK.B -->
+                <div class="stock-block bg-n" style="flex: 1;">
+                    <div class="sector-label">Financial</div>
+                    <div class="ticker">BRK.B</div>
+                    <div class="change">0.0%</div>
+                </div>
+                <div class="sector-col" style="flex: 1;">
+                    <div class="stock-block bg-r2" style="flex: 1;">
+                        <div class="ticker">JPM</div>
+                        <div class="change">-1.2%</div>
+                    </div>
+                    <div class="stock-block bg-g3" style="flex: 1;">
+                        <div class="ticker">V</div>
+                        <div class="change">+0.2%</div>
+                    </div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 1.2;">
+                <!-- LLY -->
+                <div class="stock-block bg-r3" style="flex: 1;">
+                    <div class="sector-label">Healthcare</div>
+                    <div class="ticker">LLY</div>
+                    <div class="change">-0.4%</div>
+                </div>
+                <div class="sector-col" style="flex: 1;">
+                    <div class="stock-block bg-r1" style="flex: 1;">
+                        <div class="ticker">UNH</div>
+                        <div class="change">-2.1%</div>
+                    </div>
+                    <div class="stock-block bg-n" style="flex: 1;">
+                        <div class="ticker">JNJ</div>
+                        <div class="change">0.0%</div>
+                    </div>
+                </div>
+            </div>
+            <div class="sector-row" style="flex: 0.5;">
+                <div class="stock-block bg-g2" style="flex: 1;"><div class="ticker">PFE</div></div>
+                <div class="stock-block bg-r2" style="flex: 1;"><div class="ticker">MRK</div></div>
+                <div class="stock-block bg-g1" style="flex: 1;"><div class="ticker">ABBV</div></div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

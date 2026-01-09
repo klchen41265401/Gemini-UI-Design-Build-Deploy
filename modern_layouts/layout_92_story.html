@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 92: Interactive Story (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --text: #f0f0f0;
+            --accent: #d4af37;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Lato', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+        h1, h2 { font-family: 'Cinzel', serif; }
+
+        /* PARALLAX SECTIONS */
+        .section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 80px 20px;
+            overflow: hidden;
+        }
+
+        .bg-image {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            z-index: 0;
+            background-attachment: fixed; 
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        .content {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            text-align: center;
+            background: rgba(0,0,0,0.7);
+            padding: 60px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .chapter-label { font-size: 0.9rem; color: var(--accent); text-transform: uppercase; letter-spacing: 4px; margin-bottom: 20px; display: block; }
+        .title { font-size: 4rem; line-height: 1.1; margin-bottom: 30px; text-shadow: 0 4px 10px black; }
+        .text { font-size: 1.2rem; line-height: 1.8; margin-bottom: 30px; }
+        
+        .drop-cap::first-letter { font-size: 4rem; float: left; line-height: 0.8; margin-right: 10px; color: var(--accent); font-family: 'Cinzel', serif; }
+
+        /* QUOTE */
+        .quote-section { min-height: 50vh; background: black; display: flex; align-items: center; justify-content: center; }
+        .quote-text { font-family: 'Cinzel', serif; font-size: 2.5rem; text-align: center; max-width: 900px; color: var(--accent); font-style: italic; }
+
+        /* INTERACTIVE CHOICE */
+        .choice-section { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #111; border-top: 1px solid #333; }
+        .choice-title { font-size: 2rem; margin-bottom: 40px; }
+        .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; max-width: 800px; width: 100%; }
+        
+        .choice-card {
+            border: 1px solid #444;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            background: rgba(255,255,255,0.05);
+        }
+        .choice-card:hover { border-color: var(--accent); background: rgba(212, 175, 55, 0.1); transform: translateY(-10px); }
+        .choice-icon { font-size: 3rem; margin-bottom: 20px; display: block; }
+        .choice-desc { font-size: 1.1rem; }
+
+        /* FADE OUT ELEMENT */
+        .fade-bottom {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 100px;
+            background: linear-gradient(transparent, var(--bg));
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* PROGRESS */
+        .progress-line {
+            position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); width: 65%; z-index: 100;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="progress-line"></div>
+
+    <section class="section">
+        <div class="bg-image" style="background-image: url('https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80');"></div>
+        <div class="content">
+            <span class="chapter-label">Chapter I</span>
+            <h1 class="title">The Forest of Whispers</h1>
+            <p class="text drop-cap">
+                The mist clung to the trees like a second skin, damp and smelling of pine and old earth. Elara adjusted the strap of her pack, the leather creaking in the silence. She had been walking for three days, yet the path seemed to stretch infinitely, winding deeper into the unknown.
+            </p>
+            <p class="text">
+                Legend said that the forest was alive, that the trees themselves held the souls of those who wandered off the path. Elara didn't believe in ghost stories, but as the shadows lengthened, doubt began to creep into her mind.
+            </p>
+        </div>
+    </section>
+
+    <div class="quote-section">
+        <div class="quote-text">
+            "Not all who wander are lost, but some are never found."
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="bg-image" style="background-image: url('https://images.unsplash.com/photo-1518176258769-f227c798150e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80');"></div>
+        <div class="content" style="margin-left: auto; margin-right: 10%; border-color: #aaa;">
+            <span class="chapter-label">Chapter II</span>
+            <h1 class="title">The Ruined Tower</h1>
+            <p class="text drop-cap">
+                Suddenly, the trees broke, revealing a clearing dominated by a crumbling stone tower. It stood like a jagged tooth against the grey sky. Moss and ivy claimed its base, but the upper levels remained defiance against time.
+            </p>
+            <p class="text">
+                A faint light flickered in the highest window. Elara froze. The map had shown nothing here—no settlements, no ruins, only endless green. Yet there it was, a beacon in the wilderness.
+            </p>
+        </div>
+    </section>
+
+    <div class="choice-section">
+        <h2 class="choice-title">What will Elara do?</h2>
+        <div class="choice-grid">
+            <div class="choice-card">
+                <span class="choice-icon">⚔️</span>
+                <h3>Approach the Tower</h3>
+                <p class="choice-desc">Investigate the light and seek shelter for the night.</p>
+            </div>
+            <div class="choice-card">
+                <span class="choice-icon">🌲</span>
+                <h3>Stay in the Woods</h3>
+                <p class="choice-desc">The tower feels wrong. Better to camp under the trees.</p>
+            </div>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="bg-image" style="background-image: url('https://images.unsplash.com/photo-1500964757637-c85e8a162699?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80');"></div>
+        <div class="content">
+            <span class="chapter-label">Chapter III</span>
+            <h1 class="title">Into the Unknown</h1>
+            <p class="text drop-cap">
+                The decision was made. The allure of the mystery was stronger than the fear of the dark. As she stepped forward, the wind seemed to hush, as if the world itself was holding its breath.
+            </p>
+            <p class="text">
+                To be continued...
+            </p>
+        </div>
+    </section>
+
+    <div class="fade-bottom"></div>
+
+</body>
+</html>

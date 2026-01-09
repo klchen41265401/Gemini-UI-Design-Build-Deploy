@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 65: System Monitor (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --panel: #1a1a1a;
+            --border: #333;
+            --neon-blue: #00d2ff;
+            --neon-purple: #9d50bb;
+            --neon-green: #00ff9d;
+            --neon-red: #ff3b30;
+            --text: #aaa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'JetBrains Mono', monospace; background: var(--bg); color: #eee; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px; gap: 10px; font-size: 0.75rem; }
+
+        /* HEADER */
+        header { height: 40px; background: #111; border: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; border-radius: 4px; }
+        .node-info { display: flex; gap: 30px; font-weight: 700; color: var(--neon-blue); }
+        .blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* GRID LAYOUT */
+        .monitor-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            grid-template-rows: 1.2fr 1fr;
+            gap: 10px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-header {
+            padding: 8px 12px;
+            background: #222;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            justify-content: space-between;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .panel-body { flex: 1; padding: 12px; position: relative; overflow-y: auto; }
+
+        /* CPU CORES GRID (LEFT TOP) */
+        .core-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+        .core-box {
+            height: 30px;
+            background: #111;
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .core-fill { position: absolute; bottom: 0; width: 100%; background: var(--neon-blue); opacity: 0.2; }
+        .core-val { position: relative; z-index: 1; font-weight: 700; }
+
+        /* NETWORK WAVE (CENTER TOP) */
+        .network-area { height: 100%; display: flex; align-items: flex-end; gap: 2px; }
+        .wave-bar { flex: 1; background: var(--neon-purple); opacity: 0.6; min-width: 4px; }
+        .stat-overlay { position: absolute; top: 20px; left: 20px; z-index: 10; }
+        .big-number { font-size: 3rem; font-weight: 700; color: white; line-height: 1; text-shadow: 0 0 20px var(--neon-purple); }
+
+        /* PROCESS LIST (RIGHT) */
+        .process-table { width: 100%; border-collapse: collapse; font-size: 0.65rem; }
+        .process-table th { text-align: left; padding: 6px; color: #666; border-bottom: 1px solid #333; background: #111; position: sticky; top: 0; }
+        .process-table td { padding: 6px; border-bottom: 1px solid #222; }
+        .p-high { color: var(--neon-red); font-weight: 700; }
+        .p-med { color: var(--neon-purple); }
+
+        /* STORAGE STATUS (LEFT BOTTOM) */
+        .disk-row { margin-bottom: 12px; }
+        .disk-label { font-size: 0.75rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .progress-track { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)); }
+
+        /* LOGS (CENTER BOTTOM) */
+        .log-line { font-size: 0.65rem; line-height: 1.4; color: #888; border-bottom: 1px solid #222; padding: 4px 0; font-family: 'JetBrains Mono'; }
+        .log-ts { color: var(--neon-blue); margin-right: 8px; }
+        .log-err { color: var(--neon-red); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="node-info">
+            <span>NODE: US-EAST-01A</span>
+            <span>UPTIME: 402D 12H <span class="blink">_</span></span>
+            <span>STATUS: <span style="color:var(--neon-green)">HEALTHY</span></span>
+        </div>
+        <div>
+            <span>OS: Ubuntu 24.04 LTS</span>
+            <span style="margin-left: 20px;">IP: 10.0.42.128</span>
+        </div>
+    </header>
+
+    <div class="monitor-grid">
+        
+        <!-- CPU MONITOR (64 CORES) -->
+        <div class="panel">
+            <div class="panel-header">CPU LOAD - THREADRIPPER PRO (64 CORES)</div>
+            <div class="panel-body">
+                <div class="core-grid">
+                    <!-- Generate 64 cores -->
+                    <div class="core-box"><div class="core-val">12%</div><div class="core-fill" style="height:12%"></div></div>
+                    <div class="core-box"><div class="core-val">45%</div><div class="core-fill" style="height:45%"></div></div>
+                    <div class="core-box"><div class="core-val">82%</div><div class="core-fill" style="height:82%; background:var(--neon-red)"></div></div>
+                    <div class="core-box"><div class="core-val">08%</div><div class="core-fill" style="height:08%"></div></div>
+                    <div class="core-box"><div class="core-val">15%</div><div class="core-fill" style="height:15%"></div></div>
+                    <div class="core-box"><div class="core-val">22%</div><div class="core-fill" style="height:22%"></div></div>
+                    <div class="core-box"><div class="core-val">34%</div><div class="core-fill" style="height:34%"></div></div>
+                    <div class="core-box"><div class="core-val">91%</div><div class="core-fill" style="height:91%; background:var(--neon-red)"></div></div>
+                    <!-- Repeating filler for density -->
+                    <div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div>
+                    <div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div>
+                    <div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div>
+                    <div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div>
+                    <div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div><div class="core-box"><div class="core-val">10%</div></div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <div class="disk-label">System Temp <span>42°C</span></div>
+                    <div class="progress-track"><div class="progress-bar" style="width: 42%; background: var(--neon-blue);"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NETWORK THROUGHPUT -->
+        <div class="panel">
+            <div class="panel-header">NETWORK TRAFFIC (REAL-TIME RX/TX)</div>
+            <div class="panel-body">
+                <div class="stat-overlay">
+                    <div class="big-number">1.24<span style="font-size:1rem;color:#666;margin-left:10px;">GB/s</span></div>
+                    <div style="font-size: 0.7rem; color: var(--text);">TOTAL THROUGHPUT ACTIVE</div>
+                </div>
+                <div class="network-area">
+                    <!-- Dense Wave -->
+                    <div class="wave-bar" style="height: 40%;"></div><div class="wave-bar" style="height: 35%;"></div><div class="wave-bar" style="height: 50%;"></div><div class="wave-bar" style="height: 80%;"></div><div class="wave-bar" style="height: 60%;"></div><div class="wave-bar" style="height: 45%;"></div><div class="wave-bar" style="height: 70%;"></div><div class="wave-bar" style="height: 90%;"></div><div class="wave-bar" style="height: 20%;"></div><div class="wave-bar" style="height: 15%;"></div><div class="wave-bar" style="height: 40%;"></div><div class="wave-bar" style="height: 35%;"></div><div class="wave-bar" style="height: 50%;"></div><div class="wave-bar" style="height: 80%;"></div><div class="wave-bar" style="height: 60%;"></div><div class="wave-bar" style="height: 45%;"></div><div class="wave-bar" style="height: 70%;"></div><div class="wave-bar" style="height: 90%;"></div><div class="wave-bar" style="height: 20%;"></div><div class="wave-bar" style="height: 15%;"></div><div class="wave-bar" style="height: 40%;"></div><div class="wave-bar" style="height: 35%;"></div><div class="wave-bar" style="height: 50%;"></div><div class="wave-bar" style="height: 80%;"></div><div class="wave-bar" style="height: 60%;"></div><div class="wave-bar" style="height: 45%;"></div><div class="wave-bar" style="height: 70%;"></div><div class="wave-bar" style="height: 90%;"></div><div class="wave-bar" style="height: 20%;"></div><div class="wave-bar" style="height: 15%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROCESS MONITOR (LONG TABLE) -->
+        <div class="panel" style="grid-row: span 2;">
+            <div class="panel-header">SYSTEM PROCESS MONITOR</div>
+            <div class="panel-body" style="padding: 0;">
+                <table class="process-table">
+                    <thead><tr><th>PID</th><th>NAME</th><th>CPU</th><th>MEM</th></tr></thead>
+                    <tbody>
+                        <tr><td>1024</td><td>system_kernel</td><td>0.1%</td><td>42M</td></tr>
+                        <tr><td>2048</td><td>nginx_proxy</td><td>1.2%</td><td>120M</td></tr>
+                        <tr><td>4096</td><td>node_api_01</td><td class="p-high">42.5%</td><td>1.4G</td></tr>
+                        <tr><td>4097</td><td>node_api_02</td><td class="p-med">12.1%</td><td>850M</td></tr>
+                        <tr><td>8192</td><td>postgres_db</td><td class="p-med">15.4%</td><td>4.2G</td></tr>
+                        <tr><td>9001</td><td>redis_cache</td><td>4.2%</td><td>2.1G</td></tr>
+                        <tr><td>1200</td><td>worker_pool_1</td><td>8.5%</td><td>400M</td></tr>
+                        <tr><td>1201</td><td>worker_pool_2</td><td>7.2%</td><td>400M</td></tr>
+                        <tr><td>1202</td><td>worker_pool_3</td><td>9.1%</td><td>400M</td></tr>
+                        <!-- More filler -->
+                        <tr><td>5521</td><td>log_collector</td><td>0.5%</td><td>12M</td></tr>
+                        <tr><td>2291</td><td>metric_exporter</td><td>0.8%</td><td>24M</td></tr>
+                        <tr><td>3342</td><td>backup_agent</td><td>0.2%</td><td>15M</td></tr>
+                        <tr><td>1102</td><td>auth_provider</td><td>1.1%</td><td>85M</td></tr>
+                        <tr><td>8842</td><td>session_mgr</td><td>0.9%</td><td>64M</td></tr>
+                        <tr><td>9921</td><td>queue_runner</td><td class="p-high">24.5%</td><td>512M</td></tr>
+                        <tr><td>1024</td><td>system_kernel</td><td>0.1%</td><td>42M</td></tr>
+                        <tr><td>2048</td><td>nginx_proxy</td><td>1.2%</td><td>120M</td></tr>
+                        <tr><td>4096</td><td>node_api_01</td><td class="p-high">42.5%</td><td>1.4G</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- STORAGE STATUS -->
+        <div class="panel">
+            <div class="panel-header">STORAGE CLUSTER (ZFS POOL)</div>
+            <div class="panel-body">
+                <div class="disk-row">
+                    <div class="disk-label">ROOT NVME <span>1.2TB / 2.0TB</span></div>
+                    <div class="progress-track"><div class="progress-bar" style="width: 60%;"></div></div>
+                </div>
+                <div class="disk-row">
+                    <div class="disk-label">DATA POOL <span>14.5TB / 24TB</span></div>
+                    <div class="progress-track"><div class="progress-bar" style="width: 60%; background: var(--neon-purple);"></div></div>
+                </div>
+                <div class="disk-row">
+                    <div class="disk-label">REPLICATION <span>SYNCING...</span></div>
+                    <div class="progress-track"><div class="progress-bar" style="width: 85%; background: var(--neon-green);"></div></div>
+                </div>
+                <div class="disk-row">
+                    <div class="disk-label">ARCHIVE HDD <span>42TB / 64TB</span></div>
+                    <div class="progress-track"><div class="progress-bar" style="width: 65%; background: #555;"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EVENT LOGS (MEGA POPULATED) -->
+        <div class="panel">
+            <div class="panel-header">KERNEL EVENT STREAM (DEBUG)</div>
+            <div class="panel-body" style="background: #000; overflow-y: auto;">
+                <div class="log-line"><span class="log-ts">10:42:01</span> [INFO] Connection established from 192.168.1.42</div>
+                <div class="log-line"><span class="log-ts">10:42:05</span> <span class="log-err">[ERR]</span> High memory pressure on Node-03</div>
+                <div class="log-line"><span class="log-ts">10:42:12</span> [INFO] Garbage collection completed (120ms)</div>
+                <div class="log-line"><span class="log-ts">10:42:30</span> [INFO] Backup job "Weekly_Full" started</div>
+                <div class="log-line"><span class="log-ts">10:42:45</span> [INFO] User "admin" logged in via SSH (RSA-4096)</div>
+                <div class="log-line"><span class="log-ts">10:42:50</span> <span class="log-err">[ERR]</span> Firewall blocked request from 10.0.0.5</div>
+                <div class="log-line"><span class="log-ts">10:42:55</span> [WARN] Disk latencies elevated on pool 'tank'</div>
+                <div class="log-line"><span class="log-ts">10:43:01</span> [INFO] API Gateway reloaded configuration</div>
+                <div class="log-line"><span class="log-ts">10:43:10</span> [INFO] New container 'pg-replica-04' started</div>
+                <div class="log-line"><span class="log-ts">10:43:12</span> [INFO] DNS cache purged manually</div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

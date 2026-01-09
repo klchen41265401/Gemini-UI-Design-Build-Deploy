@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 57: Security Settings (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --white: #ffffff;
+            --border: #e0e0e0;
+            --text-main: #333;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --blue: #3498db;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); display: flex; justify-content: center; padding: 40px; min-height: 100vh; }
+
+        .settings-container {
+            width: 100%;
+            max-width: 1000px;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        .settings-header { padding: 32px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
+        .back-link { font-size: 0.9rem; color: var(--blue); text-decoration: none; font-weight: 600; cursor: pointer; }
+
+        /* TABS */
+        .tabs { display: flex; background: #fcfcfc; padding: 0 32px; border-bottom: 1px solid var(--border); }
+        .tab { padding: 20px 24px; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: #64748b; border-bottom: 3px solid transparent; transition: 0.2s; }
+        .tab:hover { color: #333; background: #f8fafc; }
+        .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+        /* CONTENT */
+        .content-area { padding: 40px; }
+
+        /* SECTION */
+        .section { margin-bottom: 48px; }
+        .section-head { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .sec-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+        .sec-desc { font-size: 0.95rem; color: #64748b; }
+
+        /* CARDS */
+        .card-row { border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; transition: 0.2s; }
+        .card-row:hover { border-color: #cbd5e1; background: #f8fafc; }
+        
+        .row-info h4 { font-weight: 700; margin-bottom: 6px; font-size: 1.05rem; }
+        .row-info p { color: #64748b; font-size: 0.9rem; line-height: 1.5; max-width: 500px; }
+        
+        .btn { padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border: 1px solid #d1d5db; background: white; transition: 0.2s; }
+        .btn:hover { border-color: #9ca3af; background: #f9fafb; }
+        .btn-primary { background: var(--blue); color: white; border-color: var(--blue); }
+        .btn-primary:hover { background: #2980b9; border-color: #2980b9; }
+        .btn-danger { color: var(--red); border-color: #fecaca; background: #fef2f2; }
+        .btn-danger:hover { background: #fee2e2; }
+
+        /* LISTS */
+        .list-box { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+        .list-item { display: flex; align-items: center; gap: 20px; padding: 20px 24px; border-bottom: 1px solid #eee; }
+        .list-item:last-child { border-bottom: none; }
+        .item-icon { font-size: 1.75rem; width: 48px; height: 48px; background: #f1f5f9; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .item-info { flex: 1; }
+        .item-name { font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+        .item-meta { font-size: 0.85rem; color: #64748b; }
+        .status-active { color: var(--green); font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; }
+        .status-active::before { content: ''; width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+
+        /* KEY BOX */
+        .key-container { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .key-text { font-family: 'Roboto Mono', monospace; font-size: 0.9rem; color: #475569; }
+        .blur { filter: blur(5px); user-select: none; }
+
+        /* AUDIT LOG TABLE */
+        .audit-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .audit-table th { text-align: left; padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid var(--border); color: #64748b; font-weight: 600; }
+        .audit-table td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+
+    </style>
+</head>
+<body>
+
+    <div class="settings-container">
+        <div class="settings-header">
+            <div class="page-title">Account Security</div>
+            <a href="#" class="back-link">Return to Overview</a>
+        </div>
+
+        <div class="tabs">
+            <div class="tab">Login Details</div>
+            <div class="tab active">Security Layers</div>
+            <div class="tab">Sessions & Devices</div>
+            <div class="tab">Audit Log</div>
+        </div>
+
+        <div class="content-area">
+            
+            <!-- 2FA -->
+            <div class="section">
+                <div class="section-head">
+                    <div>
+                        <div class="sec-title">Two-Factor Authentication</div>
+                        <div class="sec-desc">Secure your account with an additional verification step.</div>
+                    </div>
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--green);">RECOMMENDED</span>
+                </div>
+
+                <div class="card-row">
+                    <div class="row-info">
+                        <h4>Authenticator App</h4>
+                        <p>Use industry-standard apps like Google Authenticator, Authy, or 1Password to generate time-based one-time passwords.</p>
+                    </div>
+                    <button class="btn btn-primary">Enable App Auth</button>
+                </div>
+
+                <div class="card-row">
+                    <div class="row-info">
+                        <h4>Security Keys (WebAuthn)</h4>
+                        <p>Use a physical hardware key like a YubiKey or your device's built-in biometric sensors (TouchID, FaceID).</p>
+                    </div>
+                    <button class="btn">Add Security Key</button>
+                </div>
+
+                <div class="card-row">
+                    <div class="row-info">
+                        <h4>Recovery Backup Codes</h4>
+                        <p>Generate a set of one-time use codes to regain access to your account if you lose your primary 2FA device.</p>
+                    </div>
+                    <button class="btn">View Backup Codes</button>
+                </div>
+            </div>
+
+            <!-- ACTIVE SESSIONS -->
+            <div class="section">
+                <div class="section-head">
+                    <div>
+                        <div class="sec-title">Active Logins</div>
+                        <div class="sec-desc">You are currently signed in to these devices.</div>
+                    </div>
+                    <button class="btn btn-danger" style="font-size: 0.8rem;">Logout all other sessions</button>
+                </div>
+
+                <div class="list-box">
+                    <div class="list-item">
+                        <div class="item-icon">💻</div>
+                        <div class="item-info">
+                            <div class="item-name">MacBook Pro 16" - Sonoma</div>
+                            <div class="item-meta">Chrome Browser • San Francisco, CA • 192.168.1.42</div>
+                        </div>
+                        <div class="status-active">Current Session</div>
+                    </div>
+                    <div class="list-item">
+                        <div class="item-icon">📱</div>
+                        <div class="item-info">
+                            <div class="item-name">iPhone 15 Pro Max</div>
+                            <div class="item-meta">Nexus Mobile App • San Francisco, CA • 10.0.0.5</div>
+                        </div>
+                        <button class="btn btn-danger" style="padding: 4px 12px; font-size: 0.8rem;">Revoke</button>
+                    </div>
+                    <div class="list-item">
+                        <div class="item-icon">🖥️</div>
+                        <div class="item-info">
+                            <div class="item-name">Windows PC - Windows 11</div>
+                            <div class="item-meta">Firefox Browser • London, UK • 88.192.4.12</div>
+                        </div>
+                        <button class="btn btn-danger" style="padding: 4px 12px; font-size: 0.8rem;">Revoke</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCESS TOKENS -->
+            <div class="section">
+                <div class="section-head">
+                    <div>
+                        <div class="sec-title">Personal API Tokens</div>
+                        <div class="sec-desc">Used for programmatic access to the Nexus API.</div>
+                    </div>
+                    <button class="btn btn-primary" style="font-size: 0.8rem;">+ Create New Token</button>
+                </div>
+
+                <div class="list-box">
+                    <div class="list-item">
+                        <div class="item-info">
+                            <div class="item-name">Production Deployment Bot</div>
+                            <div class="item-meta">Full Access • Created 2 months ago • Last used 5 mins ago</div>
+                            <div class="key-container">
+                                <span class="key-text blur">sk_live_51H7x...92jKl</span>
+                                <button class="btn" style="padding: 2px 8px; font-size: 0.7rem;">Copy</button>
+                            </div>
+                        </div>
+                        <button class="btn btn-danger">Delete</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AUDIT LOG PREVIEW -->
+            <div class="section" style="margin-bottom: 0;">
+                <div class="section-head">
+                    <div class="sec-title">Recent Security Activity</div>
+                </div>
+                <div class="list-box">
+                    <table class="audit-table">
+                        <thead>
+                            <tr><th>Action</th><th>Location</th><th>Device</th><th>Timestamp</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Password Changed</td><td>San Francisco, US</td><td>Chrome / MacOS</td><td>Jan 08, 10:42 AM</td></tr>
+                            <tr><td>New Login Detected</td><td>San Francisco, US</td><td>Safari / iOS</td><td>Jan 07, 09:15 PM</td></tr>
+                            <tr><td>2FA Enabled</td><td>San Francisco, US</td><td>Chrome / MacOS</td><td>Jan 05, 02:30 PM</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

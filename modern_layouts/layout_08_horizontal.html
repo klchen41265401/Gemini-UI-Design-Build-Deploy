@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 8: Horizontal Gallery</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: #fff;
+            font-family: 'Roboto Mono', monospace;
+            overflow: hidden; /* Hide default scrollbar */
+        }
+
+        /* The scrolling container */
+        .gallery-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            overflow-x: scroll;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+        }
+
+        /* Hide scrollbar for Chrome/Safari/Opera */
+        .gallery-container::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .gallery-container {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* Individual Sections */
+        section {
+            flex: 0 0 100vw;
+            height: 100vh;
+            scroll-snap-align: start;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Typography */
+        h1 {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 8vw;
+            text-transform: uppercase;
+            margin: 0;
+            color: transparent;
+            -webkit-text-stroke: 2px rgba(255,255,255,0.5);
+            position: absolute;
+            z-index: 1;
+            transition: all 0.5s;
+        }
+
+        section:hover h1 {
+            color: #fff;
+            -webkit-text-stroke: 0;
+        }
+
+        .number {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            font-size: 10rem;
+            opacity: 0.1;
+            font-weight: bold;
+        }
+
+        .content {
+            z-index: 2;
+            width: 400px;
+            background: #000;
+            padding: 40px;
+            border: 1px solid #333;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.8s ease 0.2s;
+        }
+
+        /* Animation when section is active (handled via IntersectionObserver for cleaner trigger) */
+        section.active .content {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        section.active h1 {
+            transform: scale(1.1);
+        }
+
+        /* Backgrounds (Solid Colors) */
+        .bg-1 { background-color: #1a1a1a; }
+        .bg-2 { background-color: #2b1b1b; }
+        .bg-3 { background-color: #1b2b2b; }
+        .bg-4 { background-color: #2b2b1b; }
+
+        /* Mouse Wheel Hack to Scroll Horizontally */
+        .instructions {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            z-index: 100;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">SCROLL DOWN / RIGHT →</div>
+
+    <div class="gallery-container" id="container">
+        <section class="bg-1">
+            <h1>Create</h1>
+            <div class="number">01</div>
+            <div class="content">
+                <h3>The Beginning</h3>
+                <p>Everything starts with a blank canvas. We strip away the noise to focus on the essential form.</p>
+            </div>
+        </section>
+
+        <section class="bg-2">
+            <h1>Design</h1>
+            <div class="number">02</div>
+            <div class="content">
+                <h3>The Process</h3>
+                <p>Iteration is key. We explore every angle, every color, and every pixel until it feels right.</p>
+            </div>
+        </section>
+
+        <section class="bg-3">
+            <h1>Code</h1>
+            <div class="number">03</div>
+            <div class="content">
+                <h3>The Logic</h3>
+                <p>Structure meets style. Clean code ensures that the vision performs as beautifully as it looks.</p>
+            </div>
+        </section>
+
+        <section class="bg-4">
+            <h1>Deploy</h1>
+            <div class="number">04</div>
+            <div class="content">
+                <h3>The Launch</h3>
+                <p>Ready for the world. Optimized, accessible, and responsive across all devices.</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const container = document.getElementById('container');
+
+        // Horizontal scroll with mouse wheel
+        container.addEventListener('wheel', (e) => {
+            if (e.deltaY !== 0) {
+                e.preventDefault();
+                container.scrollLeft += e.deltaY;
+            }
+        });
+
+        // Intersection Observer to trigger animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                } else {
+                    entry.target.classList.remove('active');
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('section').forEach(section => {
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>

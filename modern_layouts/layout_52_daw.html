@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 52: Music DAW (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-panel: #252526;
+            --bg-track: #2d2d2d;
+            --text-light: #cccccc;
+            --accent: #ffae00;
+            --border: #3e3e3e;
+            --grid-line: #383838;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto Mono', monospace; background: var(--bg-dark); color: var(--text-light); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 0.75rem; }
+
+        /* TOP BAR */
+        header {
+            height: 44px;
+            background: #333;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        
+        .transport-controls { display: flex; gap: 12px; align-items: center; }
+        .btn-transport { width: 32px; height: 32px; background: #444; border: 1px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; transition: 0.1s; }
+        .btn-transport:active { background: #555; transform: scale(0.95); }
+        .btn-transport.play { color: #4caf50; }
+        .btn-transport.rec { color: #f44336; border-color: #f44336; }
+        
+        .time-display { background: black; color: var(--accent); font-size: 1.3rem; padding: 4px 16px; border-radius: 4px; font-weight: 700; letter-spacing: 2px; border: 1px solid #555; }
+        
+        .settings-bar { display: flex; gap: 15px; align-items: center; font-size: 0.8rem; }
+        .bpm-input { width: 70px; background: #222; border: 1px solid #555; color: white; padding: 4px; text-align: center; border-radius: 2px; }
+
+        /* MAIN CONTENT SPLIT */
+        .workspace { flex: 1; display: flex; overflow: hidden; }
+
+        /* TRACK HEADER LIST (LEFT) */
+        .track-list-header {
+            width: 280px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: hidden;
+        }
+        
+        .track-header {
+            height: 80px;
+            border-bottom: 1px solid var(--border);
+            background: #2a2a2a;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        .track-header:hover { background: #333; }
+        .track-header.selected { background: #37373d; border-left: 4px solid var(--accent); }
+        .track-color { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+        
+        .track-name-row { display: flex; align-items: center; gap: 8px; }
+        .track-icon { opacity: 0.6; }
+        .track-name { font-weight: 700; color: #eee; }
+        
+        .track-controls { display: flex; gap: 4px; }
+        .btn-sm { width: 22px; height: 22px; background: #444; border: 1px solid #555; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.65rem; border-radius: 2px; }
+        .btn-sm.active { background: var(--accent); color: black; font-weight: 700; }
+        .btn-sm:hover { border-color: #888; }
+        
+        .vol-row { display: flex; align-items: center; gap: 8px; }
+        .vol-slider-mini { flex: 1; height: 4px; background: #111; border-radius: 2px; position: relative; }
+        .vol-thumb { width: 60%; height: 100%; background: #aaa; border-radius: 2px; }
+
+        /* TIMELINE (RIGHT) */
+        .timeline-area {
+            flex: 1;
+            background: var(--bg-track);
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
+            position: relative;
+        }
+        
+        .ruler {
+            height: 30px;
+            background: #222;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-end;
+            padding-left: 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .measure { width: 100px; border-left: 1px solid #555; height: 60%; padding-left: 6px; color: #888; font-size: 0.7rem; flex-shrink: 0; }
+
+        .tracks-container { position: relative; min-width: 3000px; }
+        
+        .track-lane {
+            height: 80px;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            background-image: linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 25px 100%; /* 16th notes */
+        }
+        
+        /* CLIP STYLES */
+        .clip {
+            position: absolute;
+            height: 80%;
+            top: 10%;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.2);
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .clip:hover { filter: brightness(1.1); border-color: white; }
+        
+        .audio-clip { background: rgba(76, 175, 80, 0.4); border-color: #4caf50; }
+        .midi-clip { background: rgba(33, 150, 243, 0.4); border-color: #2196f3; }
+        .synth-clip { background: rgba(233, 30, 99, 0.4); border-color: #e91e63; }
+
+        .clip-name { padding: 4px 8px; font-size: 0.65rem; background: rgba(0,0,0,0.4); color: white; white-space: nowrap; }
+        .waveform { height: 100%; opacity: 0.5; background: repeating-linear-gradient(90deg, transparent 0, transparent 4px, #fff 5px, #fff 6px); }
+        .midi-grid { flex: 1; position: relative; opacity: 0.6; background-image: linear-gradient(transparent 50%, rgba(255,255,255,0.1) 50%); background-size: 100% 6px; }
+        .midi-note { position: absolute; height: 4px; background: white; border-radius: 1px; box-shadow: 0 0 5px white; }
+
+        /* PLAYHEAD */
+        .playhead {
+            position: absolute;
+            top: 0; bottom: 0; left: 450px;
+            width: 2px;
+            background: var(--accent);
+            z-index: 20;
+            pointer-events: none;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .playhead::after { content: '▼'; position: absolute; top: -2px; left: -5px; color: var(--accent); font-size: 0.9rem; }
+
+        /* MIXER (BOTTOM) */
+        .mixer-panel {
+            height: 280px;
+            background: #1a1a1a;
+            border-top: 1px solid var(--border);
+            display: flex;
+            padding: 12px;
+            gap: 6px;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+        
+        .channel-strip {
+            width: 90px;
+            background: #2a2a2a;
+            border: 1px solid #3e3e3e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            border-radius: 4px;
+            gap: 8px;
+        }
+        .channel-strip.master { border-color: var(--accent); width: 110px; background: #222; }
+        
+        .strip-header { font-weight: 700; color: #888; font-size: 0.7rem; }
+        
+        .level-meter-box { display: flex; gap: 2px; height: 120px; align-items: flex-end; }
+        .meter-col { width: 10px; height: 100%; background: #111; display: flex; flex-direction: column-reverse; gap: 1px; padding: 1px; border-radius: 1px; }
+        .led { width: 100%; height: 3px; background: #333; }
+        .led.green { background: #4caf50; }
+        .led.yellow { background: #ffeb3b; }
+        .led.red { background: #f44336; }
+
+        .fader-track { flex: 1; width: 6px; background: black; position: relative; border-radius: 3px; border: 1px solid #333; }
+        .fader-thumb {
+            width: 32px; height: 50px; background: #555; position: absolute; bottom: 65%; left: 50%; transform: translateX(-50%);
+            border-radius: 3px; border: 1px solid #777;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            background: linear-gradient(180deg, #666, #333);
+            cursor: ns-resize;
+        }
+        .fader-thumb::after { content: ''; width: 100%; height: 2px; background: #ffae00; position: absolute; top: 50%; }
+
+        .strip-footer { font-weight: 700; font-size: 0.8rem; color: white; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="font-weight: 900; letter-spacing: 1px; font-size: 1rem; color: var(--accent);">WEB.DAW PRO</div>
+        
+        <div class="transport-controls">
+            <div class="btn-transport">⏮</div>
+            <div class="btn-transport">⏹</div>
+            <div class="btn-transport play">▶</div>
+            <div class="btn-transport">⏸</div>
+            <div class="btn-transport rec">●</div>
+            <div class="time-display">00:01:04:12</div>
+        </div>
+
+        <div class="settings-bar">
+            <div>TEMPO <input class="bpm-input" value="128.00"></div>
+            <div>SIG <input class="bpm-input" style="width:40px" value="4/4"></div>
+            <div>KEY <input class="bpm-input" style="width:40px" value="Cm"></div>
+            <div style="background: #444; padding: 4px 8px; border-radius: 4px;">CPU: 12%</div>
+        </div>
+    </header>
+
+    <div class="workspace">
+        
+        <!-- Track Headers (10 Tracks) -->
+        <div class="track-list-header">
+            <div class="track-header selected">
+                <div class="track-color" style="background: #4caf50;"></div>
+                <div class="track-name-row"><span class="track-icon">🥁</span><span class="track-name">Drums</span></div>
+                <div class="track-controls"><div class="btn-sm">M</div><div class="btn-sm">S</div><div class="btn-sm active">R</div></div>
+                <div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb"></div></div></div>
+            </div>
+            <div class="track-header">
+                <div class="track-color" style="background: #2196f3;"></div>
+                <div class="track-name-row"><span class="track-icon">🎸</span><span class="track-name">Bassline</span></div>
+                <div class="track-controls"><div class="btn-sm">M</div><div class="btn-sm">S</div><div class="btn-sm">R</div></div>
+                <div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb" style="width:40%"></div></div></div>
+            </div>
+            <div class="track-header">
+                <div class="track-color" style="background: #e91e63;"></div>
+                <div class="track-name-row"><span class="track-icon">🎹</span><span class="track-name">Pad 01</span></div>
+                <div class="track-controls"><div class="btn-sm active">M</div><div class="btn-sm">S</div><div class="btn-sm">R</div></div>
+                <div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb" style="width:80%"></div></div></div>
+            </div>
+            <div class="track-header"><div class="track-color" style="background: #ffeb3b;"></div><div class="track-name-row"><span class="track-icon">🎤</span><span class="track-name">Vocal Lead</span></div><div class="track-controls"><div class="btn-sm">M</div><div class="btn-sm">S</div><div class="btn-sm">R</div></div><div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb"></div></div></div></div>
+            <div class="track-header"><div class="track-color" style="background: #00bcd4;"></div><div class="track-name-row"><span class="track-icon">🎻</span><span class="track-name">Strings</span></div><div class="track-controls"><div class="btn-sm">M</div><div class="btn-sm">S</div><div class="btn-sm">R</div></div><div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb"></div></div></div></div>
+            <div class="track-header"><div class="track-color" style="background: #ff9800;"></div><div class="track-name-row"><span class="track-icon">🎛️</span><span class="track-name">FX Return A</span></div><div class="track-controls"><div class="btn-sm">M</div><div class="btn-sm">S</div><div class="btn-sm">R</div></div><div class="vol-row"><div class="vol-slider-mini"><div class="vol-thumb"></div></div></div></div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline-area">
+            <div class="ruler">
+                <div class="measure">1</div><div class="measure">2</div><div class="measure">3</div><div class="measure">4</div>
+                <div class="measure">5</div><div class="measure">6</div><div class="measure">7</div><div class="measure">8</div>
+                <div class="measure">9</div><div class="measure">10</div><div class="measure">11</div><div class="measure">12</div>
+                <div class="measure">13</div><div class="measure">14</div><div class="measure">15</div><div class="measure">16</div>
+            </div>
+
+            <div class="tracks-container">
+                <div class="playhead"></div>
+
+                <!-- Track 1: Drums -->
+                <div class="track-lane">
+                    <div class="clip audio-clip" style="left: 0px; width: 400px;">
+                        <div class="clip-name">Main_Groove.wav</div><div class="waveform"></div>
+                    </div>
+                    <div class="clip audio-clip" style="left: 450px; width: 400px;">
+                        <div class="clip-name">Main_Groove_Fill.wav</div><div class="waveform"></div>
+                    </div>
+                </div>
+
+                <!-- Track 2: Bass -->
+                <div class="track-lane">
+                    <div class="clip midi-clip" style="left: 100px; width: 300px;">
+                        <div class="clip-name">Sub_Pattern_A</div>
+                        <div class="midi-grid">
+                            <div class="midi-note" style="left:10px; top:20px; width:40px;"></div>
+                            <div class="midi-note" style="left:60px; top:40px; width:20px;"></div>
+                            <div class="midi-note" style="left:100px; top:30px; width:80px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Track 3: Pad -->
+                <div class="track-lane">
+                    <div class="clip synth-clip" style="left: 0; width: 800px;">
+                        <div class="clip-name">Atmosphere_Pad_Long.vst</div>
+                    </div>
+                </div>
+
+                <!-- Track 4: Vocal -->
+                <div class="track-lane">
+                    <div class="clip audio-clip" style="left: 200px; width: 600px; background:rgba(255,235,59,0.3); border-color:#ffeb3b;">
+                        <div class="clip-name">Lead_Vocal_Take_04.wav</div><div class="waveform"></div>
+                    </div>
+                </div>
+                
+                <!-- Repeat lanes for DOM -->
+                <div class="track-lane"></div><div class="track-lane"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mixer -->
+    <div class="mixer-panel">
+        <div class="channel-strip">
+            <div class="strip-header">DRUMS</div>
+            <div class="level-meter-box">
+                <div class="meter-col"><div class="led green"></div><div class="led green"></div><div class="led green"></div><div class="led green"></div></div>
+                <div class="meter-col"><div class="led green"></div><div class="led green"></div><div class="led yellow"></div></div>
+            </div>
+            <div class="fader-track"><div class="fader-thumb"></div></div>
+            <div class="strip-footer">-6.2</div>
+        </div>
+        <div class="channel-strip">
+            <div class="strip-header">BASS</div>
+            <div class="level-meter-box"><div class="meter-col"></div><div class="meter-col"></div></div>
+            <div class="fader-track"><div class="fader-thumb" style="bottom:40%"></div></div>
+            <div class="strip-footer">-12.0</div>
+        </div>
+        <div class="channel-strip">
+            <div class="strip-header">PAD</div>
+            <div class="level-meter-box"><div class="meter-col"></div><div class="meter-col"></div></div>
+            <div class="fader-track"><div class="fader-thumb"></div></div>
+            <div class="strip-footer">-4.5</div>
+        </div>
+        <div class="channel-strip"><div class="strip-header">VOCAL</div><div class="fader-track"><div class="fader-thumb"></div></div><div class="strip-footer">-2.1</div></div>
+        <div class="channel-strip"><div class="strip-header">STRINGS</div><div class="fader-track"><div class="fader-thumb"></div></div><div class="strip-footer">-8.0</div></div>
+        <div class="channel-strip"><div class="strip-header">FX A</div><div class="fader-track"><div class="fader-thumb"></div></div><div class="strip-footer">-inf</div></div>
+        
+        <div style="flex:1"></div>
+        
+        <div class="channel-strip master">
+            <div class="strip-header" style="color:var(--accent)">MASTER</div>
+            <div class="level-meter-box" style="height:150px;">
+                <div class="meter-col" style="width:15px"><div class="led green"></div><div class="led green"></div><div class="led green"></div><div class="led green"></div><div class="led yellow"></div><div class="led red"></div></div>
+                <div class="meter-col" style="width:15px"><div class="led green"></div><div class="led green"></div><div class="led green"></div><div class="led green"></div><div class="led yellow"></div></div>
+            </div>
+            <div class="fader-track" style="width:10px;"><div class="fader-thumb" style="bottom:70%; width:40px;"></div></div>
+            <div class="strip-footer" style="font-size:1rem;">-0.2 dB</div>
+        </div>
+    </div>
+
+</body>
+</html>

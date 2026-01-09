@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 73: 3D Model Viewer (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #111111;
+            --panel-bg: #1c1c1c;
+            --accent: #00a8ff;
+            --text: #e0e0e0;
+            --border: #333333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        header {
+            height: 48px;
+            background: #252525;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+        .header-left { display: flex; gap: 20px; align-items: center; }
+        .logo { font-weight: 800; font-size: 0.9rem; letter-spacing: 1px; color: var(--accent); }
+        .nav-item { font-size: 0.75rem; font-weight: 600; color: #888; cursor: pointer; }
+        .nav-item:hover { color: white; }
+
+        /* MAIN AREA */
+        .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+        /* VIEWPORT */
+        .viewport-container {
+            flex: 1;
+            background: radial-gradient(circle at center, #2a2a2a, #050505);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1200px;
+        }
+
+        /* CSS 3D Object (More complex than just a cube) */
+        .model-3d {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotateModel 20s infinite linear;
+        }
+        @keyframes rotateModel { from { transform: rotateX(-20deg) rotateY(0deg); } to { transform: rotateX(-20deg) rotateY(360deg); } }
+
+        .face {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 1px solid var(--accent);
+            background: rgba(0, 168, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: rgba(0, 168, 255, 0.3);
+            box-shadow: inset 0 0 30px rgba(0, 168, 255, 0.1);
+        }
+        .f-front  { transform: translateZ(100px); }
+        .f-back   { transform: rotateY(180deg) translateZ(100px); }
+        .f-right  { transform: rotateY(90deg) translateZ(100px); }
+        .f-left   { transform: rotateY(-90deg) translateZ(100px); }
+        .f-top    { transform: rotateX(90deg) translateZ(100px); }
+        .f-bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+        /* OVERLAYS */
+        .overlay-toolbar {
+            position: absolute;
+            top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(30, 30, 30, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            padding: 6px;
+            border-radius: 10px;
+            display: flex;
+            gap: 4px;
+            z-index: 50;
+        }
+        .tool-btn {
+            width: 36px; height: 36px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; font-size: 1.1rem; color: #aaa;
+        }
+        .tool-btn:hover { background: #333; color: white; }
+        .tool-btn.active { background: var(--accent); color: white; }
+
+        /* LEFT SIDEBAR (SCENE GRAPH) */
+        .sidebar-left {
+            width: 260px;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sidebar-header { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; color: #666; letter-spacing: 1px; display: flex; justify-content: space-between; }
+        
+        .scene-tree { flex: 1; overflow-y: auto; padding: 10px; }
+        .tree-node { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; color: #aaa; }
+        .tree-node:hover { background: #2a2a2a; color: white; }
+        .tree-node.selected { background: #2d2d2d; color: var(--accent); border-left: 2px solid var(--accent); }
+        .indent { padding-left: 24px; }
+        .indent-2 { padding-left: 40px; }
+        .node-icon { font-size: 0.9rem; width: 16px; text-align: center; }
+
+        /* RIGHT SIDEBAR (PROPERTIES) */
+        .sidebar-right {
+            width: 300px;
+            background: var(--panel-bg);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+        
+        .prop-group { padding: 20px; border-bottom: 1px solid var(--border); }
+        .prop-title { font-size: 0.7rem; font-weight: 800; color: #666; text-transform: uppercase; margin-bottom: 16px; letter-spacing: 1px; }
+        
+        .control-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .control-label { font-size: 0.8rem; color: #aaa; font-weight: 500; }
+        .control-input { width: 70px; background: #111; border: 1px solid #444; color: var(--accent); padding: 4px 8px; font-family: monospace; font-size: 0.8rem; text-align: right; border-radius: 4px; }
+        
+        .slider { flex: 1; margin: 0 12px; -webkit-appearance: none; height: 3px; background: #333; border-radius: 2px; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: #aaa; border-radius: 50%; }
+
+        .material-preview {
+            width: 100%; height: 120px; border-radius: 8px; background: linear-gradient(135deg, #444, #111); margin-top: 10px; border: 1px solid #333; position: relative; overflow: hidden;
+        }
+        .material-shine { position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(white, transparent 60%); opacity: 0.05; transform: rotate(45deg); }
+
+        /* FOOTER STATS */
+        .status-bar {
+            height: 28px;
+            background: #252525;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-size: 0.7rem;
+            color: #666;
+            font-weight: 600;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="logo">MESH.VIEWER</div>
+            <div class="nav-item">File</div>
+            <div class="nav-item">Edit</div>
+            <div class="nav-item">Render</div>
+            <div class="nav-item">Window</div>
+        </div>
+        <div style="font-size: 0.75rem; color:#666;">Scene: main_assembly.obj</div>
+        <div class="header-left" style="gap:15px;">
+            <span>☁️ Cloud Sync</span>
+            <div style="width:24px; height:24px; background:#444; border-radius:50%;"></div>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar-left">
+            <div class="sidebar-header">Scene Graph <span>🔍</span></div>
+            <div class="scene-tree">
+                <div class="tree-node"><span class="node-icon">▼</span> Collection 1</div>
+                <div class="tree-node indent selected"><span class="node-icon">📦</span> Cube_Primary</div>
+                <div class="tree-node indent"><span class="node-icon">📦</span> Cube_Secondary</div>
+                <div class="tree-node indent"><span class="node-icon">▼</span> Lighting</div>
+                <div class="tree-node indent-2"><span class="node-icon">☀</span> Sun_Light</div>
+                <div class="tree-node indent-2"><span class="node-icon">☀</span> Area_Fill</div>
+                <div class="tree-node indent"><span class="node-icon">▼</span> Cameras</div>
+                <div class="tree-node indent-2"><span class="node-icon">📷</span> Main_Camera</div>
+                <div class="tree-node indent-2"><span class="node-icon">📷</span> Top_Down_View</div>
+                <!-- Filler nodes -->
+                <div class="tree-node"><span class="node-icon">📦</span> Mesh_004</div>
+                <div class="tree-node"><span class="node-icon">📦</span> Mesh_005</div>
+                <div class="tree-node"><span class="node-icon">📦</span> Mesh_006</div>
+            </div>
+        </aside>
+
+        <main class="viewport-container">
+            <div class="overlay-toolbar">
+                <div class="tool-btn active">↖</div>
+                <div class="tool-btn">⤢</div>
+                <div class="tool-btn">🔄</div>
+                <div class="tool-btn">⇳</div>
+                <div style="width:1px; background:#444; margin:4px;"></div>
+                <div class="tool-btn">🌐</div>
+                <div class="tool-btn">💡</div>
+                <div class="tool-btn">📷</div>
+            </div>
+
+            <div class="model-3d">
+                <div class="face f-front">FRONT</div>
+                <div class="face f-back">BACK</div>
+                <div class="face f-right">RIGHT</div>
+                <div class="face f-left">LEFT</div>
+                <div class="face f-top">TOP</div>
+                <div class="face f-bottom">BOTTOM</div>
+            </div>
+
+            <div style="position:absolute; bottom:20px; right:20px; width:80px; height:80px; border:1px solid #444; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#444; font-weight:800; font-size:0.7rem;">XYZ GIZMO</div>
+        </main>
+
+        <aside class="sidebar-right">
+            <div class="prop-group">
+                <div class="prop-title">Transform</div>
+                <div class="control-row"><span class="control-label">Location X</span><input class="control-input" value="0.00m"></div>
+                <div class="control-row"><span class="control-label">Location Y</span><input class="control-input" value="1.24m"></div>
+                <div class="control-row"><span class="control-label">Location Z</span><input class="control-input" value="0.00m"></div>
+                <div style="height:1px; background:#333; margin:10px 0;"></div>
+                <div class="control-row"><span class="control-label">Scale All</span><input class="slider" type="range" value="100"></div>
+            </div>
+
+            <div class="prop-group">
+                <div class="prop-title">Material: PBR_Shader_01</div>
+                <div class="control-row"><span class="control-label">Base Color</span><div style="width:40px; height:20px; background:var(--accent); border-radius:4px; border:1px solid white;"></div></div>
+                <div class="control-row"><span class="control-label">Metallic</span><input class="slider" type="range" value="80"></div>
+                <div class="control-row"><span class="control-label">Roughness</span><input class="slider" type="range" value="20"></div>
+                <div class="control-row"><span class="control-label">Emission</span><input class="slider" type="range" value="0"></div>
+                <div class="material-preview"><div class="material-shine"></div></div>
+            </div>
+
+            <div class="prop-group">
+                <div class="prop-title">Visibility</div>
+                <div class="control-row"><span class="control-label">Visible in Render</span><div style="width:20px; height:20px; background:var(--accent); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">✓</div></div>
+                <div class="control-row"><span class="control-label">Cast Shadows</span><div style="width:20px; height:20px; background:var(--accent); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">✓</div></div>
+            </div>
+        </aside>
+    </div>
+
+    <footer class="status-bar">
+        <div style="display:flex; gap:20px;">
+            <span>Verts: 4,204</span>
+            <span>Faces: 2,102</span>
+            <span>Tris: 8,408</span>
+        </div>
+        <div style="display:flex; gap:20px;">
+            <span>Mem: 45.2 MB</span>
+            <span>FPS: 60.0</span>
+        </div>
+    </footer>
+
+</body>
+</html>

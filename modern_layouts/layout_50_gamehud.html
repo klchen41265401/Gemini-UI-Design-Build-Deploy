@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 50: Game HUD (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --hud-primary: #00f0ff;
+            --hud-danger: #ff003c;
+            --hud-warning: #fcee0a;
+            --hud-bg: rgba(0, 20, 40, 0.6);
+            --hud-border: rgba(0, 240, 255, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            background-image: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80');
+            background-size: cover;
+            background-position: center;
+            text-transform: uppercase;
+        }
+
+        /* VIGNETTE & SCANLINES */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 60%, black 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .scanlines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(transparent, transparent 2px, rgba(0,0,0,0.1) 3px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* HUD LAYOUT */
+        .hud-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            grid-template-rows: 120px 1fr 180px;
+        }
+
+        /* TOP CENTER: COMPASS */
+        .compass-bar {
+            grid-column: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(90deg, transparent, var(--hud-bg), transparent);
+            height: 50px;
+            position: relative;
+            border-bottom: 2px solid var(--hud-border);
+        }
+        .compass-ticks { display: flex; gap: 60px; font-family: 'Orbitron'; font-weight: 700; font-size: 1.4rem; color: var(--hud-primary); }
+        .marker { position: absolute; bottom: -5px; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 10px solid white; }
+
+        /* TOP RIGHT: OBJECTIVES */
+        .objectives {
+            grid-column: 3;
+            text-align: right;
+            padding: 15px;
+            background: linear-gradient(90deg, transparent, var(--hud-bg));
+            border-right: 4px solid var(--hud-primary);
+        }
+        .obj-title { color: var(--hud-warning); font-weight: 700; letter-spacing: 2px; margin-bottom: 12px; font-size: 1.1rem; }
+        .obj-item { font-size: 0.95rem; margin-bottom: 6px; text-shadow: 0 0 5px black; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+        .obj-check { color: var(--hud-primary); font-size: 1.2rem; }
+        .obj-desc { color: #ccc; font-size: 0.8rem; text-transform: none; display: block; }
+
+        /* BOTTOM LEFT: HEALTH & ARMOR */
+        .status-panel {
+            grid-column: 1;
+            grid-row: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-right: 30px;
+        }
+        
+        .big-stat { font-family: 'Orbitron'; font-size: 4.5rem; font-weight: 900; line-height: 0.8; display: flex; align-items: baseline; gap: 15px; margin-bottom: 10px; }
+        .stat-label { font-size: 1.2rem; font-family: 'Rajdhani'; color: var(--hud-primary); letter-spacing: 3px; }
+        
+        .health-val { color: white; text-shadow: 0 0 15px var(--hud-primary); }
+        .bar-container { width: 100%; height: 16px; background: rgba(0,0,0,0.5); transform: skewX(-20deg); border: 1px solid var(--hud-border); margin-bottom: 12px; overflow: hidden; }
+        .hp-fill { width: 85%; height: 100%; background: var(--hud-primary); box-shadow: 0 0 15px var(--hud-primary); }
+        .ap-fill { width: 60%; height: 100%; background: var(--hud-warning); }
+
+        .vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .vital-box { background: var(--hud-bg); padding: 5px 10px; border-left: 2px solid var(--hud-primary); font-size: 0.8rem; }
+
+        /* BOTTOM RIGHT: AMMO & WEAPON */
+        .weapon-panel {
+            grid-column: 3;
+            grid-row: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: flex-end;
+        }
+        
+        .ammo-count { font-family: 'Orbitron'; font-size: 5.5rem; font-weight: 900; line-height: 0.8; color: var(--hud-primary); text-shadow: 0 0 20px var(--hud-primary); }
+        .ammo-reserve { font-size: 1.8rem; color: #aaa; margin-left: 12px; }
+        .weapon-name { font-size: 1.4rem; letter-spacing: 5px; margin-top: 8px; color: white; background: var(--hud-bg); padding: 4px 15px; transform: skewX(-20deg); border-left: 4px solid var(--hud-primary); }
+
+        .gadget-slots { display: flex; gap: 12px; margin-bottom: 15px; }
+        .gadget { width: 40px; height: 40px; border: 1px solid var(--hud-border); display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); transform: skewX(-20deg); position: relative; }
+        .gadget.active { border-color: var(--hud-warning); background: rgba(252, 238, 10, 0.1); }
+        .gadget-key { position: absolute; top: -10px; left: -10px; font-size: 0.7rem; color: var(--hud-warning); transform: skewX(20deg); }
+
+        /* CENTER: CROSSHAIR */
+        .crosshair {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px; height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ch-dot { width: 6px; height: 6px; background: var(--hud-primary); border-radius: 50%; box-shadow: 0 0 8px var(--hud-primary); }
+        .ch-circle { position: absolute; width: 100%; height: 100%; border: 2px solid rgba(255,255,255,0.2); border-radius: 50%; }
+        .ch-lines { position: absolute; width: 120%; height: 120%; display: flex; justify-content: space-between; align-items: center; }
+        .ch-line { width: 15px; height: 2px; background: var(--hud-primary); }
+
+        /* TEAMMATES (LEFT MIDDLE) */
+        .team-panel {
+            grid-column: 1;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 60px;
+        }
+        .teammate { display: flex; align-items: center; gap: 15px; background: linear-gradient(90deg, var(--hud-bg), transparent); padding: 8px; border-left: 2px solid var(--hud-primary); position: relative; }
+        .tm-icon { width: 40px; height: 40px; background: #333; border-radius: 50%; border: 1px solid var(--hud-border); }
+        .tm-info { display: flex; flex-direction: column; flex: 1; }
+        .tm-name { font-size: 0.9rem; font-weight: 700; display: flex; justify-content: space-between; }
+        .tm-hp-bar { width: 100%; height: 6px; background: #222; margin-top: 4px; border-radius: 2px; overflow: hidden; }
+        .tm-hp-fill { height: 100%; background: var(--hud-primary); }
+        .tm-status { font-size: 0.7rem; color: #888; }
+
+        /* MINIMAP (TOP LEFT) */
+        .minimap {
+            grid-column: 1;
+            grid-row: 1;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 3px solid var(--hud-border);
+            background: rgba(0, 10, 20, 0.9);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+        }
+        .map-grid {
+            width: 200%; height: 200%;
+            background-image: linear-gradient(var(--hud-border) 1px, transparent 1px), linear-gradient(90deg, var(--hud-border) 1px, transparent 1px);
+            background-size: 25px 25px;
+            position: absolute;
+            top: -50%; left: -50%;
+            transform: rotate(45deg);
+            opacity: 0.2;
+        }
+        .player-arrow {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0; height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 12px solid white;
+            filter: drop-shadow(0 0 5px white);
+        }
+        .enemy-dot {
+            position: absolute; width: 8px; height: 8px; background: var(--hud-danger); border-radius: 50%; box-shadow: 0 0 10px var(--hud-danger);
+        }
+
+        /* ALERT OVERLAY (EXTRA DOM) */
+        .alert-system {
+            position: absolute;
+            top: 150px; left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+        }
+        .alert-box { background: rgba(255, 0, 60, 0.2); border: 1px solid var(--hud-danger); padding: 10px 40px; color: var(--hud-danger); font-weight: 900; font-size: 1.2rem; letter-spacing: 5px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+    <div class="scanlines"></div>
+
+    <div class="alert-system">
+        <div class="alert-box">WARNING: SECTOR UNSTABLE</div>
+    </div>
+
+    <div class="hud-container">
+        
+        <!-- Minimap -->
+        <div class="minimap">
+            <div class="map-grid"></div>
+            <div class="player-arrow"></div>
+            <div class="enemy-dot" style="top: 20%; left: 40%;"></div>
+            <div class="enemy-dot" style="top: 60%; left: 70%;"></div>
+            <div class="enemy-dot" style="top: 30%; left: 80%;"></div>
+        </div>
+
+        <!-- Compass -->
+        <div class="compass-bar">
+            <div class="compass-ticks">
+                <span>W</span> <span>NW</span> <span>N</span> <span>NE</span> <span>E</span>
+            </div>
+            <div class="marker"></div>
+        </div>
+
+        <!-- Objectives -->
+        <div class="objectives">
+            <div class="obj-title">MAIN OBJECTIVE: PROJECT ODYSSEY</div>
+            <div class="obj-item">
+                <div class="obj-info">
+                    <div>Infiltrate the base</div>
+                    <span class="obj-desc">Secure the perimeter entrance</span>
+                </div>
+                <span class="obj-check">☑</span>
+            </div>
+            <div class="obj-item">
+                <div class="obj-info">
+                    <div>Locate the server room</div>
+                    <span class="obj-desc">Follow the energy signature</span>
+                </div>
+                <span class="obj-check">☐</span>
+            </div>
+            <div class="obj-item">
+                <div class="obj-info">
+                    <div>Upload virus</div>
+                    <span class="obj-desc">Terminal access required</span>
+                </div>
+                <span class="obj-check">☐</span>
+            </div>
+        </div>
+
+        <!-- Teammates -->
+        <div class="team-panel">
+            <div class="teammate">
+                <div class="tm-icon"></div>
+                <div class="tm-info">
+                    <div class="tm-name">Viper (Leader) <span class="tm-status">In Combat</span></div>
+                    <div class="tm-hp-bar"><div class="tm-hp-fill" style="width: 80%;"></div></div>
+                </div>
+            </div>
+            <div class="teammate">
+                <div class="tm-icon"></div>
+                <div class="tm-info">
+                    <div class="tm-name">Ghost <span class="tm-status">Stealth</span></div>
+                    <div class="tm-hp-bar"><div class="tm-hp-fill" style="width: 100%;"></div></div>
+                </div>
+            </div>
+            <div class="teammate">
+                <div class="tm-icon"></div>
+                <div class="tm-info">
+                    <div class="tm-name">Jester <span class="tm-status" style="color:var(--hud-danger)">Critical</span></div>
+                    <div class="tm-hp-bar"><div class="tm-hp-fill" style="width: 15%; background: var(--hud-danger);"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Crosshair -->
+        <div class="crosshair">
+            <div class="ch-circle"></div>
+            <div class="ch-lines">
+                <div class="ch-line"></div>
+                <div class="ch-line"></div>
+            </div>
+            <div class="ch-dot"></div>
+        </div>
+
+        <!-- Health -->
+        <div class="status-panel">
+            <div class="big-stat">
+                <span class="health-val">85</span> <span class="stat-label">VITALS</span>
+            </div>
+            <div class="bar-container">
+                <div class="hp-fill"></div>
+            </div>
+            <div class="bar-container" style="width: 80%;">
+                <div class="ap-fill"></div>
+            </div>
+            <div class="vitals-grid">
+                <div class="vital-box">O2: 100%</div>
+                <div class="vital-box">RAD: 0.02</div>
+                <div class="vital-box">TMP: 37.2°C</div>
+                <div class="vital-box">NRG: 64%</div>
+            </div>
+        </div>
+
+        <!-- Ammo -->
+        <div class="weapon-panel">
+            <div class="gadget-slots">
+                <div class="gadget active"><span class="gadget-key">G</span>💣</div>
+                <div class="gadget"><span class="gadget-key">Q</span>⚡</div>
+                <div class="gadget"><span class="gadget-key">X</span>💉</div>
+            </div>
+            <div style="display: flex; align-items: baseline;">
+                <span class="ammo-count">24</span>
+                <span class="ammo-reserve">/ 120</span>
+            </div>
+            <div class="weapon-name">ASSAULT RIFLE MK-II</div>
+            <div style="font-size: 0.8rem; margin-top: 10px; color: var(--hud-primary);">Fire Mode: Auto</div>
+        </div>
+
+    </div>
+
+</body>
+</html>

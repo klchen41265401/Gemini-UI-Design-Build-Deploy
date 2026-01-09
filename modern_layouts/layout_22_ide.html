@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 22: Web IDE (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-activity: #333333;
+            --border: #3c3c3c;
+            --accent: #007acc;
+            --text-main: #cccccc;
+            --text-white: #ffffff;
+            
+            /* Syntax Highlighting */
+            --k-keyword: #569cd6;
+            --k-string: #ce9178;
+            --k-func: #dcdcaa;
+            --k-class: #4ec9b0;
+            --k-comment: #6a9955;
+            --k-var: #9cdcfe;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; font-size: 13px; }
+
+        /* ACTIVITY BAR (Far Left) */
+        .activity-bar {
+            width: 48px;
+            background: var(--bg-activity);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+            flex-shrink: 0;
+        }
+        .activity-icon { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #858585; cursor: pointer; border-left: 2px solid transparent; }
+        .activity-icon.active { color: white; border-left-color: white; }
+        .activity-icon:hover { color: white; }
+
+        /* SIDEBAR (Explorer) */
+        .sidebar {
+            width: 250px;
+            background: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #111;
+        }
+        .sidebar-header { padding: 10px 20px; font-size: 11px; font-weight: 500; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+        .file-tree { flex: 1; overflow-y: auto; }
+        
+        .tree-item { display: flex; align-items: center; gap: 6px; padding: 3px 20px; cursor: pointer; color: var(--text-main); }
+        .tree-item:hover { background: #2a2d2e; }
+        .tree-item.active { background: #37373d; color: white; }
+        .indent { padding-left: 36px; }
+        .indent-2 { padding-left: 52px; }
+        .indent-3 { padding-left: 68px; }
+        .folder-arrow { font-size: 10px; width: 16px; display: inline-block; text-align: center; }
+        .file-icon { width: 16px; text-align: center; }
+
+        /* EDITOR AREA */
+        .editor-container { flex: 1; display: flex; flex-direction: column; background: var(--bg-dark); }
+        
+        /* TABS */
+        .tabs-header { height: 35px; background: var(--bg-sidebar); display: flex; overflow-x: auto; scrollbar-width: none; }
+        .tab {
+            min-width: 120px;
+            background: #2d2d2d;
+            border-right: 1px solid var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+            cursor: pointer;
+            color: #969696;
+        }
+        .tab.active { background: var(--bg-dark); color: white; border-top: 1px solid var(--accent); }
+        .tab-close { margin-left: auto; font-size: 14px; opacity: 0; }
+        .tab:hover .tab-close { opacity: 1; }
+
+        /* BREADCRUMBS */
+        .breadcrumbs { height: 22px; display: flex; align-items: center; padding: 0 16px; font-size: 11px; color: #aaa; border-bottom: 1px solid #333; }
+
+        /* CODE AREA */
+        .code-area { flex: 1; display: flex; overflow: hidden; font-family: 'Fira Code', monospace; font-size: 14px; line-height: 20px; }
+        .line-numbers {
+            width: 50px;
+            text-align: right;
+            padding-right: 15px;
+            color: #858585;
+            background: var(--bg-dark);
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .code-content { flex: 1; overflow: auto; padding-left: 10px; white-space: pre; color: #d4d4d4; }
+
+        /* TERMINAL (BOTTOM) */
+        .terminal-panel {
+            height: 250px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+        }
+        .panel-tabs { display: flex; gap: 20px; padding: 4px 16px; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #333; }
+        .p-tab { cursor: pointer; opacity: 0.6; padding-bottom: 2px; border-bottom: 1px solid transparent; }
+        .p-tab.active { opacity: 1; border-color: white; }
+        
+        .terminal-body { flex: 1; padding: 10px; font-family: 'Fira Code', monospace; overflow-y: auto; color: #ccc; }
+
+        /* STATUS BAR (VERY BOTTOM) */
+        .status-bar {
+            height: 22px;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        /* SYNTAX CLASSES */
+        .k { color: var(--k-keyword); }
+        .s { color: var(--k-string); }
+        .f { color: var(--k-func); }
+        .c { color: var(--k-class); }
+        .cm { color: var(--k-comment); }
+        .v { color: var(--k-var); }
+
+    </style>
+</head>
+<body>
+
+    <aside class="activity-bar">
+        <div class="activity-icon active">📄</div>
+        <div class="activity-icon">🔍</div>
+        <div class="activity-icon">🌿</div>
+        <div class="activity-icon">🐞</div>
+        <div class="activity-icon">🧩</div>
+        <div class="activity-icon" style="margin-top: auto;">⚙️</div>
+    </aside>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span>Explorer</span>
+            <span>...</span>
+        </div>
+        <div class="file-tree">
+            <div class="tree-item"><span class="folder-arrow">⌄</span> <span>PROJECT-ROOT</span></div>
+            <div class="tree-item indent"><span class="folder-arrow">⌄</span> <span>src</span></div>
+            <div class="tree-item indent-2"><span class="folder-arrow">⌄</span> <span>components</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #61dafb;">⚛</span> <span>Header.tsx</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #61dafb;">⚛</span> <span>Sidebar.tsx</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #61dafb;">⚛</span> <span>Footer.tsx</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #61dafb;">⚛</span> <span>Layout.tsx</span></div>
+            <div class="tree-item indent-2"><span class="folder-arrow">⌄</span> <span>hooks</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #3178c6;">TS</span> <span>useAuth.ts</span></div>
+            <div class="tree-item indent-3"><span class="file-icon" style="color: #3178c6;">TS</span> <span>useTheme.ts</span></div>
+            <div class="tree-item indent-2"><span class="folder-arrow">›</span> <span>utils</span></div>
+            <div class="tree-item indent-2"><span class="file-icon" style="color: #61dafb;">⚛</span> <span>App.tsx</span></div>
+            <div class="tree-item indent-2"><span class="file-icon" style="color: #3178c6;">TS</span> <span>main.tsx</span></div>
+            <div class="tree-item indent"><span class="file-icon" style="color: #e34c26;">H</span> <span>index.html</span></div>
+            <div class="tree-item indent"><span class="file-icon" style="color: #563d7c;">#</span> <span>styles.css</span></div>
+            <div class="tree-item"><span class="folder-arrow">›</span> <span>node_modules</span></div>
+            <div class="tree-item"><span class="file-icon">📄</span> <span>package.json</span></div>
+            <div class="tree-item"><span class="file-icon">📄</span> <span>README.md</span></div>
+            <div class="tree-item"><span class="file-icon">📄</span> <span>tsconfig.json</span></div>
+            <div class="tree-item"><span class="file-icon" style="color: #f1e05a;">JS</span> <span>vite.config.js</span></div>
+        </div>
+    </aside>
+
+    <main class="editor-container">
+        <!-- TABS -->
+        <div class="tabs-header">
+            <div class="tab active">
+                <span style="color: #61dafb;">⚛</span> App.tsx <span class="tab-close">×</span>
+            </div>
+            <div class="tab">
+                <span style="color: #3178c6;">TS</span> useAuth.ts <span class="tab-close">×</span>
+            </div>
+             <div class="tab">
+                <span style="color: #563d7c;">#</span> styles.css <span class="tab-close">×</span>
+            </div>
+        </div>
+
+        <!-- BREADCRUMBS -->
+        <div class="breadcrumbs">
+            src > App.tsx
+        </div>
+
+        <!-- CODE AREA -->
+        <div class="code-area">
+            <div class="line-numbers">
+                1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18<br>19<br>20<br>21<br>22<br>23<br>24<br>25<br>26<br>27<br>28<br>29<br>30
+            </div>
+            <div class="code-content">
+<span class="k">import</span> React, { useState, useEffect } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { Layout } <span class="k">from</span> <span class="s">'./components/Layout'</span>;
+<span class="k">import</span> { useAuth } <span class="k">from</span> <span class="s">'./hooks/useAuth'</span>;
+<span class="k">import</span> <span class="s">'./styles.css'</span>;
+
+<span class="cm">/**
+ * Main Application Component
+ * Handles routing and global state initialization.
+ */</span>
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>&lt;<span class="c">number</span>&gt;(0);
+  <span class="k">const</span> { user, login, logout } = <span class="f">useAuth</span>();
+
+  <span class="f">useEffect</span>(() => {
+    <span class="c">console</span>.<span class="f">log</span>(<span class="s">'App mounted'</span>);
+    <span class="k">return</span> () => <span class="c">console</span>.<span class="f">log</span>(<span class="s">'App unmounted'</span>);
+  }, []);
+
+  <span class="k">const</span> <span class="f">handleIncrement</span> = () => {
+    <span class="f">setCount</span>((prev) => prev + 1);
+  };
+
+  <span class="k">if</span> (!user) {
+    <span class="k">return</span> &lt;<span class="c">div</span>&gt;Loading...&lt;/<span class="c">div</span>&gt;;
+  }
+
+  <span class="k">return</span> (
+    &lt;<span class="c">Layout</span> <span class="v">user</span>={user}&gt;
+      &lt;<span class="c">div</span> <span class="v">className</span>=<span class="s">"app-container"</span>&gt;
+        &lt;<span class="c">h1</span>&gt;Vite + React + TypeScript&lt;/<span class="c">h1</span>&gt;
+        &lt;<span class="c">div</span> <span class="v">className</span>=<span class="s">"card"</span>&gt;
+          &lt;<span class="c">button</span> <span class="v">onClick</span>={handleIncrement}&gt;
+            count is {count}
+          &lt;/<span class="c">button</span>&gt;
+          &lt;<span class="c">p</span>&gt;
+            Edit &lt;<span class="c">code</span>&gt;src/App.tsx&lt;/<span class="c">code</span>&gt; and save to test HMR
+          &lt;/<span class="c">p</span>&gt;
+        &lt;/<span class="c">div</span>&gt;
+        &lt;<span class="c">p</span> <span class="v">className</span>=<span class="s">"read-the-docs"</span>&gt;
+          Click on the Vite and React logos to learn more
+        &lt;/<span class="c">p</span>&gt;
+      &lt;/<span class="c">div</span>&gt;
+    &lt;/<span class="c">Layout</span>&gt;
+  );
+}
+
+<span class="k">export default</span> App;
+            </div>
+        </div>
+
+        <!-- TERMINAL -->
+        <div class="terminal-panel">
+            <div class="panel-tabs">
+                <div class="p-tab">Problems <span style="background: #333; padding: 0 4px; border-radius: 4px;">0</span></div>
+                <div class="p-tab">Output</div>
+                <div class="p-tab active">Terminal</div>
+                <div class="p-tab">Debug Console</div>
+            </div>
+            <div class="terminal-body">
+                <div>➜  project-root git:(main) <span style="color: #61dafb;">npm run dev</span></div>
+                <br>
+                <div>> dev-studio@1.0.0 dev</div>
+                <div>> vite</div>
+                <br>
+                <div>  <span style="color: #00ff9d;">VITE v4.3.9</span>  <span style="color: #888;">ready in 240 ms</span></div>
+                <br>
+                <div>  <span style="color: #888;">➜</span>  <span style="font-weight: bold;">Local:</span>   <span style="color: #61dafb;">http://localhost:5173/</span></div>
+                <div>  <span style="color: #888;">➜</span>  <span style="font-weight: bold;">Network:</span> use --host to expose</div>
+                <br>
+                <div><span style="color: #00ff9d;">[vite]</span> hmr update /src/App.tsx</div>
+                <div><span style="color: #00ff9d;">[vite]</span> hmr update /src/styles.css</div>
+                <div>10:42:05 AM [vite] page reload src/main.tsx</div>
+                <br>
+                <div>➜  project-root git:(main) <span style="background: #ccc; width: 8px; height: 14px; display: inline-block;"></span></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="status-bar">
+        <div style="display: flex; gap: 12px;">
+            <span><span style="margin-right: 4px;">⑂</span>main</span>
+            <span>0 errors, 0 warnings</span>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <span>Ln 30, Col 1</span>
+            <span>Spaces: 2</span>
+            <span>UTF-8</span>
+            <span>TypeScript React</span>
+            <span>Prettier</span>
+        </div>
+    </div>
+
+</body>
+</html>

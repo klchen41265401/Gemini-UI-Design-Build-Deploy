@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 43: Podcast Directory (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --bg-sidebar: #f5f5f7;
+            --text-main: #1d1d1f;
+            --text-sub: #86868b;
+            --accent: #a34ec4;
+            --border: #e5e5e5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+        
+        .search-box { margin: 0 20px 20px; background: #e3e3e8; border-radius: 8px; display: flex; align-items: center; padding: 8px; }
+        .search-box input { background: transparent; border: none; outline: none; font-size: 0.9rem; margin-left: 8px; width: 100%; }
+
+        .nav-group { padding: 0 20px; margin-bottom: 24px; }
+        .nav-header { font-size: 0.75rem; font-weight: 600; color: var(--text-sub); text-transform: uppercase; margin-bottom: 8px; }
+        .nav-item { padding: 8px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 500; }
+        .nav-item:hover { background: rgba(0,0,0,0.05); }
+        .nav-item.active { background: rgba(0,0,0,0.05); color: var(--accent); }
+        .icon { font-size: 1.1rem; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; overflow-y: auto; padding: 40px; }
+        
+        .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+        .section-title { font-size: 1.5rem; font-weight: 700; }
+        .see-all { color: var(--accent); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+
+        /* HERO GRID */
+        .hero-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; margin-bottom: 40px; }
+        .hero-card { display: flex; gap: 16px; align-items: center; cursor: pointer; }
+        .hero-img { width: 100px; height: 100px; border-radius: 8px; background: #333; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .hero-info { flex: 1; }
+        .hero-cat { font-size: 0.7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+        .hero-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; line-height: 1.3; }
+        .hero-host { font-size: 0.9rem; color: var(--text-sub); }
+
+        /* SQUARE GRID */
+        .square-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 32px 24px; margin-bottom: 40px; }
+        .pod-card { cursor: pointer; }
+        .pod-img { width: 100%; aspect-ratio: 1/1; border-radius: 8px; background: #eee; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: 0.2s; }
+        .pod-card:hover .pod-img { transform: scale(1.02); box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        .pod-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; line-height: 1.3; }
+        .pod-sub { font-size: 0.85rem; color: var(--text-sub); }
+
+        /* LIST VIEW */
+        .episode-list { display: flex; flex-direction: column; gap: 0; }
+        .ep-row { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .ep-row:hover .ep-title { color: var(--accent); }
+        .ep-img { width: 60px; height: 60px; border-radius: 6px; background: #ddd; flex-shrink: 0; }
+        .ep-content { flex: 1; }
+        .ep-date { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 4px; }
+        .ep-title { font-size: 1rem; font-weight: 600; margin-bottom: 6px; transition: 0.2s; }
+        .ep-desc { font-size: 0.9rem; color: #555; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 8px; }
+        .ep-actions { display: flex; gap: 12px; align-items: center; }
+        .play-btn-sm { background: #f0f0f0; color: var(--accent); padding: 4px 12px; border-radius: 16px; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        .duration { font-size: 0.75rem; color: var(--text-sub); }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="search-box">
+            <span>🔍</span> <input type="text" placeholder="Search">
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Apple Podcasts</div>
+            <div class="nav-item active"><span class="icon">🏠</span> Listen Now</div>
+            <div class="nav-item"><span class="icon">📖</span> Browse</div>
+            <div class="nav-item"><span class="icon">🏆</span> Top Charts</div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Library</div>
+            <div class="nav-item"><span class="icon">⏰</span> Recently Played</div>
+            <div class="nav-item"><span class="icon">📺</span> Shows</div>
+            <div class="nav-item"><span class="icon">📥</span> Saved</div>
+            <div class="nav-item"><span class="icon">⬇️</span> Downloaded</div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-header">Stations</div>
+            <div class="nav-item"><span class="icon">📰</span> News</div>
+            <div class="nav-item"><span class="icon">😂</span> Comedy</div>
+            <div class="nav-item"><span class="icon">⚽</span> Sports</div>
+            <div class="nav-item"><span class="icon">🔪</span> True Crime</div>
+            <div class="nav-item"><span class="icon">💼</span> Business</div>
+            <div class="nav-item"><span class="icon">🧬</span> Science</div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        
+        <div class="section-header">
+            <div class="section-title">Up Next</div>
+        </div>
+
+        <div class="hero-grid">
+            <div class="hero-card">
+                <div class="hero-img" style="background-image: url('https://images.unsplash.com/photo-1478737270239-2f02b77ac618?auto=format&fit=crop&w=200&q=80'); background-size: cover;"></div>
+                <div class="hero-info">
+                    <div class="hero-cat">Technology</div>
+                    <div class="hero-name">The Vergecast</div>
+                    <div class="hero-host">Verge</div>
+                    <div style="font-size: 0.8rem; color: var(--text-sub); margin-top: 4px;">Latest: AI Wars</div>
+                </div>
+            </div>
+            <div class="hero-card">
+                <div class="hero-img" style="background-image: url('https://images.unsplash.com/photo-1559523161-0fc0d8b38a7a?auto=format&fit=crop&w=200&q=80'); background-size: cover;"></div>
+                <div class="hero-info">
+                    <div class="hero-cat">Business</div>
+                    <div class="hero-name">How I Built This</div>
+                    <div class="hero-host">Guy Raz</div>
+                    <div style="font-size: 0.8rem; color: var(--text-sub); margin-top: 4px;">Latest: Discord</div>
+                </div>
+            </div>
+            <div class="hero-card">
+                <div class="hero-img" style="background-image: url('https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=200&q=80'); background-size: cover;"></div>
+                <div class="hero-info">
+                    <div class="hero-cat">History</div>
+                    <div class="hero-name">Hardcore History</div>
+                    <div class="hero-host">Dan Carlin</div>
+                    <div style="font-size: 0.8rem; color: var(--text-sub); margin-top: 4px;">Latest: Supernova</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">You Might Like</div>
+            <div class="see-all">See All</div>
+        </div>
+
+        <div class="square-grid">
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1516280440614-6697288d5d38?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">Darknet Diaries</div><div class="pod-sub">True stories from the dark side of the internet.</div></div>
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1589903308904-1010c2294adc?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">99% Invisible</div><div class="pod-sub">Design is everywhere in our lives.</div></div>
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1614027164847-1b28cfe1df60?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">Radiolab</div><div class="pod-sub">Investigating a strange world.</div></div>
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">Syntax</div><div class="pod-sub">Tasty Web Development Treats.</div></div>
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1478737270239-2f02b77ac618?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">The Daily</div><div class="pod-sub">The New York Times</div></div>
+            <div class="pod-card"><div class="pod-img" style="background-image: url('https://images.unsplash.com/photo-1593697821252-0c9137d9fc45?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div><div class="pod-title">Serial</div><div class="pod-sub">One story told week by week.</div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">New Episodes</div>
+        </div>
+
+        <div class="episode-list">
+            <div class="ep-row">
+                <div class="ep-img" style="background-color: #333;"></div>
+                <div class="ep-content">
+                    <div class="ep-date">Today</div>
+                    <div class="ep-title">Why the tech industry is obsessed with efficiency</div>
+                    <div class="ep-desc">This week we talk about the new wave of layoffs and what it means for the future of Silicon Valley employment models.</div>
+                    <div class="ep-actions"><div class="play-btn-sm">▶ Play</div><div class="duration">45 min</div></div>
+                </div>
+            </div>
+            <div class="ep-row">
+                <div class="ep-img" style="background-color: #555;"></div>
+                <div class="ep-content">
+                    <div class="ep-date">Yesterday</div>
+                    <div class="ep-title">Interview with OpenAI CEO</div>
+                    <div class="ep-desc">A deep dive into the ethics of AGI and the roadmap for the next 5 years.</div>
+                    <div class="ep-actions"><div class="play-btn-sm">▶ Play</div><div class="duration">1 hr 12 min</div></div>
+                </div>
+            </div>
+            <div class="ep-row">
+                <div class="ep-img" style="background-color: #777;"></div>
+                <div class="ep-content">
+                    <div class="ep-date">2 days ago</div>
+                    <div class="ep-title">The future of CSS</div>
+                    <div class="ep-desc">Exploring new features in CSS Grid, Container Queries, and the upcoming CSS Toggles.</div>
+                    <div class="ep-actions"><div class="play-btn-sm">▶ Play</div><div class="duration">38 min</div></div>
+                </div>
+            </div>
+            <div class="ep-row">
+                <div class="ep-img" style="background-color: #999;"></div>
+                <div class="ep-content">
+                    <div class="ep-date">3 days ago</div>
+                    <div class="ep-title">Design Systems at Scale</div>
+                    <div class="ep-desc">How big companies manage their design libraries and keep consistency across products.</div>
+                    <div class="ep-actions"><div class="play-btn-sm">▶ Play</div><div class="duration">55 min</div></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 83: Flight Matrix (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --primary: #1d4ed8;
+            --bg-white: #ffffff;
+            --border: #cbd5e1;
+            --text: #1e293b;
+            --highlight: #eff6ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Open Sans', sans-serif; background: var(--bg-body); color: var(--text); padding: 40px; min-height: 100vh; }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        /* HEADER */
+        .flight-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+        .route-title { font-size: 1.5rem; font-weight: 700; }
+        .trip-info { color: #64748b; font-size: 0.9rem; }
+
+        /* MATRIX HEADER (DATE GRID) */
+        .matrix-header {
+            display: grid;
+            grid-template-columns: 150px repeat(5, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+        
+        .matrix-cell {
+            background: var(--bg-white);
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .matrix-cell:hover { background: #f8fafc; }
+        .matrix-cell.active { background: var(--primary); color: white; }
+        
+        .date-label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+        .price-label { font-size: 0.9rem; font-weight: 700; }
+
+        /* FILTERS */
+        .filter-bar {
+            background: white;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-top: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .filter-group { display: flex; gap: 12px; }
+        .dropdown { padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem; cursor: pointer; display: flex; gap: 6px; }
+
+        /* FLIGHT LIST */
+        .flight-list { display: flex; flex-direction: column; gap: 16px; }
+
+        .flight-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr 150px;
+            align-items: center;
+            transition: 0.2s;
+            position: relative;
+        }
+        .flight-card:hover { border-color: var(--primary); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+
+        .airline-info { display: flex; align-items: center; gap: 12px; }
+        .airline-logo { width: 32px; height: 32px; background: #ddd; border-radius: 4px; }
+        .airline-name { font-weight: 600; font-size: 0.9rem; }
+        .plane-type { font-size: 0.7rem; color: #64748b; margin-top: 2px; }
+
+        .route-info { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .times-row { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+        .duration-row { font-size: 0.8rem; color: #64748b; display: flex; align-items: center; gap: 8px; }
+        .route-line { width: 100px; height: 1px; background: #94a3b8; position: relative; }
+        .route-line::after { content: '✈'; position: absolute; right: 0; top: -8px; font-size: 0.8rem; color: #94a3b8; }
+
+        .stops-info { text-align: center; font-size: 0.9rem; }
+        .stop-text { color: #dc2626; font-weight: 600; }
+        .nonstop { color: #16a34a; font-weight: 600; }
+        .airport-code { font-size: 0.7rem; color: #64748b; }
+
+        .price-section { text-align: right; }
+        .price-tag { font-size: 1.5rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 8px; }
+        .select-btn { background: var(--primary); color: white; border: none; padding: 8px 20px; border-radius: 4px; font-weight: 600; cursor: pointer; width: 100%; }
+        .select-btn:hover { background: #1e40af; }
+        .baggage-info { font-size: 0.7rem; color: #64748b; margin-top: 4px; }
+
+        .badge { font-size: 0.7rem; padding: 2px 6px; background: #f1f5f9; color: #475569; border-radius: 4px; margin-left: 8px; font-weight: 600; }
+        .badge.best { background: #dcfce7; color: #16694b; }
+        .badge.fast { background: #e0e7ff; color: #3730a3; }
+
+        .details-expand { grid-column: span 4; border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; display: none; }
+        .flight-card.open .details-expand { display: block; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="flight-header">
+            <div>
+                <div class="trip-info">Round trip • 1 Passenger • Economy</div>
+                <div class="route-title">New York (JFK) — Los Angeles (LAX)</div>
+            </div>
+            <div>Change Search</div>
+        </div>
+
+        <!-- Matrix -->
+        <div class="matrix-header">
+            <div class="matrix-cell" style="background: #f8fafc; font-weight: 700; display: flex; align-items: center; justify-content: center;">Date Matrix</div>
+            <div class="matrix-cell">
+                <div class="date-label">Mon, Jan 5</div>
+                <div class="price-label">$420</div>
+            </div>
+            <div class="matrix-cell active">
+                <div class="date-label">Tue, Jan 6</div>
+                <div class="price-label">$380</div>
+            </div>
+            <div class="matrix-cell">
+                <div class="date-label">Wed, Jan 7</div>
+                <div class="price-label">$450</div>
+            </div>
+            <div class="matrix-cell">
+                <div class="date-label">Thu, Jan 8</div>
+                <div class="price-label">$395</div>
+            </div>
+            <div class="matrix-cell">
+                <div class="date-label">Fri, Jan 9</div>
+                <div class="price-label">$510</div>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-group">
+                <div class="dropdown">Stops: Any ▾</div>
+                <div class="dropdown">Airlines: All ▾</div>
+                <div class="dropdown">Times: Any ▾</div>
+                <div class="dropdown">Bags: 1 Carry-on ▾</div>
+                <div class="dropdown">Price: All ▾</div>
+            </div>
+            <div style="font-size: 0.9rem; color: #64748b;">Sorted by: <span style="font-weight: 600; color: var(--text);">Price (Low to High)</span></div>
+        </div>
+
+        <div class="flight-list">
+            <!-- Flight 1 -->
+            <div class="flight-card">
+                <div class="airline-info">
+                    <div class="airline-logo" style="background: #0b2161;"></div> <!-- Delta color sim -->
+                    <div>
+                        <div class="airline-name">Delta</div>
+                        <div class="plane-type">Boeing 737-900</div>
+                    </div>
+                </div>
+                <div class="route-info">
+                    <div class="times-row">06:00 — 09:15</div>
+                    <div class="duration-row">
+                        JFK <div class="route-line"></div> LAX
+                    </div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">6h 15m</div>
+                </div>
+                <div class="stops-info">
+                    <div class="nonstop">Nonstop</div>
+                </div>
+                <div class="price-section">
+                    <span class="price-tag">$380 <span class="badge best">Best Value</span></span>
+                    <button class="select-btn">Select</button>
+                    <div class="baggage-info">Carry-on included</div>
+                </div>
+            </div>
+
+            <!-- Flight 2 -->
+            <div class="flight-card" style="background: #f8fafc;">
+                <div class="airline-info">
+                    <div class="airline-logo" style="background: #aa0000;"></div> <!-- United color sim -->
+                    <div>
+                        <div class="airline-name">United</div>
+                        <div class="plane-type">Airbus A320</div>
+                    </div>
+                </div>
+                <div class="route-info">
+                    <div class="times-row">07:30 — 11:45</div>
+                    <div class="duration-row">
+                        JFK <div class="route-line"></div> LAX
+                    </div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">7h 15m</div>
+                </div>
+                <div class="stops-info">
+                    <div class="stop-text">1 Stop</div>
+                    <div class="airport-code">50m in ORD</div>
+                </div>
+                <div class="price-section">
+                    <span class="price-tag">$345 <span class="badge">Cheapest</span></span>
+                    <button class="select-btn">Select</button>
+                    <div class="baggage-info">No carry-on</div>
+                </div>
+            </div>
+
+            <!-- Flight 3 -->
+            <div class="flight-card">
+                <div class="airline-info">
+                    <div class="airline-logo" style="background: #002663;"></div> <!-- American color sim -->
+                    <div>
+                        <div class="airline-name">American</div>
+                        <div class="plane-type">Boeing 787</div>
+                    </div>
+                </div>
+                <div class="route-info">
+                    <div class="times-row">10:00 — 13:20</div>
+                    <div class="duration-row">
+                        JFK <div class="route-line"></div> LAX
+                    </div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">6h 20m</div>
+                </div>
+                <div class="stops-info">
+                    <div class="nonstop">Nonstop</div>
+                </div>
+                <div class="price-section">
+                    <span class="price-tag">$410 <span class="badge fast">Fastest</span></span>
+                    <button class="select-btn">Select</button>
+                    <div class="baggage-info">Carry-on included</div>
+                </div>
+            </div>
+
+            <!-- Flight 4 (Filler) -->
+            <div class="flight-card">
+                <div class="airline-info">
+                    <div class="airline-logo" style="background: #003875;"></div> <!-- JetBlue -->
+                    <div>
+                        <div class="airline-name">JetBlue</div>
+                        <div class="plane-type">Airbus A321</div>
+                    </div>
+                </div>
+                <div class="route-info">
+                    <div class="times-row">14:00 — 17:15</div>
+                    <div class="duration-row">JFK <div class="route-line"></div> LAX</div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">6h 15m</div>
+                </div>
+                <div class="stops-info"><div class="nonstop">Nonstop</div></div>
+                <div class="price-section">
+                    <span class="price-tag">$450</span>
+                    <button class="select-btn">Select</button>
+                    <div class="baggage-info">Carry-on + Checked</div>
+                </div>
+            </div>
+
+            <!-- Flight 5 (Filler) -->
+            <div class="flight-card">
+                <div class="airline-info">
+                    <div class="airline-logo" style="background: #d50032;"></div> <!-- Alaska -->
+                    <div>
+                        <div class="airline-name">Alaska</div>
+                        <div class="plane-type">Boeing 737</div>
+                    </div>
+                </div>
+                <div class="route-info">
+                    <div class="times-row">16:30 — 19:50</div>
+                    <div class="duration-row">JFK <div class="route-line"></div> LAX</div>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">6h 20m</div>
+                </div>
+                <div class="stops-info"><div class="nonstop">Nonstop</div></div>
+                <div class="price-section">
+                    <span class="price-tag">$430</span>
+                    <button class="select-btn">Select</button>
+                    <div class="baggage-info">Carry-on included</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

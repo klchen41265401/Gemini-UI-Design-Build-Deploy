@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Services Hub - Neon Data City</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-primary: #00f3ff;
+            --neon-secondary: #ff0055;
+            --neon-bg: #050510;
+            --glass-border: rgba(0, 243, 255, 0.3);
+            --holo-gradient: linear-gradient(135deg, rgba(0,243,255,0.1), rgba(255,0,85,0.05));
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--neon-bg);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+        }
+
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        /* CRT Scanline Effect Overlay */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+            animation: scroll-scanlines 10s linear infinite;
+            opacity: 0.3;
+        }
+        @keyframes scroll-scanlines { 0% { background-position: 0 0; } 100% { background-position: 0 100%; } }
+
+        #app { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 10; }
+
+        /* Header - Glitchy Tech Style */
+        header {
+            padding: 1rem 2rem;
+            background: rgba(5, 5, 16, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--neon-primary);
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .brand { display: flex; align-items: center; gap: 15px; }
+        .logo-glitch {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 2rem;
+            color: #fff;
+            text-shadow: 2px 0 var(--neon-secondary), -2px 0 var(--neon-primary);
+            animation: glitch 3s infinite alternate;
+        }
+        @keyframes glitch {
+            0% { text-shadow: 2px 0 var(--neon-secondary), -2px 0 var(--neon-primary); transform: skew(0deg); }
+            90% { text-shadow: 2px 0 var(--neon-secondary), -2px 0 var(--neon-primary); transform: skew(0deg); }
+            92% { text-shadow: -2px 0 var(--neon-secondary), 2px 0 var(--neon-primary); transform: skew(10deg); }
+            94% { text-shadow: 2px 0 var(--neon-secondary), -2px 0 var(--neon-primary); transform: skew(0deg); }
+            100% { text-shadow: 2px 0 var(--neon-secondary), -2px 0 var(--neon-primary); transform: skew(0deg); }
+        }
+
+        .sys-stat {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--neon-primary);
+            border: 1px solid var(--neon-primary);
+            padding: 5px 10px;
+            background: rgba(0, 243, 255, 0.1);
+        }
+
+        /* Layout */
+        .container { display: flex; flex: 1; overflow: hidden; }
+
+        /* Sidebar - HUD Style */
+        .sidebar {
+            width: 260px;
+            background: rgba(0,0,0,0.6);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            padding: 20px 0;
+            display: flex; flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .menu-title {
+            padding: 0 20px;
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-btn {
+            padding: 15px 20px;
+            cursor: pointer;
+            color: #889;
+            transition: 0.3s;
+            position: relative;
+            display: flex; align-items: center; gap: 10px;
+            font-weight: 600;
+            border-left: 2px solid transparent;
+        }
+
+        .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.05); }
+
+        .nav-btn.active {
+            color: var(--neon-primary);
+            background: linear-gradient(90deg, rgba(0,243,255,0.1), transparent);
+            border-left-color: var(--neon-primary);
+            text-shadow: 0 0 8px var(--neon-primary);
+        }
+
+        .nav-btn.active::after {
+            content: '>>'; position: absolute; right: 20px; font-family: 'Share Tech Mono'; opacity: 0.5;
+        }
+
+        /* Content Area */
+        .content { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        
+        .section-header {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+        .section-header h2 { margin: 0; font-weight: 300; text-transform: uppercase; letter-spacing: 4px; font-size: 1.8rem; }
+        .blinker { animation: blink 1s infinite; display: inline-block; width: 10px; height: 10px; background: var(--neon-secondary); }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+
+        /* Holographic Card */
+        .cyber-card {
+            position: relative;
+            background: rgba(10, 15, 30, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            padding: 25px;
+            text-decoration: none;
+            color: #fff;
+            transition: all 0.3s ease;
+            clip-path: polygon(
+                20px 0, 100% 0, 
+                100% calc(100% - 20px), calc(100% - 20px) 100%, 
+                0 100%, 0 20px
+            );
+            backdrop-filter: blur(5px);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            height: 100%;
+            min-height: 180px;
+        }
+
+        .cyber-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 2px; height: 100%;
+            background: var(--neon-primary); opacity: 0.5; transition: 0.3s;
+        }
+
+        .cyber-card:hover {
+            transform: translateX(5px);
+            border-color: var(--neon-primary);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        .cyber-card:hover::before { width: 4px; opacity: 1; box-shadow: 0 0 10px var(--neon-primary); }
+
+        .card-icon {
+            font-size: 2.5rem;
+            color: var(--neon-primary);
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+            transition: 0.3s;
+        }
+
+        .cyber-card:hover .card-icon { transform: scale(1.1); color: #fff; text-shadow: 0 0 15px var(--neon-primary); }
+
+        .card-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .card-desc {
+            font-size: 0.9rem;
+            color: #8aa;
+            line-height: 1.4;
+            flex-grow: 1;
+        }
+
+        /* Badge */
+        .sys-badge {
+            position: absolute; top: 10px; right: 10px;
+            font-size: 0.6rem; letter-spacing: 1px;
+            padding: 2px 6px; border: 1px solid var(--neon-secondary);
+            color: var(--neon-secondary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-primary); }
+
+    </style>
+</head>
+<body>
+    <div id="canvas-bg"></div>
+    <div class="scanlines"></div>
+
+    <div id="app">
+        <header>
+            <div class="brand">
+                <div class="logo-glitch">CYBER.NODE //</div>
+            </div>
+            <div class="sys-stat">
+                NET: CONNECTED | SEC: HIGH
+            </div>
+        </header>
+
+        <div class="container">
+            <aside class="sidebar">
+                <div class="menu-title">System Modules</div>
+                <div v-for="c in categories" class="nav-btn" :class="{active: sel===c.id}" @click="sel=c.id">
+                    <i :class="c.icon" style="width:20px;text-align:center"></i> {{ c.name }}
+                </div>
+            </aside>
+
+            <main class="content">
+                <div v-for="cat in filteredCats" :key="cat.id">
+                    <div class="section-header">
+                        <span class="blinker"></span>
+                        <h2>{{ cat.name }}</h2>
+                    </div>
+                    <div class="grid">
+                        <a v-for="s in getS(cat.id)" :href="s.url" class="cyber-card">
+                            <span v-if="s.isCustom" class="sys-badge">DEV.BUILD</span>
+                            <div class="card-icon"><i :class="s.icon"></i></div>
+                            <div class="card-title">{{ s.name }}</div>
+                            <div class="card-desc">{{ s.desc }}</div>
+                        </a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return {
+                sel: 'all',
+                categories: [
+                    {id:'all', name:'GLOBAL_VIEW', icon:'fa-solid fa-globe'},
+                    {id:'management', name:'INFRASTRUCTURE', icon:'fa-solid fa-server'},
+                    {id:'ai', name:'NEURAL_NET', icon:'fa-solid fa-brain'},
+                    {id:'media', name:'DATA_ARCHIVE', icon:'fa-solid fa-database'},
+                    {id:'collaboration', name:'UPLINK_COMM', icon:'fa-solid fa-satellite-dish'},
+                    {id:'development', name:'R&D_LAB', icon:'fa-solid fa-flask'},
+                    {id:'security', name:'FIREWALL', icon:'fa-solid fa-shield-halved'},
+                    {id:'utilities', name:'SUB_ROUTINES', icon:'fa-solid fa-toolbox'},
+                    {id:'custom', name:'PROTOCOLS', icon:'fa-solid fa-code'}
+                ],
+                services: [
+                    {name:'Portainer', cat:'management', desc:'Container Management', url:'https://portainer.home.local:8444', icon:'fa-solid fa-docker'},
+                    {name:'Coolify', cat:'management', desc:'App Platform', url:'#', icon:'fa-solid fa-cubes'},
+                    {name:'CloudBeaver', cat:'management', desc:'Database Manager', url:'#', icon:'fa-solid fa-database'},
+                    {name:'Adminer', cat:'management', desc:'Lightweight DB Tool', url:'#', icon:'fa-solid fa-table'},
+                    {name:'Netdata', cat:'management', desc:'Real-time Monitoring', url:'#', icon:'fa-solid fa-chart-line'},
+                    {name:'Uptime Kuma', cat:'management', desc:'Uptime Monitor', url:'#', icon:'fa-solid fa-heart-pulse'},
+                    {name:'Hardware', cat:'management', desc:'H/W Control', url:'#', icon:'fa-solid fa-microchip'},
+                    {name:'SysInfo', cat:'management', desc:'System Info', url:'#', icon:'fa-solid fa-circle-info'},
+                    {name:'AI Hub', cat:'ai', desc:'Unified AI Interface', url:'#', icon:'fa-solid fa-robot', isCustom:true},
+                    {name:'AI Routing', cat:'ai', desc:'Model Routing', url:'ai-routing-editor.html', icon:'fa-solid fa-route', isCustom:true},
+                    {name:'Open WebUI', cat:'ai', desc:'LLM Chat', url:'#', icon:'fa-solid fa-comments'},
+                    {name:'AnythingLLM', cat:'ai', desc:'Doc Analysis', url:'#', icon:'fa-solid fa-file-pdf'},
+                    {name:'n8n', cat:'ai', desc:'Workflow Auto', url:'#', icon:'fa-solid fa-diagram-project'},
+                    {name:'Grafana', cat:'ai', desc:'Metrics', url:'#', icon:'fa-solid fa-chart-pie'},
+                    {name:'Home Assistant', cat:'ai', desc:'Smart Home', url:'#', icon:'fa-solid fa-house'},
+                    {name:'Immich', cat:'media', desc:'Photo Management', url:'#', icon:'fa-solid fa-image'},
+                    {name:'Jellyfin', cat:'media', desc:'Media Server', url:'#', icon:'fa-solid fa-play'},
+                    {name:'Navidrome', cat:'media', desc:'Music Stream', url:'#', icon:'fa-solid fa-music'},
+                    {name:'PhotoPrism', cat:'media', desc:'AI Photos', url:'#', icon:'fa-solid fa-camera'},
+                    {name:'qBittorrent', cat:'media', desc:'Torrent Client', url:'#', icon:'fa-solid fa-magnet'},
+                    {name:'Music Studio', cat:'media', desc:'DAW Production', url:'#', icon:'fa-solid fa-sliders', isCustom:true},
+                    {name:'Docmost', cat:'collaboration', desc:'Wiki Knowledge', url:'#', icon:'fa-solid fa-book'},
+                    {name:'Matrix', cat:'collaboration', desc:'Secure Chat', url:'#', icon:'fa-solid fa-comments-dollar'},
+                    {name:'Nextcloud', cat:'collaboration', desc:'Cloud Storage', url:'#', icon:'fa-solid fa-cloud'},
+                    {name:'OnlyOffice', cat:'collaboration', desc:'Office Suite', url:'#', icon:'fa-solid fa-file-word'},
+                    {name:'GitLab', cat:'development', desc:'DevOps', url:'#', icon:'fa-brands fa-gitlab'},
+                    {name:'Code Server', cat:'development', desc:'VS Code Web', url:'#', icon:'fa-solid fa-code'},
+                    {name:'NocoDB', cat:'development', desc:'Smart DB', url:'#', icon:'fa-solid fa-table-columns'},
+                    {name:'Vaultwarden', cat:'security', desc:'Password Mgr', url:'#', icon:'fa-solid fa-key'},
+                    {name:'WireGuard', cat:'security', desc:'VPN Tunnel', url:'#', icon:'fa-solid fa-shield-halved'},
+                    {name:'Apprise', cat:'utilities', desc:'Notifications', url:'#', icon:'fa-solid fa-bell'},
+                    {name:'FreshRSS', cat:'utilities', desc:'RSS Reader', url:'#', icon:'fa-solid fa-rss'},
+                    {name:'Linkwarden', cat:'utilities', desc:'Bookmarks', url:'#', icon:'fa-solid fa-bookmark'},
+                    {name:'SearXNG', cat:'utilities', desc:'Search Engine', url:'#', icon:'fa-solid fa-magnifying-glass'},
+                    {name:'SW Manager', cat:'utilities', desc:'App Store', url:'software-manager.html', icon:'fa-solid fa-download', isCustom:true},
+                    {name:'Discord Backup', cat:'utilities', desc:'Chat Export', url:'#', icon:'fa-brands fa-discord'},
+                    {name:'Auth Sys', cat:'custom', desc:'SSO System', url:'#', icon:'fa-solid fa-id-card', isCustom:true},
+                    {name:'ERP System', cat:'custom', desc:'ERP Core', url:'#', icon:'fa-solid fa-industry', isCustom:true}
+                ]
+            }},
+            computed: { 
+                filteredCats() { return this.sel==='all' ? this.categories.filter(c=>c.id!=='all') : this.categories.filter(c=>c.id===this.sel); }
+            },
+            methods: { getS(id) { return this.services.filter(s=>s.cat===id); } }
+        }).mount('#app');
+
+        // Three.js Cyber City Scene
+        const scene = new THREE.Scene();
+        // Dark blue fog for depth
+        scene.fog = new THREE.FogExp2(0x050510, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 20);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-bg').appendChild(renderer.domElement);
+
+        // 1. Grid Floor (Infinite moving)
+        const gridGeo = new THREE.PlaneGeometry(200, 200, 40, 40);
+        const gridMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x00f3ff) } },
+            transparent: true,
+            vertexShader: `
+                varying vec2 vUv;
+                void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+            `,
+            fragmentShader: `
+                uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
+                void main() {
+                    // Moving grid lines
+                    float grid = step(0.98, fract(vUv.x * 40.0)) + step(0.98, fract(vUv.y * 40.0 + uTime * 0.5));
+                    float alpha = smoothstep(0.5, 0.0, distance(vUv, vec2(0.5))); // Fade edges
+                    gl_FragColor = vec4(uColor, grid * alpha * 0.5);
+                }
+            `
+        });
+        const grid = new THREE.Mesh(gridGeo, gridMat);
+        grid.rotation.x = -Math.PI / 2;
+        scene.add(grid);
+
+        // 2. Data Blocks (Buildings)
+        const cubes = new THREE.InstancedMesh(
+            new THREE.BoxGeometry(1, 1, 1),
+            new THREE.MeshBasicMaterial({ color: 0x00f3ff, wireframe: true, transparent: true, opacity: 0.3 }),
+            200
+        );
+        const dummy = new THREE.Object3D();
+        for(let i=0; i<200; i++) {
+            dummy.position.set((Math.random()-0.5)*100, 0, (Math.random()-0.5)*100 - 20);
+            const h = Math.random() * 10 + 2;
+            dummy.scale.set(1 + Math.random()*2, h, 1 + Math.random()*2);
+            dummy.position.y = h / 2;
+            dummy.updateMatrix();
+            cubes.setMatrixAt(i, dummy.matrix);
+        }
+        scene.add(cubes);
+
+        // 3. Digital Rain (Particles)
+        const rainCount = 1000;
+        const rainGeo = new THREE.BufferGeometry();
+        const rainPos = new Float32Array(rainCount * 3);
+        const rainSpeed = new Float32Array(rainCount);
+        for(let i=0; i<rainCount; i++) {
+            rainPos[i*3] = (Math.random()-0.5)*100;
+            rainPos[i*3+1] = Math.random()*40;
+            rainPos[i*3+2] = (Math.random()-0.5)*50;
+            rainSpeed[i] = 0.5 + Math.random();
+        }
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+        const rainMat = new THREE.PointsMaterial({
+            color: 0x00f3ff, size: 0.2, transparent: true, opacity: 0.8
+        });
+        const rain = new THREE.Points(rainGeo, rainMat);
+        scene.add(rain);
+
+        const clock = new THREE.Clock();
+        
+        // Mouse Interaction
+        let mouseX = 0;
+        let mouseY = 0;
+        document.addEventListener('mousemove', e => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            gridMat.uniforms.uTime.value = t;
+
+            // Rain Fall
+            const rPos = rainGeo.attributes.position.array;
+            for(let i=0; i<rainCount; i++) {
+                rPos[i*3+1] -= rainSpeed[i] * 0.2;
+                if(rPos[i*3+1] < 0) rPos[i*3+1] = 40;
+            }
+            rainGeo.attributes.position.needsUpdate = true;
+
+            // Camera Float
+            camera.position.x += (mouseX * 5 - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY * 2 + 5 - camera.position.y) * 0.05;
+            camera.lookAt(0, 2, -10);
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+    </script>
+</body>
+</html>

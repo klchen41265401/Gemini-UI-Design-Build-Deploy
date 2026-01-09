@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 82: Logistics Dashboard (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0b1120;
+            --panel-bg: #151e32;
+            --primary: #38bdf8;
+            --accent: #f472b6;
+            --text: #e2e8f0;
+            --border: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Chakra Petch', sans-serif; background: var(--bg-dark); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        header {
+            height: 60px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            justify-content: space-between;
+        }
+        .brand { font-size: 1.4rem; font-weight: 700; color: var(--primary); letter-spacing: 2px; }
+        .kpi-bar { display: flex; gap: 30px; font-size: 0.9rem; }
+        .kpi-val { color: white; font-weight: 700; margin-left: 6px; }
+
+        /* MAIN CONTENT */
+        .dashboard-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 380px 1fr 350px;
+            grid-template-rows: 1fr 280px;
+            gap: 16px;
+            padding: 16px;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 0.9rem; background: rgba(255,255,255,0.05); display: flex; justify-content: space-between; }
+
+        /* SHIPMENT LIST (LEFT) */
+        .list-scroll { flex: 1; overflow-y: auto; }
+        .shipment-item { padding: 12px 16px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; cursor: pointer; }
+        .shipment-item:hover { background: rgba(255,255,255,0.05); }
+        .shipment-item.active { background: rgba(56, 189, 248, 0.1); border-left-color: var(--primary); }
+        
+        .ship-id { font-weight: 700; color: white; display: flex; justify-content: space-between; }
+        .ship-route { font-size: 0.8rem; margin-top: 4px; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+        .status-badge { font-size: 0.7rem; padding: 2px 6px; background: #334155; border-radius: 4px; color: white; }
+        .status-badge.transit { background: #0ea5e9; }
+        .status-badge.delayed { background: #ef4444; }
+        
+        .progress-mini { width: 100%; height: 4px; background: #333; margin-top: 8px; border-radius: 2px; }
+        .prog-val { height: 100%; background: var(--primary); }
+
+        /* MAP AREA (CENTER) */
+        .map-panel { grid-column: 2; grid-row: 1; position: relative; background: #0f172a; }
+        .world-map {
+            width: 100%; height: 100%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNTAiPjxjaXJjbGUgY3g9IjEwIiBjeT0iMTAiIHI9IjEiIGZpbGw9IiMzMzQxNTUiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjMwIiByPSIxIiBmaWxsPSIjMzM0MTU1Ii8+PC9zdmc+'); /* Dot pattern sim */
+            opacity: 0.5;
+        }
+        
+        /* Map Elements */
+        .route-line {
+            position: absolute; top: 40%; left: 20%; width: 40%; height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transform: rotate(15deg);
+            box-shadow: 0 0 10px var(--primary);
+        }
+        .ship-marker {
+            position: absolute; width: 12px; height: 12px; background: white; border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.4);
+            top: 45%; left: 40%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); } 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); } }
+
+        .tooltip {
+            position: absolute; top: 38%; left: 42%;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--primary);
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .weather-overlay { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); padding: 8px; border-radius: 4px; font-size: 0.8rem; color: #94a3b8; }
+
+        /* FLEET STATUS (RIGHT) */
+        .fleet-status { grid-column: 3; grid-row: 1; }
+        .vehicle-row { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+        .v-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .v-icon { font-size: 1.2rem; }
+        .v-stats { display: flex; gap: 12px; font-size: 0.75rem; color: #94a3b8; }
+        
+        .fuel-bar { width: 100%; height: 4px; background: #333; border-radius: 2px; margin-top: 6px; }
+        .fuel-val { height: 100%; background: var(--success); }
+
+        /* BOTTOM TABLE */
+        .bottom-panel { grid-column: 1 / span 3; grid-row: 2; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; padding: 10px 16px; background: rgba(255,255,255,0.05); color: #94a3b8; }
+        td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+        .eta-warn { color: var(--accent); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">NEXUS LOGISTICS</div>
+        <div class="kpi-bar">
+            <div>Active Shipments <span class="kpi-val" style="color: var(--primary);">1,240</span></div>
+            <div>Delayed <span class="kpi-val" style="color: var(--accent);">42</span></div>
+            <div>On Time <span class="kpi-val">96.5%</span></div>
+            <div>Fuel Cost <span class="kpi-val">$450k</span></div>
+        </div>
+        <div>User: Admin</div>
+    </header>
+
+    <div class="dashboard-grid">
+        
+        <!-- LEFT LIST -->
+        <aside class="panel">
+            <div class="panel-header">
+                <span>Shipments</span>
+                <span>Sort: Priority ▼</span>
+            </div>
+            <div class="list-scroll">
+                <div class="shipment-item active">
+                    <div class="ship-id">#SHP-8921 <span class="status-badge transit">In Transit</span></div>
+                    <div class="ship-route">Shanghai ➝ Los Angeles</div>
+                    <div class="progress-mini"><div class="prog-val" style="width: 70%;"></div></div>
+                </div>
+                <div class="shipment-item">
+                    <div class="ship-id">#SHP-4420 <span class="status-badge delayed">Delayed</span></div>
+                    <div class="ship-route">Hamburg ➝ Rotterdam</div>
+                    <div class="progress-mini"><div class="prog-val" style="width: 40%; background: var(--accent);"></div></div>
+                </div>
+                <!-- Filler items -->
+                <div class="shipment-item"><div class="ship-id">#SHP-1102 <span class="status-badge transit">In Transit</span></div><div class="ship-route">Tokyo ➝ Singapore</div><div class="progress-mini"><div class="prog-val" style="width: 90%;"></div></div></div>
+                <div class="shipment-item"><div class="ship-id">#SHP-3391 <span class="status-badge">Customs</span></div><div class="ship-route">New York ➝ London</div><div class="progress-mini"><div class="prog-val" style="width: 10%;"></div></div></div>
+                <div class="shipment-item"><div class="ship-id">#SHP-5521 <span class="status-badge transit">In Transit</span></div><div class="ship-route">Dubai ➝ Sydney</div><div class="progress-mini"><div class="prog-val" style="width: 50%;"></div></div></div>
+                <div class="shipment-item"><div class="ship-id">#SHP-6602 <span class="status-badge transit">In Transit</span></div><div class="ship-route">Mumbai ➝ Cape Town</div><div class="progress-mini"><div class="prog-val" style="width: 20%;"></div></div></div>
+                <div class="shipment-item"><div class="ship-id">#SHP-7719 <span class="status-badge">Docked</span></div><div class="ship-route">Seattle ➝ Vancouver</div><div class="progress-mini"><div class="prog-val" style="width: 100%;"></div></div></div>
+            </div>
+        </aside>
+
+        <!-- CENTER MAP -->
+        <main class="panel map-panel">
+            <div class="world-map"></div>
+            <div class="weather-overlay">Storm Warning: North Atlantic</div>
+            
+            <div class="route-line"></div>
+            <div class="ship-marker"></div>
+            <div class="tooltip">
+                <strong>Ever Given II</strong><br>
+                Speed: 18 kts<br>
+                Cargo: Electronics<br>
+                ETA: 2 Days
+            </div>
+        </main>
+
+        <!-- RIGHT FLEET -->
+        <aside class="panel fleet-status">
+            <div class="panel-header">Vehicle Telemetry</div>
+            <div class="list-scroll">
+                <div class="vehicle-row">
+                    <div class="v-header"><span class="v-icon">🚢</span> <strong>Vessel A</strong></div>
+                    <div class="v-stats"><span>Fuel: 90%</span><span>Oil: OK</span><span>Eng: 98%</span></div>
+                    <div class="fuel-bar"><div class="fuel-val" style="width: 90%; background: #4ade80;"></div></div>
+                </div>
+                <div class="vehicle-row">
+                    <div class="v-header"><span class="v-icon">🚢</span> <strong>Vessel B</strong></div>
+                    <div class="v-stats"><span>Fuel: 60%</span><span>Oil: Low</span><span>Eng: 95%</span></div>
+                    <div class="fuel-bar"><div class="fuel-val" style="width: 60%; background: #facc15;"></div></div>
+                </div>
+                <div class="vehicle-row">
+                    <div class="v-header"><span class="v-icon">✈️</span> <strong>Air Cargo 1</strong></div>
+                    <div class="v-stats"><span>Fuel: 95%</span><span>Alt: 35k</span><span>Spd: 500kt</span></div>
+                    <div class="fuel-bar"><div class="fuel-val" style="width: 95%; background: #4ade80;"></div></div>
+                </div>
+                <div class="vehicle-row">
+                    <div class="v-header"><span class="v-icon">🚚</span> <strong>Truck 42</strong></div>
+                    <div class="v-stats"><span>Fuel: 30%</span><span>Driver: Resting</span></div>
+                    <div class="fuel-bar"><div class="fuel-val" style="width: 30%; background: #f87171;"></div></div>
+                </div>
+                <div class="vehicle-row">
+                    <div class="v-header"><span class="v-icon">🚚</span> <strong>Truck 18</strong></div>
+                    <div class="v-stats"><span>Fuel: 80%</span><span>Driver: Active</span></div>
+                    <div class="fuel-bar"><div class="fuel-val" style="width: 80%; background: #4ade80;"></div></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- BOTTOM TABLE -->
+        <div class="panel bottom-panel">
+            <div class="panel-header">Recent Alerts</div>
+            <div class="list-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Shipment ID</th>
+                            <th>Message</th>
+                            <th>Location</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--accent);">HIGH</td>
+                            <td>#SHP-4420</td>
+                            <td>Weather delay in North Sea</td>
+                            <td>54.2, 3.4</td>
+                            <td>10:42 AM</td>
+                        </tr>
+                        <tr>
+                            <td style="color: #facc15;">WARN</td>
+                            <td>#SHP-3391</td>
+                            <td>Customs clearance pending documentation</td>
+                            <td>New York Port</td>
+                            <td>09:15 AM</td>
+                        </tr>
+                        <tr>
+                            <td style="color: #4ade80;">INFO</td>
+                            <td>#SHP-8921</td>
+                            <td>Arrived at Port of Los Angeles</td>
+                            <td>Los Angeles</td>
+                            <td>08:00 AM</td>
+                        </tr>
+                        <tr>
+                            <td style="color: #4ade80;">INFO</td>
+                            <td>#SHP-6602</td>
+                            <td>Departed Mumbai</td>
+                            <td>Mumbai Port</td>
+                            <td>Yesterday</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

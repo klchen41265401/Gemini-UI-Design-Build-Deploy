@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Services Hub - Sylvan Sanctum</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Quicksand:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --forest-deep: #051405;
+            --leaf-light: #a8e6cf;
+            --gold-glow: #ffd700;
+            --wood-dark: #3e2723;
+            --glass-panel: rgba(20, 40, 20, 0.4);
+        }
+
+        body {
+            margin: 0;
+            background: var(--forest-deep);
+            color: #e0f2f1;
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+        }
+
+        #canvas-bg { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        /* Sun Beams Overlay (CSS Fallback) */
+        .sunbeams {
+            position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,200,0.1) 0%, transparent 60%);
+            z-index: 0; pointer-events: none;
+            animation: pulse-light 10s infinite ease-in-out;
+        }
+        @keyframes pulse-light { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.8; } }
+
+        #app { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }
+
+        /* Header */
+        header {
+            padding: 1.5rem;
+            text-align: center;
+            background: linear-gradient(to bottom, rgba(5,20,5,0.9), transparent);
+            position: relative;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 2.5rem;
+            color: var(--leaf-light);
+            text-shadow: 0 0 20px rgba(168, 230, 207, 0.4);
+            margin: 0;
+            letter-spacing: 5px;
+        }
+        
+        .ornament { color: var(--gold-glow); font-size: 1.2rem; margin: 0 10px; vertical-align: middle; }
+
+        /* Layout */
+        .layout { display: flex; flex: 1; overflow: hidden; padding: 20px; gap: 30px; }
+
+        /* Sidebar - Ancient Scroll Style */
+        .sidebar {
+            width: 240px;
+            padding: 20px 0;
+            background: rgba(10, 25, 10, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex; flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            padding: 12px 25px;
+            cursor: pointer;
+            color: #8fa;
+            transition: 0.4s;
+            font-family: 'Cinzel', serif;
+            position: relative;
+            font-size: 0.95rem;
+        }
+
+        .nav-item::before {
+            content: '❧'; position: absolute; left: 10px; opacity: 0; transition: 0.3s; color: var(--gold-glow);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: #fff;
+            background: linear-gradient(90deg, rgba(255,215,0,0.1), transparent);
+            padding-left: 35px;
+            text-shadow: 0 0 10px rgba(255,215,0,0.5);
+        }
+
+        .nav-item:hover::before, .nav-item.active::before { opacity: 1; left: 15px; }
+
+        /* Content */
+        .content { flex: 1; overflow-y: auto; padding-right: 15px; }
+
+        .category-header {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            color: var(--gold-glow);
+            border-bottom: 1px solid rgba(255,215,0,0.2);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            margin-top: 10px;
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+
+        /* Magic Card */
+        .magic-card {
+            background: rgba(20, 40, 25, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(168, 230, 207, 0.2);
+            border-radius: 16px;
+            padding: 25px;
+            text-decoration: none;
+            color: #e0f2f1;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            height: 100%; min-height: 200px;
+        }
+
+        .magic-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(255,215,0,0.1), transparent 70%);
+            opacity: 0; transition: 0.5s;
+        }
+
+        .magic-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--leaf-light);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4), 0 0 20px rgba(168, 230, 207, 0.2);
+            background: rgba(30, 60, 35, 0.8);
+        }
+
+        .magic-card:hover::before { opacity: 1; }
+
+        .icon-wrapper {
+            font-size: 2.5rem;
+            color: var(--leaf-light);
+            margin-bottom: 15px;
+            transition: 0.5s;
+            filter: drop-shadow(0 0 5px rgba(168, 230, 207, 0.3));
+        }
+
+        .magic-card:hover .icon-wrapper {
+            color: var(--gold-glow);
+            transform: scale(1.1) rotate(10deg);
+            filter: drop-shadow(0 0 15px var(--gold-glow));
+        }
+
+        .card-title { font-family: 'Cinzel', serif; font-size: 1.3rem; margin-bottom: 10px; position: relative; }
+        .card-desc { font-size: 0.9rem; color: #b2dfdb; line-height: 1.6; position: relative; }
+
+        /* Floating Particles (CSS) */
+        .dust {
+            position: absolute; background: #fff; border-radius: 50%; opacity: 0.5;
+            animation: float-up linear infinite; pointer-events: none;
+        }
+        @keyframes float-up { from { transform: translateY(0); opacity: 0; } 50% { opacity: 0.8; } to { transform: translateY(-100px); opacity: 0; } }
+
+    </style>
+</head>
+<body>
+    <div id="canvas-bg"></div>
+    <div class="sunbeams"></div>
+
+    <div id="app">
+        <header>
+            <h1><span class="ornament">❖</span> SYLVAN SANCTUM <span class="ornament">❖</span></h1>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <div v-for="c in categories" class="nav-item" :class="{active: sel===c.id}" @click="sel=c.id">
+                    {{ c.name }}
+                </div>
+            </aside>
+
+            <main class="content">
+                <div v-for="cat in filteredCats" :key="cat.id">
+                    <div class="category-header">{{ cat.name }}</div>
+                    <div class="grid">
+                        <a v-for="s in getS(cat.id)" :href="s.url" class="magic-card">
+                            <div class="icon-wrapper"><i :class="s.icon"></i></div>
+                            <div class="card-title">{{ s.name }}</div>
+                            <div class="card-desc">{{ s.desc }}</div>
+                        </a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return {
+                sel: 'all',
+                categories: [
+                    {id:'all', name:'Realm Overview'},
+                    {id:'management', name:'Kingdom Mgmt'},
+                    {id:'ai', name:'Arcane Wisdom'},
+                    {id:'media', name:'Bardic Arts'},
+                    {id:'collaboration', name:'Guild Hall'},
+                    {id:'development', name:'Runecrafting'},
+                    {id:'security', name:'City Watch'},
+                    {id:'utilities', name:'Tools'},
+                    {id:'custom', name:'Forbidden Arts'}
+                ],
+                services: [
+                    {name:'Portainer', cat:'management', desc:'Container Management', url:'https://portainer.home.local:8444', icon:'fa-solid fa-docker'},
+                    {name:'Coolify', cat:'management', desc:'App Platform', url:'#', icon:'fa-solid fa-cubes'},
+                    {name:'CloudBeaver', cat:'management', desc:'Database Manager', url:'#', icon:'fa-solid fa-database'},
+                    {name:'Adminer', cat:'management', desc:'Lightweight DB Tool', url:'#', icon:'fa-solid fa-table'},
+                    {name:'Netdata', cat:'management', desc:'Real-time Monitoring', url:'#', icon:'fa-solid fa-chart-line'},
+                    {name:'Uptime Kuma', cat:'management', desc:'Uptime Monitor', url:'#', icon:'fa-solid fa-heart-pulse'},
+                    {name:'Hardware', cat:'management', desc:'H/W Control', url:'#', icon:'fa-solid fa-microchip'},
+                    {name:'SysInfo', cat:'management', desc:'System Info', url:'#', icon:'fa-solid fa-circle-info'},
+                    {name:'AI Hub', cat:'ai', desc:'Unified AI Interface', url:'#', icon:'fa-solid fa-robot', isCustom:true},
+                    {name:'AI Routing', cat:'ai', desc:'Model Routing', url:'ai-routing-editor.html', icon:'fa-solid fa-route', isCustom:true},
+                    {name:'Open WebUI', cat:'ai', desc:'LLM Chat', url:'#', icon:'fa-solid fa-comments'},
+                    {name:'AnythingLLM', cat:'ai', desc:'Doc Analysis', url:'#', icon:'fa-solid fa-file-pdf'},
+                    {name:'n8n', cat:'ai', desc:'Workflow Auto', url:'#', icon:'fa-solid fa-diagram-project'},
+                    {name:'Grafana', cat:'ai', desc:'Metrics', url:'#', icon:'fa-solid fa-chart-pie'},
+                    {name:'Home Assistant', cat:'ai', desc:'Smart Home', url:'#', icon:'fa-solid fa-house'},
+                    {name:'Immich', cat:'media', desc:'Photo Management', url:'#', icon:'fa-solid fa-image'},
+                    {name:'Jellyfin', cat:'media', desc:'Media Server', url:'#', icon:'fa-solid fa-play'},
+                    {name:'Navidrome', cat:'media', desc:'Music Stream', url:'#', icon:'fa-solid fa-music'},
+                    {name:'PhotoPrism', cat:'media', desc:'AI Photos', url:'#', icon:'fa-solid fa-camera'},
+                    {name:'qBittorrent', cat:'media', desc:'Torrent Client', url:'#', icon:'fa-solid fa-magnet'},
+                    {name:'Music Studio', cat:'media', desc:'DAW Production', url:'#', icon:'fa-solid fa-sliders', isCustom:true},
+                    {name:'Docmost', cat:'collaboration', desc:'Wiki Knowledge', url:'#', icon:'fa-solid fa-book'},
+                    {name:'Matrix', cat:'collaboration', desc:'Secure Chat', url:'#', icon:'fa-solid fa-comments-dollar'},
+                    {name:'Nextcloud', cat:'collaboration', desc:'Cloud Storage', url:'#', icon:'fa-solid fa-cloud'},
+                    {name:'OnlyOffice', cat:'collaboration', desc:'Office Suite', url:'#', icon:'fa-solid fa-file-word'},
+                    {name:'GitLab', cat:'development', desc:'DevOps', url:'#', icon:'fa-brands fa-gitlab'},
+                    {name:'Code Server', cat:'development', desc:'VS Code Web', url:'#', icon:'fa-solid fa-code'},
+                    {name:'NocoDB', cat:'development', desc:'Smart DB', url:'#', icon:'fa-solid fa-table-columns'},
+                    {name:'Vaultwarden', cat:'security', desc:'Password Mgr', url:'#', icon:'fa-solid fa-key'},
+                    {name:'WireGuard', cat:'security', desc:'VPN Tunnel', url:'#', icon:'fa-solid fa-shield-halved'},
+                    {name:'Apprise', cat:'utilities', desc:'Notifications', url:'#', icon:'fa-solid fa-bell'},
+                    {name:'FreshRSS', cat:'utilities', desc:'RSS Reader', url:'#', icon:'fa-solid fa-rss'},
+                    {name:'Linkwarden', cat:'utilities', desc:'Bookmarks', url:'#', icon:'fa-solid fa-bookmark'},
+                    {name:'SearXNG', cat:'utilities', desc:'Search Engine', url:'#', icon:'fa-solid fa-magnifying-glass'},
+                    {name:'SW Manager', cat:'utilities', desc:'App Store', url:'software-manager.html', icon:'fa-solid fa-download', isCustom:true},
+                    {name:'Discord Backup', cat:'utilities', desc:'Chat Export', url:'#', icon:'fa-brands fa-discord'},
+                    {name:'Auth Sys', cat:'custom', desc:'SSO System', url:'#', icon:'fa-solid fa-id-card', isCustom:true},
+                    {name:'ERP System', cat:'custom', desc:'ERP Core', url:'#', icon:'fa-solid fa-industry', isCustom:true}
+                ]
+            }},
+            computed: { 
+                filteredCats() { return this.sel==='all' ? this.categories.filter(c=>c.id!=='all') : this.categories.filter(c=>c.id===this.sel); }
+            },
+            methods: { getS(id) { return this.services.filter(s=>s.cat===id); } }
+        }).mount('#app');
+
+        // Three.js God Rays Scene
+        const scene = new THREE.Scene();
+        // Light fog to catch the rays
+        scene.fog = new THREE.FogExp2(0x051405, 0.008); 
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 30);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-bg').appendChild(renderer.domElement);
+
+        // 1. Light Beams (Cones)
+        const beams = new THREE.Group();
+        const beamGeo = new THREE.CylinderGeometry(0.1, 8, 50, 32, 1, true);
+        beamGeo.translate(0, 25, 0);
+        beamGeo.rotateX(Math.PI / 2); // Point towards camera
+        
+        const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xffd700,
+            transparent: true,
+            opacity: 0.03,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+
+        for(let i=0; i<8; i++) {
+            const beam = new THREE.Mesh(beamGeo, beamMat);
+            beam.position.set((Math.random()-0.5)*40, (Math.random()-0.5)*20, -20);
+            beam.rotation.z = (Math.random()-0.5) * 0.5;
+            beam.rotation.y = (Math.random()-0.5) * 0.5;
+            // Random scaling width
+            beam.scale.x = 0.5 + Math.random();
+            beam.scale.z = 0.5 + Math.random();
+            beams.add(beam);
+        }
+        scene.add(beams);
+
+        // 2. Floating Dust (Particles)
+        const dustCount = 3000;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(dustCount * 3);
+        const dustSpeed = new Float32Array(dustCount);
+        
+        for(let i=0; i<dustCount; i++) {
+            dustPos[i*3] = (Math.random()-0.5) * 100;
+            dustPos[i*3+1] = (Math.random()-0.5) * 100;
+            dustPos[i*3+2] = (Math.random()-0.5) * 50 + 10; // Closer to camera
+            dustSpeed[i] = 0.02 + Math.random() * 0.05;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        
+        const dustMat = new THREE.PointsMaterial({
+            color: 0xfff9c4,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+        
+        const dust = new THREE.Points(dustGeo, dustMat);
+        scene.add(dust);
+
+        const clock = new THREE.Clock();
+        
+        // Mouse Interaction
+        let mouseX = 0; let mouseY = 0;
+        document.addEventListener('mousemove', e => {
+            mouseX = (e.clientX - window.innerWidth/2) * 0.01;
+            mouseY = (e.clientY - window.innerHeight/2) * 0.01;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            // Rotate beams slowly
+            beams.rotation.z = Math.sin(t * 0.1) * 0.05;
+            beams.children.forEach((beam, i) => {
+                beam.material.opacity = 0.03 + Math.sin(t * 0.5 + i) * 0.01; // Pulse
+            });
+
+            // Move dust
+            const positions = dustGeo.attributes.position.array;
+            for(let i=0; i<dustCount; i++) {
+                // Rising slowly
+                positions[i*3+1] += dustSpeed[i];
+                // Wiggle x
+                positions[i*3] += Math.sin(t + i) * 0.01;
+                
+                // Loop
+                if(positions[i*3+1] > 50) positions[i*3+1] = -50;
+            }
+            dustGeo.attributes.position.needsUpdate = true;
+
+            // Camera Parallax
+            camera.position.x += (mouseX - camera.position.x) * 0.02;
+            camera.position.y += (-mouseY - camera.position.y) * 0.02;
+            camera.lookAt(0,0,0);
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+    </script>
+</body>
+</html>

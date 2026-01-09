@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 12: E-Commerce (Super Heavy DOM)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-main: #111111;
+            --text-secondary: #757575;
+            --border: #e0e0e0;
+            --accent: #212121;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Archivo', sans-serif; background: var(--bg); color: var(--text-main); }
+        
+        .container { max-width: 1600px; margin: 0 auto; padding: 0 40px; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 8px; }
+        .gap-4 { gap: 16px; }
+        .gap-8 { gap: 32px; }
+        .mb-4 { margin-bottom: 16px; }
+        .mb-8 { margin-bottom: 32px; }
+        .font-bold { font-weight: 700; }
+        .w-full { width: 100%; }
+        
+        /* Header Upgrade */
+        header { background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+        .top-bar { background: var(--accent); color: white; text-align: center; padding: 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 1px; }
+        .main-nav { padding: 20px 40px; }
+        .nav-links a { margin-right: 24px; font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; position: relative; }
+        .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px; background: black; transition: 0.3s; }
+        .nav-links a:hover::after { width: 100%; }
+        
+        /* Cart Dropdown Preview (Hover state simulated) */
+        .cart-icon { position: relative; cursor: pointer; }
+        .cart-dropdown {
+            position: absolute; top: 100%; right: 0; width: 350px; background: white; border: 1px solid var(--border);
+            padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: none; z-index: 100;
+        }
+        .cart-icon:hover .cart-dropdown { display: block; }
+        .cart-item { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        .cart-thumb { width: 60px; height: 80px; background: #eee; object-fit: cover; }
+
+        /* Main Grid */
+        .product-page { display: grid; grid-template-columns: 80px 1.5fr 1fr; gap: 40px; padding: 40px; min-height: 100vh; }
+        
+        /* Thumbnail Strip */
+        .thumb-strip { display: flex; flex-direction: column; gap: 10px; height: 80vh; overflow-y: auto; padding-right: 5px; }
+        .thumb { width: 100%; aspect-ratio: 3/4; background: #ddd; cursor: pointer; opacity: 0.6; transition: 0.2s; border: 2px solid transparent; }
+        .thumb:hover, .thumb.active { opacity: 1; border-color: black; }
+        
+        /* Main Gallery */
+        .main-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .gallery-img { width: 100%; aspect-ratio: 3/4; background: #eee; object-fit: cover; }
+        
+        /* Details Panel */
+        .details-panel { position: sticky; top: 140px; height: fit-content; background: white; padding: 40px; border: 1px solid var(--border); }
+        
+        .color-circle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #ddd; cursor: pointer; transition: 0.2s; }
+        .color-circle:hover { transform: scale(1.1); }
+        .color-circle.active { border: 2px solid black; padding: 2px; background-clip: content-box; }
+
+        .size-box { width: 60px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+        .size-box:hover { border-color: black; }
+        .size-box.active { background: black; color: white; border-color: black; }
+
+        /* Progress Bars for Reviews */
+        .rating-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.8rem; }
+        .progress-bg { flex: 1; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: black; }
+
+        /* Review Comments */
+        .review-item { padding: 24px 0; border-bottom: 1px solid var(--border); }
+        .user-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .user-avatar { width: 32px; height: 32px; background: #ccc; border-radius: 50%; }
+        .verified { background: black; color: white; font-size: 0.6rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        
+        /* Recommendations */
+        .rec-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 40px; border-top: 1px solid var(--border); background: white; }
+        .rec-card { cursor: pointer; }
+        .rec-img { width: 100%; aspect-ratio: 3/4; background: #f5f5f5; margin-bottom: 12px; position: relative; }
+        .badge-new { position: absolute; top: 10px; left: 10px; background: white; padding: 4px 8px; font-size: 0.7rem; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">FREE SHIPPING ON ALL ORDERS OVER $200 • WORLDWIDE EXPRESS</div>
+        <div class="main-nav flex justify-between items-center">
+            <div class="font-bold text-2xl tracking-tighter">ARCHIVE.</div>
+            <nav class="nav-links flex">
+                <a href="#">New In</a>
+                <a href="#">Apparel</a>
+                <a href="#">Footwear</a>
+                <a href="#">Accessories</a>
+                <a href="#">Collections</a>
+            </nav>
+            <div class="flex gap-6 items-center">
+                <span>Search</span>
+                <span>Account</span>
+                <div class="cart-icon">
+                    Cart (2)
+                    <div class="cart-dropdown">
+                        <div class="cart-item">
+                            <div class="cart-thumb"></div>
+                            <div>
+                                <div class="font-bold text-sm">Cargo Pant</div>
+                                <div class="text-sm text-secondary">Size: M / Black</div>
+                                <div class="text-sm font-bold mt-1">$120</div>
+                            </div>
+                        </div>
+                         <div class="cart-item">
+                            <div class="cart-thumb"></div>
+                            <div>
+                                <div class="font-bold text-sm">Basic Tee</div>
+                                <div class="text-sm text-secondary">Size: L / White</div>
+                                <div class="text-sm font-bold mt-1">$45</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between font-bold mt-4 mb-4"><span>Total</span><span>$165.00</span></div>
+                        <button class="w-full bg-black text-white p-3 font-bold uppercase">Checkout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="product-page">
+        <!-- Vertical Thumbnails (Lots of DOM) -->
+        <div class="thumb-strip">
+            <div class="thumb active"></div>
+            <div class="thumb"></div>
+            <div class="thumb"></div>
+            <div class="thumb"></div>
+            <div class="thumb"></div>
+            <div class="thumb"></div>
+            <div class="thumb"></div>
+        </div>
+
+        <!-- Main Gallery Grid -->
+        <div class="main-gallery">
+            <img class="gallery-img" src="https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80">
+            <img class="gallery-img" src="https://images.unsplash.com/photo-1550928431-ee0ec6db30d3?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80">
+            <img class="gallery-img" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80">
+            <img class="gallery-img" src="https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80">
+            <img class="gallery-img" style="grid-column: span 2;" src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80">
+        </div>
+
+        <!-- Sticky Sidebar Details -->
+        <div class="details-panel">
+            <div class="mb-2 text-sm text-secondary uppercase tracking-widest">Autumn / Winter 2026</div>
+            <h1 class="text-3xl font-bold uppercase mb-2">Technical Field Parka</h1>
+            <div class="flex items-center gap-4 mb-6">
+                <span class="text-xl font-bold">$480.00</span>
+                <span class="text-sm bg-black text-white px-2 py-1">Best Seller</span>
+            </div>
+
+            <div class="mb-6">
+                <div class="text-sm font-bold uppercase mb-2">Color: Charcoal</div>
+                <div class="flex gap-3">
+                    <div class="color-circle active" style="background: #333;"></div>
+                    <div class="color-circle" style="background: #556b2f;"></div>
+                    <div class="color-circle" style="background: #1a1a1a;"></div>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <div class="flex justify-between mb-2">
+                    <div class="text-sm font-bold uppercase">Size</div>
+                    <div class="text-sm text-secondary underline cursor-pointer">Size Guide</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <div class="size-box">XS</div>
+                    <div class="size-box">S</div>
+                    <div class="size-box active">M</div>
+                    <div class="size-box">L</div>
+                    <div class="size-box">XL</div>
+                    <div class="size-box">XXL</div>
+                </div>
+            </div>
+
+            <button class="w-full bg-black text-white p-4 font-bold uppercase tracking-widest hover:bg-gray-800 transition mb-4">Add to Cart</button>
+            <button class="w-full border border-gray-300 p-4 font-bold uppercase tracking-widest hover:bg-gray-50 transition mb-6">Save to Wishlist</button>
+
+            <div class="text-sm text-secondary leading-relaxed space-y-4">
+                <p>Designed for urban exploration. Features a 3-layer waterproof membrane, articulated sleeves for movement, and our signature magnetic closure system.</p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>20,000mm Waterproof Rating</li>
+                    <li>Breathable Membrane</li>
+                    <li>Hidden Utility Pockets</li>
+                    <li>YKK Aquaguard Zippers</li>
+                </ul>
+            </div>
+            
+            <div class="mt-8 pt-8 border-t border-gray-200">
+                <div class="flex justify-between font-bold cursor-pointer py-2">
+                    <span>Shipping & Returns</span>
+                    <span>+</span>
+                </div>
+                <div class="flex justify-between font-bold cursor-pointer py-2">
+                    <span>Fabric Composition</span>
+                    <span>+</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Massive Reviews Section -->
+    <section class="bg-white border-t border-gray-200 py-20">
+        <div class="container grid" style="grid-template-columns: 1fr 2fr; gap: 60px;">
+            <!-- Rating Breakdown -->
+            <div>
+                <h2 class="text-2xl font-bold mb-6">Customer Reviews</h2>
+                <div class="flex items-baseline gap-4 mb-6">
+                    <span class="text-6xl font-bold">4.8</span>
+                    <div>
+                        <div class="text-yellow-500">★★★★★</div>
+                        <div class="text-sm text-secondary">Based on 342 reviews</div>
+                    </div>
+                </div>
+
+                <div class="rating-row">
+                    <span class="w-8">5★</span>
+                    <div class="progress-bg"><div class="progress-fill" style="width: 85%;"></div></div>
+                    <span class="w-8">85%</span>
+                </div>
+                 <div class="rating-row">
+                    <span class="w-8">4★</span>
+                    <div class="progress-bg"><div class="progress-fill" style="width: 10%;"></div></div>
+                    <span class="w-8">10%</span>
+                </div>
+                 <div class="rating-row">
+                    <span class="w-8">3★</span>
+                    <div class="progress-bg"><div class="progress-fill" style="width: 3%;"></div></div>
+                    <span class="w-8">3%</span>
+                </div>
+                 <div class="rating-row">
+                    <span class="w-8">2★</span>
+                    <div class="progress-bg"><div class="progress-fill" style="width: 1%;"></div></div>
+                    <span class="w-8">1%</span>
+                </div>
+                 <div class="rating-row">
+                    <span class="w-8">1★</span>
+                    <div class="progress-bg"><div class="progress-fill" style="width: 1%;"></div></div>
+                    <span class="w-8">1%</span>
+                </div>
+                
+                <button class="mt-8 p-3 border border-black w-full font-bold uppercase">Write a Review</button>
+            </div>
+
+            <!-- Review List (Heavy) -->
+            <div>
+                <div class="flex justify-between border-b pb-4 mb-6">
+                    <div class="font-bold">Most Recent</div>
+                    <div class="text-secondary">Filter by: Photos (24)</div>
+                </div>
+
+                <!-- Review 1 -->
+                <div class="review-item">
+                    <div class="user-meta">
+                        <div class="user-avatar"></div>
+                        <span class="font-bold text-sm">Michael T.</span>
+                        <span class="verified">VERIFIED BUYER</span>
+                        <span class="text-secondary text-xs ml-auto">2 days ago</span>
+                    </div>
+                    <div class="text-yellow-500 text-sm mb-2">★★★★★</div>
+                    <h4 class="font-bold mb-2">Exceeded Expectations</h4>
+                    <p class="text-sm text-secondary leading-relaxed mb-4">I was worried about the fit being too boxy, but the internal drawstrings allow for a perfect adjustment. The fabric feels incredible.</p>
+                    <div class="flex gap-2 mb-4">
+                        <div style="width: 80px; height: 80px; background: #eee;"></div>
+                        <div style="width: 80px; height: 80px; background: #eee;"></div>
+                    </div>
+                    <div class="text-xs text-secondary underline cursor-pointer">Was this helpful? (12)</div>
+                </div>
+
+                <!-- Review 2 (Reply) -->
+                <div class="review-item">
+                    <div class="user-meta">
+                        <div class="user-avatar" style="background: #333;"></div>
+                        <span class="font-bold text-sm">Sarah L.</span>
+                        <span class="verified">VERIFIED BUYER</span>
+                        <span class="text-secondary text-xs ml-auto">1 week ago</span>
+                    </div>
+                    <div class="text-yellow-500 text-sm mb-2">★★★★☆</div>
+                    <h4 class="font-bold mb-2">Great Jacket, Zipper is stiff</h4>
+                    <p class="text-sm text-secondary leading-relaxed mb-4">Overall love the design. The main zipper is a bit stiff at first but seems to be loosening up. Warmth is perfect for NYC winters.</p>
+                    <div class="p-4 bg-gray-50 rounded mt-4">
+                        <span class="font-bold text-xs uppercase mb-1 block">Archive Support Team</span>
+                        <p class="text-xs text-secondary">Thanks for the feedback Sarah! The Aquaguard zippers do take a few wears to break in completely. Enjoy!</p>
+                    </div>
+                </div>
+                
+                 <!-- Review 3 -->
+                 <div class="review-item">
+                    <div class="user-meta">
+                        <div class="user-avatar"></div>
+                        <span class="font-bold text-sm">David K.</span>
+                        <span class="verified">VERIFIED BUYER</span>
+                        <span class="text-secondary text-xs ml-auto">2 weeks ago</span>
+                    </div>
+                    <div class="text-yellow-500 text-sm mb-2">★★★★★</div>
+                    <h4 class="font-bold mb-2">Best Parka I own</h4>
+                    <p class="text-sm text-secondary leading-relaxed mb-4">Worth every penny.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cross Sells -->
+    <section class="py-20 bg-gray-50">
+        <div class="container">
+            <h2 class="text-2xl font-bold uppercase mb-8 text-center">Complete the Look</h2>
+            <div class="rec-grid">
+                <div class="rec-card">
+                    <div class="rec-img"></div>
+                    <div class="font-bold text-sm">Cargo Trousers</div>
+                    <div class="text-sm text-secondary">$180.00</div>
+                </div>
+                <div class="rec-card">
+                    <div class="rec-img"><div class="badge-new">NEW</div></div>
+                    <div class="font-bold text-sm">Tactical Vest</div>
+                    <div class="text-sm text-secondary">$220.00</div>
+                </div>
+                <div class="rec-card">
+                    <div class="rec-img"></div>
+                    <div class="font-bold text-sm">Bucket Hat</div>
+                    <div class="text-sm text-secondary">$55.00</div>
+                </div>
+                <div class="rec-card">
+                    <div class="rec-img"></div>
+                    <div class="font-bold text-sm">Combat Boots</div>
+                    <div class="text-sm text-secondary">$350.00</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</body>
+</html>

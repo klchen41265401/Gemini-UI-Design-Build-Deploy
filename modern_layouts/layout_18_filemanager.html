@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 18: File Manager (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f3f4f6;
+            --bg-white: #ffffff;
+            --primary: #1a73e8;
+            --text-main: #3c4043;
+            --text-muted: #5f6368;
+            --border: #dadce0;
+            --hover: #f1f3f4;
+            --selected: #e8f0fe;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-white); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* TOP BAR */
+        header {
+            height: 64px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 20px;
+        }
+        .logo-area { width: 240px; font-size: 1.4rem; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+        .logo-icon { width: 32px; height: 32px; background: var(--primary); border-radius: 4px; }
+        
+        .search-bar {
+            flex: 1;
+            max-width: 700px;
+            background: #f1f3f4;
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.2s;
+        }
+        .search-bar:focus-within { background: white; box-shadow: 0 1px 6px rgba(0,0,0,0.2); }
+        .search-input { border: none; background: transparent; flex: 1; outline: none; font-size: 1rem; }
+
+        .header-actions { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+        .avatar { width: 32px; height: 32px; background: #ea4335; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+
+        /* MAIN LAYOUT */
+        .layout-container { flex: 1; display: flex; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 256px;
+            padding: 16px 0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        
+        .new-btn {
+            margin: 0 16px 16px;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            border-radius: 24px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            width: fit-content;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .new-btn:hover { background: #f8fafe; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+
+        .nav-item {
+            padding: 6px 24px 6px 16px;
+            border-radius: 0 24px 24px 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+        .nav-item:hover { background: var(--hover); }
+        .nav-item.active { background: var(--selected); color: var(--primary); font-weight: 500; }
+        .nav-icon { width: 20px; height: 20px; background: #999; mask-size: contain; border-radius: 2px; }
+        .nav-item.active .nav-icon { background: var(--primary); }
+        
+        .tree-item { padding-left: 44px; font-size: 0.85rem; color: var(--text-sub); }
+
+        .storage-widget { margin-top: auto; padding: 20px; font-size: 0.85rem; color: var(--text-muted); }
+        .progress-track { height: 4px; background: #e0e0e0; border-radius: 2px; margin: 8px 0; overflow: hidden; }
+        .progress-val { width: 75%; height: 100%; background: var(--primary); }
+
+        /* MAIN CONTENT AREA */
+        .main-view {
+            flex: 1;
+            background: white;
+            border-radius: 16px 16px 0 0; /* Modern touch */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .view-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .breadcrumb { font-size: 1.1rem; color: var(--text-main); }
+        
+        .file-grid-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .section-title { font-size: 0.9rem; font-weight: 500; color: var(--text-muted); margin-bottom: 16px; margin-top: 20px; }
+
+        /* SUGGESTED CAROUSEL */
+        .suggested-row { display: flex; gap: 16px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 10px; }
+        .suggested-card {
+            min-width: 220px;
+            height: 140px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: white;
+            cursor: pointer;
+        }
+        .suggested-card:hover { background: #f8fafe; border-color: var(--primary); }
+        .file-preview-mini { flex: 1; background: #f1f3f4; border-radius: 4px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: #888; }
+        .file-name-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 500; }
+        .icon-sm { width: 16px; height: 16px; border-radius: 2px; }
+
+        /* LIST TABLE */
+        .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .file-table th { text-align: left; padding: 12px; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+        .file-table td { padding: 12px; border-bottom: 1px solid #f1f3f4; color: var(--text-main); cursor: default; }
+        .file-table tr:hover td { background: var(--hover); }
+        .file-table tr.selected td { background: var(--selected); }
+        
+        .name-cell { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+        .icon-file { width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.6rem; font-weight: bold; }
+        
+        .c-blue { background: #4285f4; }
+        .c-green { background: #0f9d58; }
+        .c-yellow { background: #f4b400; }
+        .c-red { background: #db4437; }
+        .c-gray { background: #9aa0a6; }
+
+        /* INFO PANEL */
+        .info-panel {
+            width: 300px;
+            background: #f8f9fa;
+            border-left: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .info-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-weight: 500; }
+        
+        .file-detail-preview {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+        
+        .detail-row { margin-bottom: 16px; }
+        .detail-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+        .detail-val { font-size: 0.9rem; }
+        
+        .access-list { display: flex; flex-direction: column; gap: 8px; }
+        .access-item { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+        .access-avatar { width: 24px; height: 24px; border-radius: 50%; background: #ccc; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon"></div>
+            <span>CloudDrive</span>
+        </div>
+        <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" class="search-input" placeholder="Search in Drive">
+            <span>⚙️</span>
+        </div>
+        <div class="header-actions">
+            <span>❓</span>
+            <span>⚙️</span>
+            <span>📱</span>
+            <div class="avatar">U</div>
+        </div>
+    </header>
+
+    <div class="layout-container">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="new-btn">
+                <span style="font-size: 1.5rem; line-height: 1;">+</span> New
+            </div>
+            
+            <div class="nav-item active"><div class="nav-icon"></div>My Drive</div>
+            <div class="nav-item tree-item">▸ Projects</div>
+            <div class="nav-item tree-item">▸ Assets</div>
+            <div class="nav-item tree-item">▸ Personal</div>
+            <div class="nav-item"><div class="nav-icon"></div>Computers</div>
+            <div class="nav-item"><div class="nav-icon"></div>Shared with me</div>
+            <div class="nav-item"><div class="nav-icon"></div>Recent</div>
+            <div class="nav-item"><div class="nav-icon"></div>Starred</div>
+            
+            <div style="height: 1px; background: var(--border); margin: 8px 0;"></div>
+            
+            <div class="nav-item"><div class="nav-icon"></div>Spam</div>
+            <div class="nav-item"><div class="nav-icon"></div>Trash</div>
+            <div class="nav-item"><div class="nav-icon"></div>Storage</div>
+
+            <div class="storage-widget">
+                <div class="progress-track"><div class="progress-val"></div></div>
+                <div>11.5 GB of 15 GB used</div>
+                <div style="color: var(--primary); margin-top: 4px; cursor: pointer;">Get more storage</div>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEW -->
+        <main class="main-view">
+            <div class="view-header">
+                <div class="breadcrumb">My Drive</div>
+                <div style="display: flex; gap: 10px; color: var(--text-muted);">
+                    <span>📅</span>
+                    <span>ℹ️</span>
+                </div>
+            </div>
+
+            <div class="file-grid-container">
+                
+                <div class="section-title">Suggested</div>
+                <div class="suggested-row">
+                    <div class="suggested-card">
+                        <div class="file-name-row"><div class="icon-sm c-blue"></div> Q1 Report.docx</div>
+                        <div class="file-preview-mini">TEXT PREVIEW</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">You edited just now</div>
+                    </div>
+                    <div class="suggested-card">
+                        <div class="file-name-row"><div class="icon-sm c-green"></div> Budget 2026.xlsx</div>
+                        <div class="file-preview-mini">SHEET PREVIEW</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">You edited yesterday</div>
+                    </div>
+                    <div class="suggested-card">
+                        <div class="file-name-row"><div class="icon-sm c-yellow"></div> Pitch Deck.pptx</div>
+                        <div class="file-preview-mini">SLIDE PREVIEW</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Shared by Sarah</div>
+                    </div>
+                    <div class="suggested-card">
+                        <div class="file-name-row"><div class="icon-sm c-red"></div> Design.pdf</div>
+                        <div class="file-preview-mini">PDF PREVIEW</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Shared by Mike</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Folders</div>
+                <div class="suggested-row" style="margin-bottom: 20px; overflow: visible; flex-wrap: wrap;">
+                    <div style="width: 200px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; background: white; cursor: pointer;">
+                        <div class="icon-file c-gray">📁</div> Projects
+                    </div>
+                     <div style="width: 200px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; background: white; cursor: pointer;">
+                        <div class="icon-file c-gray">📁</div> Assets
+                    </div>
+                     <div style="width: 200px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; background: white; cursor: pointer;">
+                        <div class="icon-file c-gray">📁</div> Personal
+                    </div>
+                     <div style="width: 200px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; background: white; cursor: pointer;">
+                        <div class="icon-file c-gray">📁</div> Invoices
+                    </div>
+                    <div style="width: 200px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 10px; background: white; cursor: pointer;">
+                        <div class="icon-file c-gray">📁</div> Archives
+                    </div>
+                </div>
+
+                <div class="section-title">Files</div>
+                <table class="file-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50%;">Name</th>
+                            <th>Owner</th>
+                            <th>Last Modified</th>
+                            <th>File Size</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="selected">
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-blue">W</div>
+                                    Project_Proposal_Final.docx
+                                </div>
+                            </td>
+                            <td>me</td>
+                            <td>Jan 8, 2026</td>
+                            <td>2.4 MB</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-red">P</div>
+                                    Logo_V2.pdf
+                                </div>
+                            </td>
+                            <td>Sarah J.</td>
+                            <td>Jan 7, 2026</td>
+                            <td>1.1 MB</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-green">X</div>
+                                    Q4_Financials.xlsx
+                                </div>
+                            </td>
+                            <td>me</td>
+                            <td>Jan 5, 2026</td>
+                            <td>45 KB</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-yellow">S</div>
+                                    Team_Onsite.pptx
+                                </div>
+                            </td>
+                            <td>Mike T.</td>
+                            <td>Dec 28, 2025</td>
+                            <td>15.2 MB</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-red">I</div>
+                                    banner_design.jpg
+                                </div>
+                            </td>
+                            <td>me</td>
+                            <td>Dec 20, 2025</td>
+                            <td>5.8 MB</td>
+                        </tr>
+                         <tr>
+                            <td>
+                                <div class="name-cell">
+                                    <div class="icon-file c-blue">W</div>
+                                    Meeting_Notes.docx
+                                </div>
+                            </td>
+                            <td>me</td>
+                            <td>Dec 15, 2025</td>
+                            <td>12 KB</td>
+                        </tr>
+                        <!-- More files for density -->
+                        <tr><td><div class="name-cell"><div class="icon-file c-blue">W</div>Specs.docx</div></td><td>me</td><td>Dec 10, 2025</td><td>1.2 MB</td></tr>
+                        <tr><td><div class="name-cell"><div class="icon-file c-green">X</div>Inventory.xlsx</div></td><td>Sarah J.</td><td>Dec 05, 2025</td><td>500 KB</td></tr>
+                        <tr><td><div class="name-cell"><div class="icon-file c-red">P</div>Contract.pdf</div></td><td>Legal</td><td>Nov 30, 2025</td><td>2.0 MB</td></tr>
+                        <tr><td><div class="name-cell"><div class="icon-file c-red">I</div>Mockup_v1.png</div></td><td>me</td><td>Nov 25, 2025</td><td>3.5 MB</td></tr>
+                        <tr><td><div class="name-cell"><div class="icon-file c-red">I</div>Mockup_v2.png</div></td><td>me</td><td>Nov 25, 2025</td><td>3.6 MB</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- INFO PANEL -->
+        <aside class="info-panel">
+            <div class="info-header">
+                <span>Project_Proposal_Final.docx</span>
+                <span>✖</span>
+            </div>
+            
+            <div class="file-detail-preview">
+                Preview
+            </div>
+            
+            <div style="border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 16px;">
+                <div class="detail-row">
+                    <div class="detail-label">Type</div>
+                    <div class="detail-val">Word Document</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Size</div>
+                    <div class="detail-val">2.4 MB</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Location</div>
+                    <div class="detail-val">My Drive > Projects</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Created</div>
+                    <div class="detail-val">Jan 8, 2026</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Modified</div>
+                    <div class="detail-val">Jan 8, 2026 by me</div>
+                </div>
+            </div>
+
+            <div class="detail-label" style="margin-bottom: 8px;">Who has access</div>
+            <div class="access-list">
+                <div class="access-item">
+                    <div class="access-avatar" style="background: #ea4335; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.7rem;">U</div>
+                    <div style="flex: 1;">You (Owner)</div>
+                </div>
+                <div class="access-item">
+                    <div class="access-avatar" style="background: purple;"></div>
+                    <div style="flex: 1;">Sarah J. (Editor)</div>
+                </div>
+                 <div class="access-item">
+                    <div class="access-avatar" style="background: orange;"></div>
+                    <div style="flex: 1;">Mike T. (Viewer)</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
+                <div class="detail-label" style="margin-bottom: 8px;">Activity</div>
+                <div style="font-size: 0.8rem; color: #666; margin-bottom: 8px;">
+                    <strong>You</strong> edited this file<br>
+                    <span style="font-size: 0.7rem; color: #999;">Just now</span>
+                </div>
+                <div style="font-size: 0.8rem; color: #666;">
+                    <strong>Sarah J.</strong> commented<br>
+                    <span style="font-size: 0.7rem; color: #999;">Yesterday</span>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+</body>
+</html>

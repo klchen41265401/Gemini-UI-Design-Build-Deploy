@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 29: Crypto Exchange (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #0d111c;
+            --bg-card: #131a2a;
+            --bg-input: #293249;
+            --primary: #4c82fb;
+            --text-main: #ffffff;
+            --text-sub: #98a1c0;
+            --border: #293249;
+            --success: #27ae60;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header {
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: rgba(13, 17, 28, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+        
+        .nav-links { display: flex; gap: 32px; font-weight: 600; color: var(--text-sub); }
+        .nav-item { cursor: pointer; transition: 0.2s; padding: 8px 12px; border-radius: 12px; }
+        .nav-item:hover { color: white; background: rgba(255,255,255,0.05); }
+        .nav-item.active { color: white; background: #1a2235; }
+
+        .wallet-btn {
+            background: rgba(76, 130, 251, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(76, 130, 251, 0.2);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wallet-btn:hover { background: rgba(76, 130, 251, 0.2); }
+        .net-indicator { width: 8px; height: 8px; background: var(--success); border-radius: 50%; }
+
+        /* MAIN CONTENT */
+        .app-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 480px 1fr;
+            padding: 40px;
+            gap: 40px;
+            overflow-y: auto;
+        }
+
+        /* LEFT: TOKEN LIST */
+        .token-list-panel { display: flex; flex-direction: column; gap: 16px; }
+        .panel-title { font-weight: 700; color: var(--text-sub); font-size: 0.9rem; text-transform: uppercase; margin-bottom: 8px; }
+        
+        .token-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .token-row:hover { background: var(--bg-card); }
+        
+        .t-left { display: flex; align-items: center; gap: 12px; }
+        .t-icon { width: 32px; height: 32px; border-radius: 50%; background: #ccc; }
+        .t-name { font-weight: 600; }
+        .t-sub { font-size: 0.8rem; color: var(--text-sub); }
+        
+        .t-price { font-weight: 600; text-align: right; }
+        .t-change { font-size: 0.8rem; }
+        .up { color: var(--success); }
+        .down { color: var(--danger); }
+
+        /* CENTER: SWAP CARD */
+        .swap-card {
+            background: var(--bg-card);
+            padding: 8px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+            height: fit-content;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px 20px;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+        .settings-icon { cursor: pointer; }
+
+        .token-box {
+            background: var(--bg-input);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .token-box:hover { border-color: rgba(255,255,255,0.1); }
+
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--text-sub); font-size: 0.9rem; }
+        
+        .input-row { display: flex; align-items: center; justify-content: space-between; }
+        .amount-input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 2.2rem;
+            font-weight: 500;
+            width: 60%;
+            outline: none;
+        }
+        .amount-input::placeholder { color: #5d6785; }
+
+        .token-select {
+            background: #2cf3a0;
+            color: black;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 110px;
+            justify-content: center;
+        }
+        .token-select.eth { background: #627eea; color: white; }
+        .token-select.usdc { background: #2775ca; color: white; }
+        .token-select.dai { background: #f4b731; color: white; }
+        .token-icon { width: 24px; height: 24px; border-radius: 50%; background: white; }
+
+        .balance-row { display: flex; justify-content: space-between; margin-top: 8px; color: var(--text-sub); font-size: 0.85rem; }
+        .max-btn { color: var(--primary); cursor: pointer; font-weight: 700; margin-left: 8px; }
+
+        .swap-arrow {
+            display: flex;
+            justify-content: center;
+            margin: -14px 0;
+            position: relative;
+            z-index: 10;
+        }
+        .arrow-btn {
+            background: var(--bg-card);
+            border: 4px solid var(--bg-body);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+        .arrow-btn:hover { color: white; }
+
+        .swap-btn {
+            background: rgba(76, 130, 251, 0.2);
+            color: var(--primary);
+            width: 100%;
+            padding: 16px;
+            border-radius: 20px;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-top: 8px;
+            cursor: not-allowed;
+        }
+        .swap-btn.active { background: var(--primary); color: white; cursor: pointer; }
+
+        /* INFO DETAILS */
+        .info-details {
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-size: 0.9rem;
+        }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .info-row:last-child { margin-bottom: 0; }
+        .info-label { color: var(--text-sub); }
+        .info-val { color: var(--text-main); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+        .gas-icon { font-size: 0.8rem; }
+
+        /* RECENT TRANSACTIONS TOAST */
+        .toast {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 12px;
+            width: 280px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 50;
+        }
+        .spinner { width: 16px; height: 16px; border: 2px solid var(--primary); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* RIGHT: HISTORY */
+        .history-panel { display: flex; flex-direction: column; gap: 16px; }
+        .tx-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .tx-link { color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 4px; }
+        .tx-status { font-size: 0.8rem; color: var(--success); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+            <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border-radius: 50%;"></div>
+            Uniswap
+        </div>
+        <div class="nav-links">
+            <div class="nav-item active">Swap</div>
+            <div class="nav-item">Tokens</div>
+            <div class="nav-item">NFTs</div>
+            <div class="nav-item">Pools</div>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <div class="wallet-btn" style="background: transparent; border: none;"><div class="net-indicator"></div> Ethereum</div>
+            <button class="wallet-btn">0x71...39a2 <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(45deg,#f06,#4a90e2);"></div></button>
+        </div>
+    </header>
+
+    <div class="toast">
+        <div class="spinner"></div>
+        <div style="font-size: 0.9rem;">
+            <div style="font-weight: 600;">1 Pending Transaction</div>
+            <div style="color: var(--text-sub);">Swapping 0.5 ETH for USDC</div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- LEFT: Top Tokens -->
+        <aside class="token-list-panel">
+            <div class="panel-title">Top Tokens</div>
+            
+            <div class="token-row">
+                <div class="t-left">
+                    <div class="t-icon" style="background:#627eea;"></div>
+                    <div><div class="t-name">Ethereum</div><div class="t-sub">ETH</div></div>
+                </div>
+                <div><div class="t-price">$3,240.52</div><div class="t-change up">+1.2%</div></div>
+            </div>
+
+            <div class="token-row">
+                <div class="t-left">
+                    <div class="t-icon" style="background:#f7931a;"></div>
+                    <div><div class="t-name">Bitcoin</div><div class="t-sub">WBTC</div></div>
+                </div>
+                <div><div class="t-price">$98,420.00</div><div class="t-change up">+0.8%</div></div>
+            </div>
+
+            <div class="token-row">
+                <div class="t-left">
+                    <div class="t-icon" style="background:#2775ca;"></div>
+                    <div><div class="t-name">USD Coin</div><div class="t-sub">USDC</div></div>
+                </div>
+                <div><div class="t-price">$1.00</div><div class="t-change">0.0%</div></div>
+            </div>
+
+            <div class="token-row">
+                <div class="t-left">
+                    <div class="t-icon" style="background:#e84142;"></div>
+                    <div><div class="t-name">Uniswap</div><div class="t-sub">UNI</div></div>
+                </div>
+                <div><div class="t-price">$12.40</div><div class="t-change down">-2.4%</div></div>
+            </div>
+
+            <div class="token-row">
+                <div class="t-left">
+                    <div class="t-icon" style="background:#111;"></div>
+                    <div><div class="t-name">Chainlink</div><div class="t-sub">LINK</div></div>
+                </div>
+                <div><div class="t-price">$18.50</div><div class="t-change up">+5.1%</div></div>
+            </div>
+        </aside>
+
+        <!-- CENTER: SWAP -->
+        <main style="display:flex; justify-content:center;">
+            <div class="swap-card">
+                <div class="card-header">
+                    <span>Swap</span>
+                    <span class="settings-icon">⚙️</span>
+                </div>
+
+                <!-- INPUT TOKEN -->
+                <div class="token-box">
+                    <div class="label-row">
+                        <span>You pay</span>
+                    </div>
+                    <div class="input-row">
+                        <input type="text" class="amount-input" value="1.0" placeholder="0">
+                        <div class="token-select eth">
+                            <div class="token-icon"></div> ETH
+                        </div>
+                    </div>
+                    <div class="balance-row">
+                        <span>$3,240.52</span>
+                        <span>Balance: 4.2045 <span class="max-btn">Max</span></span>
+                    </div>
+                </div>
+
+                <div class="swap-arrow">
+                    <div class="arrow-btn">↓</div>
+                </div>
+
+                <!-- OUTPUT TOKEN -->
+                <div class="token-box">
+                    <div class="label-row">
+                        <span>You receive</span>
+                    </div>
+                    <div class="input-row">
+                        <input type="text" class="amount-input" value="3240.52" placeholder="0">
+                        <div class="token-select usdc">
+                            <div class="token-icon"></div> USDC
+                        </div>
+                    </div>
+                    <div class="balance-row">
+                        <span>$3,240.52</span>
+                        <span>Balance: 0.00</span>
+                    </div>
+                </div>
+
+                <!-- INFO -->
+                <div class="info-details">
+                    <div class="info-row">
+                        <span class="info-label">Rate</span>
+                        <span class="info-val">1 ETH = 3,240.52 USDC</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Network Cost</span>
+                        <span class="info-val"><span class="gas-icon">⛽</span> $4.20</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Price Impact</span>
+                        <span class="info-val" style="color: var(--success);">~0.01%</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Minimum Received</span>
+                        <span class="info-val">3,235.00 USDC</span>
+                    </div>
+                </div>
+
+                <button class="swap-btn active">Swap</button>
+            </div>
+        </main>
+
+        <!-- RIGHT: HISTORY -->
+        <aside class="history-panel">
+            <div class="panel-title">Recent Transactions</div>
+            
+            <div class="tx-item">
+                <div>
+                    <div style="font-weight:600;">Swap ETH for DAI</div>
+                    <a href="#" class="tx-link">0x8a...9f21 ↗</a>
+                </div>
+                <div class="tx-status">Success</div>
+            </div>
+
+            <div class="tx-item">
+                <div>
+                    <div style="font-weight:600;">Approve USDC</div>
+                    <a href="#" class="tx-link">0x1b...4c02 ↗</a>
+                </div>
+                <div class="tx-status">Success</div>
+            </div>
+
+            <div class="tx-item">
+                <div>
+                    <div style="font-weight:600;">Add Liquidity ETH/USDC</div>
+                    <a href="#" class="tx-link">0x3d...11aa ↗</a>
+                </div>
+                <div class="tx-status">Success</div>
+            </div>
+        </aside>
+    </div>
+
+</body>
+</html>

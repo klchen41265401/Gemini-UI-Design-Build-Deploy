@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 5: Editorial Typography</title>
+    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #c94b4b;
+            --bg: #f4f1ea;
+            --text: #1a1a1a;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px;
+            position: relative;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 80px;
+            font-family: 'Abril Fatface', cursive;
+        }
+        
+        .logo { font-size: 2rem; }
+        .menu { font-family: 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; }
+
+        /* Main Headline Section */
+        .headline-section {
+            position: relative;
+            height: 80vh;
+            display: flex;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 12vw;
+            line-height: 0.85;
+            margin: 0;
+            z-index: 2;
+            position: relative;
+            color: var(--text);
+            mix-blend-mode: difference; /* Cool effect on overlaps */
+            color: #1a1a1a; /* Reset blend mode need */
+            pointer-events: none;
+        }
+
+        .floating-img {
+            position: absolute;
+            z-index: 1;
+            object-fit: cover;
+            transition: transform 0.1s;
+        }
+
+        .img-1 {
+            width: 30vw;
+            height: 40vw;
+            right: 10%;
+            top: 10%;
+            background: #d4a373; /* Fallback */
+            background-image: url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+            background-size: cover;
+        }
+
+        .img-2 {
+            width: 20vw;
+            height: 25vw;
+            left: 5%;
+            bottom: 5%;
+            background: #faedcd; /* Fallback */
+            background-image: url('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+            background-size: cover;
+            z-index: 3; /* On top of text */
+        }
+
+        .article-meta {
+            position: absolute;
+            right: 0;
+            bottom: 100px;
+            width: 200px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            border-top: 1px solid var(--text);
+            padding-top: 20px;
+        }
+
+        /* Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 40px;
+            margin-top: 100px;
+            padding-bottom: 100px;
+        }
+
+        .drop-cap::first-letter {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 4rem;
+            float: left;
+            margin-right: 10px;
+            line-height: 1;
+            margin-top: -5px;
+        }
+
+        .pull-quote {
+            font-family: 'Abril Fatface', cursive;
+            font-size: 2.5rem;
+            line-height: 1.2;
+            grid-column: span 2;
+            padding: 40px;
+            border-left: 5px solid var(--primary);
+            background: #fff;
+            margin: 40px 0;
+            box-shadow: 20px 20px 0 var(--text); /* Solid shadow */
+        }
+
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 18vw; }
+            .content-grid { grid-template-columns: 1fr; }
+            .pull-quote { grid-column: span 1; font-size: 1.8rem; }
+            .img-1 { width: 60vw; height: 60vw; opacity: 0.5; }
+            .img-2 { width: 40vw; height: 50vw; right: 0; left: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="vertical-text">Vol. 24 • Spring Collection</div>
+
+    <div class="container">
+        <nav>
+            <div class="logo">VOGUEish.</div>
+            <div class="menu">Issue 09 / 2026</div>
+        </nav>
+
+        <section class="headline-section" id="hero">
+            <h1>The<br>New<br><span style="color: var(--primary)">Avant</span><br>Garde</h1>
+            <div class="floating-img img-1" data-speed="0.05"></div>
+            <div class="floating-img img-2" data-speed="0.1"></div>
+            
+            <div class="article-meta">
+                <strong>Written by</strong><br>Gemini Agent<br><br>
+                <strong>Photography</strong><br>Unsplash Src
+            </div>
+        </section>
+
+        <div class="content-grid">
+            <div class="drop-cap">
+                <p>Fashion is not just about clothes; it is a statement of rebellion. In this issue, we explore the boundaries of modern aesthetics, pushing past the conventional into the realm of the extraordinary. The texture of the fabric speaks a language of its own.</p>
+            </div>
+            <div>
+                <p>We believe in the power of bold choices. A simple silhouette can be transformed by a single, unexpected detail. This season is all about the clash of patterns and the harmony of discord.</p>
+            </div>
+            <div>
+                <p>From the streets of Tokyo to the runways of Paris, the message is clear: individualism is the new uniform. Don't just wear the trend, embody it.</p>
+            </div>
+
+            <div class="pull-quote">
+                "Style is a way to say who you are without having to speak."
+            </div>
+
+            <div>
+                <p>As we move forward, sustainability becomes the core of innovation. Ethical fashion is no longer a niche but a necessity. The future is green, but make it chic.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parallax effect on mouse move
+        const hero = document.getElementById('hero');
+        const images = document.querySelectorAll('.floating-img');
+
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth - e.pageX) / 50;
+            const y = (window.innerHeight - e.pageY) / 50;
+
+            images.forEach(img => {
+                const speed = img.getAttribute('data-speed');
+                const moveX = x * speed * 100;
+                const moveY = y * speed * 100;
+                img.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            });
+        });
+    </script>
+</body>
+</html>

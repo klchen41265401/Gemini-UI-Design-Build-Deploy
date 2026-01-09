@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 75: Car Dashboard (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dash: #080808;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --text: #ffffff;
+            --accent: #00ffcc;
+            --danger: #ff3b30;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Exo 2', sans-serif; background: black; color: var(--text); height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+
+        /* DASHBOARD FRAME */
+        .dashboard-frame {
+            width: 1400px;
+            height: 700px;
+            background: var(--bg-dash);
+            border-radius: 50px;
+            border: 12px solid #1a1a1a;
+            box-shadow: 0 0 100px rgba(0,0,0,0.9);
+            display: grid;
+            grid-template-columns: 380px 1fr 380px;
+            grid-template-rows: 60px 1fr 120px;
+            padding: 30px;
+            gap: 24px;
+            position: relative;
+        }
+
+        /* STATUS BAR */
+        .status-bar {
+            grid-column: 1 / span 3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        .status-icons { display: flex; gap: 24px; }
+        .status-item { display: flex; align-items: center; gap: 8px; }
+
+        /* LEFT PANEL (ADAS & NAV) */
+        .left-panel {
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .nav-card {
+            flex: 1;
+            background: var(--panel-bg);
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .map-sim { width: 100%; height: 100%; background: #111; opacity: 0.4; background-image: radial-gradient(#333 1px, transparent 1px); background-size: 30px 30px; }
+        .nav-box { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.85); padding: 20px; border-radius: 16px; border-left: 5px solid var(--accent); }
+        .nav-instruction { font-size: 1.8rem; font-weight: 800; margin-bottom: 4px; }
+        
+        .tpms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--panel-bg); padding: 15px; border-radius: 20px; }
+        .tire { border: 1px solid var(--border); padding: 8px; border-radius: 10px; text-align: center; }
+        .tire-val { font-weight: 800; color: var(--accent); }
+
+        /* CENTER PANEL (DRIVER ASSIST) */
+        .center-panel {
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .speedometer {
+            width: 320px; height: 320px; border-radius: 50%; border: 6px solid #222;
+            border-top-color: var(--accent); border-right-color: var(--accent);
+            transform: rotate(-45deg); display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 40px rgba(0, 255, 204, 0.15);
+        }
+        .speed-val { transform: rotate(45deg); text-align: center; }
+        .speed-num { font-size: 7rem; font-weight: 800; line-height: 1; text-shadow: 0 0 30px var(--accent); }
+        
+        .adas-sim { width: 100%; height: 150px; margin-top: 40px; position: relative; display: flex; justify-content: center; }
+        .lane-line { width: 2px; height: 100%; background: rgba(255,255,255,0.2); margin: 0 60px; transform: perspective(100px) rotateX(45deg); }
+        .lane-line.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+        .other-car { position: absolute; width: 40px; height: 70px; background: #333; border-radius: 8px; top: 20px; left: 40%; border: 1px solid var(--accent); }
+
+        /* RIGHT PANEL (ENTERTAINMENT & STATS) */
+        .right-panel {
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .media-card {
+            background: var(--panel-bg);
+            border-radius: 24px;
+            padding: 24px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .album-art { width: 160px; height: 160px; background: #222; border-radius: 12px; margin: 0 auto 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .media-controls { display: flex; justify-content: center; gap: 30px; font-size: 2rem; color: var(--accent); margin-top: 20px; cursor: pointer; }
+
+        .energy-card {
+            background: var(--panel-bg);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+        .energy-graph { display: flex; align-items: flex-end; gap: 3px; height: 60px; margin-top: 10px; }
+        .eg-bar { flex: 1; background: var(--accent); opacity: 0.4; }
+
+        /* BOTTOM PANEL (CLIMATE & SYSTEM) */
+        .bottom-panel {
+            grid-column: 1 / span 3;
+            background: #111;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            border: 1px solid var(--border);
+        }
+        .climate-box { display: flex; align-items: center; gap: 24px; }
+        .temp { font-size: 2.5rem; font-weight: 800; color: var(--danger); }
+        .temp-btn { width: 54px; height: 54px; background: #222; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; }
+        
+        .sys-shortcuts { display: flex; gap: 40px; font-size: 2rem; color: #555; }
+        .sys-icon.active { color: var(--accent); filter: drop-shadow(0 0 5px var(--accent)); }
+
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-frame">
+        <div class="status-bar">
+            <div class="status-item"><span>10:42 PM</span></div>
+            <div class="status-icons">
+                <div class="status-item">📶 5G</div>
+                <div class="status-item">🔋 82% <span style="font-size:0.8rem; color:#888;">(340 mi)</span></div>
+                <div class="status-item">👤 Alex</div>
+            </div>
+            <div class="status-item"><span>72°F</span></div>
+        </div>
+
+        <div class="left-panel">
+            <div class="nav-card">
+                <div class="map-sim"></div>
+                <div class="nav-box">
+                    <div style="color:var(--accent); font-weight:800; font-size:0.8rem; margin-bottom:4px;">NEXT TURN</div>
+                    <div class="nav-instruction">Market St.</div>
+                    <div style="font-size:1.2rem; font-weight:700;">450 ft</div>
+                </div>
+            </div>
+            <div class="tpms-grid">
+                <div class="tire"><div style="font-size:0.6rem">FL</div><div class="tire-val">35 PSI</div></div>
+                <div class="tire"><div style="font-size:0.6rem">FR</div><div class="tire-val">35 PSI</div></div>
+                <div class="tire"><div style="font-size:0.6rem">RL</div><div class="tire-val">36 PSI</div></div>
+                <div class="tire"><div style="font-size:0.6rem">RR</div><div class="tire-val">36 PSI</div></div>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div class="speedometer">
+                <div class="speed-val">
+                    <div class="speed-num">104</div>
+                    <div style="font-size:1.2rem; font-weight:700; color:#666;">KM/H</div>
+                </div>
+            </div>
+            <div class="adas-sim">
+                <div class="lane-line active"></div>
+                <div class="other-car"></div>
+                <div class="lane-line active"></div>
+            </div>
+            <div style="display:flex; gap:30px; margin-top:20px; font-size:1.5rem; font-weight:800; color:#333;">
+                <span>P</span><span>R</span><span>N</span><span style="color:white; border-bottom:3px solid var(--accent)">D</span>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="media-card">
+                <div class="album-art" style="background-image: url('https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=300&q=80'); background-size: cover;"></div>
+                <div style="font-weight:800; font-size:1.2rem;">Midnight City</div>
+                <div style="color:#888; font-size:0.9rem;">M83 • Hurry Up, We're Dreaming</div>
+                <div class="media-controls"><span>⏮</span><span>⏸</span><span>⏭</span></div>
+            </div>
+            <div class="energy-card">
+                <div style="font-size:0.75rem; font-weight:800; color:#888; text-transform:uppercase;">Energy Consumption</div>
+                <div class="energy-graph">
+                    <div class="eg-bar" style="height:40%"></div><div class="eg-bar" style="height:30%"></div><div class="eg-bar" style="height:50%"></div><div class="eg-bar" style="height:80%"></div><div class="eg-bar" style="height:60%"></div><div class="eg-bar" style="height:45%"></div><div class="eg-bar" style="height:70%"></div><div class="eg-bar" style="height:90%"></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:0.7rem; color:#555;"><span>30m ago</span><span>Now</span></div>
+            </div>
+        </div>
+
+        <div class="bottom-panel">
+            <div class="climate-box">
+                <div class="temp-btn">-</div>
+                <div class="temp">72°</div>
+                <div class="temp-btn">+</div>
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <span style="font-size:0.7rem; font-weight:800; color:var(--accent);">DRIVER</span>
+                    <span style="font-size:0.7rem; color:#666;">AUTO HI</span>
+                </div>
+            </div>
+
+            <div class="sys-shortcuts">
+                <span class="sys-icon active">🚗</span>
+                <span class="sys-icon">🎵</span>
+                <span class="sys-icon">📞</span>
+                <span class="sys-icon">⚙️</span>
+                <span class="sys-icon">📷</span>
+            </div>
+
+            <div class="climate-box">
+                <div style="display:flex; flex-direction:column; gap:4px; text-align:right;">
+                    <span style="font-size:0.7rem; font-weight:800; color:var(--accent);">PASSENGER</span>
+                    <span style="font-size:0.7rem; color:#666;">SYNC</span>
+                </div>
+                <div class="temp-btn">-</div>
+                <div class="temp">74°</div>
+                <div class="temp-btn">+</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

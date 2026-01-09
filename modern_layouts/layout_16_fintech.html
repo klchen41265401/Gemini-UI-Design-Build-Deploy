@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 16: FinTech Terminal (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --bg-panel: #1e1e1e;
+            --border: #333333;
+            --up: #00e676;
+            --down: #ff1744;
+            --text-main: #e0e0e0;
+            --text-muted: #888888;
+            --accent: #2979ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto Mono', monospace; background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 0.8rem; }
+
+        /* HEADER TICKER */
+        .ticker-tape {
+            height: 30px;
+            background: black;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .ticker-item { display: inline-flex; gap: 8px; padding: 0 16px; border-right: 1px solid #333; }
+        .val-up { color: var(--up); }
+        .val-down { color: var(--down); }
+        .animation-slide { animation: slideLeft 60s linear infinite; display: inline-block; }
+        @keyframes slideLeft { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+        /* MAIN GRID */
+        .terminal-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            grid-template-rows: 60% 40%;
+            gap: 2px;
+            background: var(--bg-dark);
+            padding: 2px;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 4px 8px;
+            background: #252525;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; }
+        .scroll-area::-webkit-scrollbar { width: 6px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #444; }
+
+        /* WATCHLIST (Left) */
+        .watchlist-row { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 6px 8px; border-bottom: 1px solid #2a2a2a; cursor: pointer; }
+        .watchlist-row:hover { background: #2a2a2a; }
+        .symbol { font-weight: 700; color: white; }
+
+        /* CHART (Middle Top) */
+        .chart-container { flex: 1; position: relative; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,230,118,0.05) 100%); }
+        .grid-lines { width: 100%; height: 100%; display: grid; grid-template-rows: repeat(10, 1fr); grid-template-columns: repeat(12, 1fr); }
+        .grid-line { border-right: 1px dashed #333; border-bottom: 1px dashed #333; }
+        
+        /* CSS Candle Stick (Fake) */
+        .candle-wrapper { position: absolute; bottom: 10%; left: 0; width: 100%; height: 80%; display: flex; justify-content: space-around; align-items: center; padding: 0 5px; }
+        .candle { width: 4px; background: var(--up); position: relative; opacity: 0.8; }
+        .candle::before { content: ''; position: absolute; left: 1px; top: -10px; width: 2px; height: calc(100% + 20px); background: var(--up); }
+        .candle.red { background: var(--down); }
+        .candle.red::before { background: var(--down); }
+
+        /* ORDER BOOK (Right) */
+        .order-book-table { width: 100%; font-size: 0.75rem; border-collapse: collapse; }
+        .order-book-table td { padding: 2px 8px; text-align: right; }
+        .ask-row td { color: var(--down); }
+        .bid-row td { color: var(--up); }
+        .spread-row { text-align: center; color: var(--text-muted); padding: 4px; background: #1a1a1a; font-size: 0.7rem; }
+        .bar-bg { position: absolute; right: 0; top: 0; height: 100%; opacity: 0.15; }
+
+        /* POSITIONS (Bottom) */
+        .positions-table { width: 100%; border-collapse: collapse; }
+        .positions-table th { text-align: left; background: #252525; padding: 6px 10px; color: var(--text-muted); font-weight: 400; }
+        .positions-table td { padding: 6px 10px; border-bottom: 1px solid #2a2a2a; }
+        
+        /* NEWS (Bottom Right) */
+        .news-item { padding: 10px; border-bottom: 1px solid #333; }
+        .news-time { color: var(--accent); font-size: 0.7rem; margin-bottom: 2px; }
+        .news-headline { font-weight: 500; color: #ddd; line-height: 1.3; cursor: pointer; }
+        .news-headline:hover { text-decoration: underline; }
+
+        /* Blinking light */
+        .live-indicator { width: 8px; height: 8px; background: var(--up); border-radius: 50%; display: inline-block; animation: blink 1s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="ticker-tape">
+        <div class="animation-slide">
+            <span class="ticker-item">BTC/USD <span class="val-up">98,420.50 ▲ 1.2%</span></span>
+            <span class="ticker-item">ETH/USD <span class="val-down">3,240.10 ▼ 0.4%</span></span>
+            <span class="ticker-item">SOL/USD <span class="val-up">145.20 ▲ 3.1%</span></span>
+            <span class="ticker-item">NDX <span class="val-up">18,400.00 ▲ 0.5%</span></span>
+            <span class="ticker-item">SPX <span class="val-up">5,210.50 ▲ 0.2%</span></span>
+            <span class="ticker-item">EUR/USD <span class="val-down">1.0840 ▼ 0.01%</span></span>
+            <span class="ticker-item">AAPL <span class="val-up">189.40 ▲ 0.8%</span></span>
+            <span class="ticker-item">TSLA <span class="val-down">174.20 ▼ 1.2%</span></span>
+            <span class="ticker-item">NVDA <span class="val-up">940.00 ▲ 2.4%</span></span>
+            <span class="ticker-item">AMD <span class="val-up">170.20 ▲ 1.8%</span></span>
+            <span class="ticker-item">INTC <span class="val-down">35.40 ▼ 2.1%</span></span>
+            <span class="ticker-item">COIN <span class="val-up">240.50 ▲ 4.5%</span></span>
+            <span class="ticker-item">MSTR <span class="val-up">1400.00 ▲ 5.2%</span></span>
+            <span class="ticker-item">GOLD <span class="val-up">2,350.00 ▲ 0.1%</span></span>
+            <span class="ticker-item">OIL <span class="val-down">78.50 ▼ 0.5%</span></span>
+             <!-- Duplicate for loop -->
+             <span class="ticker-item">BTC/USD <span class="val-up">98,420.50 ▲ 1.2%</span></span>
+             <span class="ticker-item">ETH/USD <span class="val-down">3,240.10 ▼ 0.4%</span></span>
+        </div>
+    </div>
+
+    <div class="terminal-grid">
+        
+        <!-- PANEL 1: WATCHLIST (Left Top) -->
+        <aside class="panel" style="grid-row: span 2;">
+            <div class="panel-header">
+                <span>Watchlist</span>
+                <span>⚙️</span>
+            </div>
+            <div class="scroll-area">
+                <div class="watchlist-row"><span class="symbol">AAPL</span><span class="val-up">189.42</span><span class="val-up">+1.42%</span></div>
+                <div class="watchlist-row"><span class="symbol">MSFT</span><span class="val-down">415.20</span><span class="val-down">-0.20%</span></div>
+                <div class="watchlist-row"><span class="symbol">GOOGL</span><span class="val-up">172.50</span><span class="val-up">+0.50%</span></div>
+                <div class="watchlist-row"><span class="symbol">AMZN</span><span class="val-up">180.10</span><span class="val-up">+0.90%</span></div>
+                <div class="watchlist-row"><span class="symbol">TSLA</span><span class="val-down">174.20</span><span class="val-down">-1.20%</span></div>
+                <div class="watchlist-row"><span class="symbol">NVDA</span><span class="val-up">940.00</span><span class="val-up">+2.40%</span></div>
+                <div class="watchlist-row"><span class="symbol">META</span><span class="val-up">490.50</span><span class="val-up">+1.10%</span></div>
+                <div class="watchlist-row"><span class="symbol">NFLX</span><span class="val-down">610.00</span><span class="val-down">-0.50%</span></div>
+                <div class="watchlist-row"><span class="symbol">AMD</span><span class="val-up">170.20</span><span class="val-up">+1.80%</span></div>
+                <div class="watchlist-row"><span class="symbol">INTC</span><span class="val-down">35.40</span><span class="val-down">-2.10%</span></div>
+                <div class="watchlist-row"><span class="symbol">COIN</span><span class="val-up">240.50</span><span class="val-up">+4.50%</span></div>
+                <div class="watchlist-row"><span class="symbol">MSTR</span><span class="val-up">1400.00</span><span class="val-up">+5.20%</span></div>
+                <div class="watchlist-row"><span class="symbol">HOOD</span><span class="val-up">18.50</span><span class="val-up">+3.20%</span></div>
+                <div class="watchlist-row"><span class="symbol">SQ</span><span class="val-down">65.40</span><span class="val-down">-1.50%</span></div>
+                <div class="watchlist-row"><span class="symbol">PYPL</span><span class="val-down">58.20</span><span class="val-down">-0.80%</span></div>
+                <div class="watchlist-row"><span class="symbol">JPM</span><span class="val-up">195.00</span><span class="val-up">+0.50%</span></div>
+                <div class="watchlist-row"><span class="symbol">BAC</span><span class="val-up">38.00</span><span class="val-up">+0.20%</span></div>
+                <div class="watchlist-row"><span class="symbol">GS</span><span class="val-up">420.00</span><span class="val-up">+1.10%</span></div>
+                <div class="watchlist-row"><span class="symbol">MS</span><span class="val-down">98.00</span><span class="val-down">-0.30%</span></div>
+                <div class="watchlist-row"><span class="symbol">C</span><span class="val-up">62.00</span><span class="val-up">+0.10%</span></div>
+            </div>
+        </aside>
+
+        <!-- PANEL 2: MAIN CHART (Center Top) -->
+        <main class="panel">
+            <div class="panel-header">
+                <div>
+                    <span style="font-size: 1rem; color: white;">BTC/USD</span>
+                    <span style="margin-left: 10px; color: var(--up);">98,420.50</span>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <span class="live-indicator"></span>
+                    <span>1H</span> <span>4H</span> <span style="color: var(--accent);">1D</span> <span>1W</span>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div class="grid-lines">
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                </div>
+                <div class="candle-wrapper">
+                    <!-- Heavy Candle Population -->
+                    <div class="candle" style="height: 40px; margin-bottom: 20px;"></div>
+                    <div class="candle red" style="height: 20px; margin-bottom: 40px;"></div>
+                    <div class="candle" style="height: 60px; margin-bottom: 30px;"></div>
+                    <div class="candle" style="height: 30px; margin-bottom: 70px;"></div>
+                    <div class="candle red" style="height: 50px; margin-bottom: 50px;"></div>
+                    <div class="candle" style="height: 80px; margin-bottom: 30px;"></div>
+                    <div class="candle" style="height: 20px; margin-bottom: 90px;"></div>
+                    <div class="candle red" style="height: 40px; margin-bottom: 80px;"></div>
+                    <div class="candle" style="height: 50px; margin-bottom: 70px;"></div>
+                    <div class="candle" style="height: 90px; margin-bottom: 80px;"></div>
+                    <div class="candle red" style="height: 30px; margin-bottom: 120px;"></div>
+                    <div class="candle" style="height: 40px; margin-bottom: 110px;"></div>
+                    <div class="candle" style="height: 55px; margin-bottom: 100px;"></div>
+                    <div class="candle red" style="height: 25px; margin-bottom: 130px;"></div>
+                    <div class="candle" style="height: 65px; margin-bottom: 90px;"></div>
+                    <div class="candle" style="height: 35px; margin-bottom: 120px;"></div>
+                    <div class="candle red" style="height: 45px; margin-bottom: 110px;"></div>
+                    <div class="candle" style="height: 75px; margin-bottom: 80px;"></div>
+                    <div class="candle" style="height: 25px; margin-bottom: 125px;"></div>
+                    <div class="candle red" style="height: 35px; margin-bottom: 115px;"></div>
+                    <div class="candle" style="height: 50px; margin-bottom: 100px;"></div>
+                    <div class="candle" style="height: 80px; margin-bottom: 70px;"></div>
+                    <div class="candle red" style="height: 20px; margin-bottom: 130px;"></div>
+                    <div class="candle" style="height: 60px; margin-bottom: 90px;"></div>
+                    <div class="candle" style="height: 40px; margin-bottom: 110px;"></div>
+                    <div class="candle red" style="height: 30px; margin-bottom: 120px;"></div>
+                    <div class="candle" style="height: 70px; margin-bottom: 80px;"></div>
+                    <div class="candle" style="height: 30px; margin-bottom: 120px;"></div>
+                    <div class="candle red" style="height: 50px; margin-bottom: 100px;"></div>
+                    <div class="candle" style="height: 90px; margin-bottom: 60px;"></div>
+                    <div class="candle" style="height: 20px; margin-bottom: 130px;"></div>
+                    <div class="candle red" style="height: 40px; margin-bottom: 110px;"></div>
+                    <div class="candle" style="height: 60px; margin-bottom: 90px;"></div>
+                    <div class="candle" style="height: 40px; margin-bottom: 110px;"></div>
+                    <div class="candle red" style="height: 20px; margin-bottom: 130px;"></div>
+                    <div class="candle" style="height: 50px; margin-bottom: 100px;"></div>
+                    <div class="candle" style="height: 80px; margin-bottom: 70px;"></div>
+                    <div class="candle red" style="height: 30px; margin-bottom: 120px;"></div>
+                    <div class="candle" style="height: 70px; margin-bottom: 80px;"></div>
+                    <div class="candle" style="height: 40px; margin-bottom: 110px;"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- PANEL 3: ORDER BOOK (Right Top) -->
+        <aside class="panel">
+            <div class="panel-header">Order Book</div>
+            <div class="scroll-area" style="background: #151515;">
+                <table class="order-book-table">
+                    <!-- Asks (More rows) -->
+                    <tr class="ask-row"><td style="color: #666;">98,429.50</td><td>0.1000</td><td style="position: relative;"><div class="bar-bg" style="width: 5%; background: var(--down);"></div>1K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,429.00</td><td>0.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 20%; background: var(--down);"></div>5K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,428.50</td><td>1.2000</td><td style="position: relative;"><div class="bar-bg" style="width: 40%; background: var(--down);"></div>12K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,428.00</td><td>0.3000</td><td style="position: relative;"><div class="bar-bg" style="width: 10%; background: var(--down);"></div>3K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,427.50</td><td>2.0000</td><td style="position: relative;"><div class="bar-bg" style="width: 60%; background: var(--down);"></div>20K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,427.00</td><td>0.8000</td><td style="position: relative;"><div class="bar-bg" style="width: 25%; background: var(--down);"></div>8K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,426.50</td><td>3.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 80%; background: var(--down);"></div>35K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,426.00</td><td>0.4000</td><td style="position: relative;"><div class="bar-bg" style="width: 15%; background: var(--down);"></div>4K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,425.50</td><td>0.5420</td><td style="position: relative;"><div class="bar-bg" style="width: 20%; background: var(--down);"></div>42K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,425.00</td><td>1.2000</td><td style="position: relative;"><div class="bar-bg" style="width: 50%; background: var(--down);"></div>118K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,424.50</td><td>0.1000</td><td style="position: relative;"><div class="bar-bg" style="width: 10%; background: var(--down);"></div>9K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,424.00</td><td>0.8500</td><td style="position: relative;"><div class="bar-bg" style="width: 40%; background: var(--down);"></div>83K</td></tr>
+                    <tr class="ask-row"><td style="color: #666;">98,423.50</td><td>2.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 80%; background: var(--down);"></div>240K</td></tr>
+                    
+                    <!-- Spread -->
+                    <tr><td colspan="3" class="spread-row">98,423.00 USD Spread 0.50</td></tr>
+                    
+                    <!-- Bids (More rows) -->
+                    <tr class="bid-row"><td style="color: #666;">98,422.50</td><td>5.2000</td><td style="position: relative;"><div class="bar-bg" style="width: 90%; background: var(--up);"></div>510K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,422.00</td><td>1.1000</td><td style="position: relative;"><div class="bar-bg" style="width: 40%; background: var(--up);"></div>108K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,421.50</td><td>0.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 20%; background: var(--up);"></div>49K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,421.00</td><td>0.2000</td><td style="position: relative;"><div class="bar-bg" style="width: 10%; background: var(--up);"></div>19K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,420.50</td><td>3.4000</td><td style="position: relative;"><div class="bar-bg" style="width: 70%; background: var(--up);"></div>330K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,420.00</td><td>10.000</td><td style="position: relative;"><div class="bar-bg" style="width: 100%; background: var(--up);"></div>1.2M</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,419.50</td><td>2.1000</td><td style="position: relative;"><div class="bar-bg" style="width: 50%; background: var(--up);"></div>210K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,419.00</td><td>0.9000</td><td style="position: relative;"><div class="bar-bg" style="width: 30%; background: var(--up);"></div>90K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,418.50</td><td>4.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 85%; background: var(--up);"></div>450K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,418.00</td><td>1.5000</td><td style="position: relative;"><div class="bar-bg" style="width: 45%; background: var(--up);"></div>150K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,417.50</td><td>0.6000</td><td style="position: relative;"><div class="bar-bg" style="width: 20%; background: var(--up);"></div>60K</td></tr>
+                    <tr class="bid-row"><td style="color: #666;">98,417.00</td><td>3.0000</td><td style="position: relative;"><div class="bar-bg" style="width: 70%; background: var(--up);"></div>300K</td></tr>
+                </table>
+            </div>
+        </aside>
+
+        <!-- PANEL 4: POSITIONS (Center Bottom) -->
+        <div class="panel">
+            <div class="panel-header">
+                <div style="display: flex; gap: 20px;">
+                    <span style="color: white; border-bottom: 2px solid var(--accent);">Positions (5)</span>
+                    <span style="color: var(--text-muted);">Open Orders (2)</span>
+                    <span style="color: var(--text-muted);">History</span>
+                </div>
+            </div>
+            <div class="scroll-area">
+                <table class="positions-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Side</th>
+                            <th>Size</th>
+                            <th>Entry Price</th>
+                            <th>Mark Price</th>
+                            <th>PNL (ROE%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color: white; font-weight: bold;">BTC/USD</td>
+                            <td style="color: var(--up);">Long</td>
+                            <td>0.500 BTC</td>
+                            <td>96,500.00</td>
+                            <td>98,420.50</td>
+                            <td style="color: var(--up);">+960.25 (+2.0%)</td>
+                        </tr>
+                        <tr>
+                            <td style="color: white; font-weight: bold;">ETH/USD</td>
+                            <td style="color: var(--down);">Short</td>
+                            <td>10.00 ETH</td>
+                            <td>3,300.00</td>
+                            <td>3,240.10</td>
+                            <td style="color: var(--up);">+599.00 (+1.8%)</td>
+                        </tr>
+                        <tr>
+                            <td style="color: white; font-weight: bold;">SOL/USD</td>
+                            <td style="color: var(--up);">Long</td>
+                            <td>100.0 SOL</td>
+                            <td>150.00</td>
+                            <td>145.20</td>
+                            <td style="color: var(--down);">-480.00 (-3.2%)</td>
+                        </tr>
+                        <tr>
+                            <td style="color: white; font-weight: bold;">AVAX/USD</td>
+                            <td style="color: var(--up);">Long</td>
+                            <td>500.0 AVAX</td>
+                            <td>35.00</td>
+                            <td>38.50</td>
+                            <td style="color: var(--up);">+1,750.00 (+10.0%)</td>
+                        </tr>
+                        <tr>
+                            <td style="color: white; font-weight: bold;">DOGE/USD</td>
+                            <td style="color: var(--down);">Short</td>
+                            <td>10,000 DOGE</td>
+                            <td>0.1500</td>
+                            <td>0.1450</td>
+                            <td style="color: var(--up);">+50.00 (+3.3%)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PANEL 5: NEWS/FEED (Right Bottom) -->
+        <div class="panel">
+            <div class="panel-header">News Feed</div>
+            <div class="scroll-area">
+                <div class="news-item">
+                    <div class="news-time">10:42 AM</div>
+                    <div class="news-headline">Fed Chair Jerome Powell to speak at economic summit today.</div>
+                </div>
+                 <div class="news-item">
+                    <div class="news-time">10:30 AM</div>
+                    <div class="news-headline">Bitcoin breaks $98k resistance level, targeting 100k next.</div>
+                </div>
+                 <div class="news-item">
+                    <div class="news-time">09:15 AM</div>
+                    <div class="news-headline">BlackRock ETF sees record inflows for third consecutive day.</div>
+                </div>
+                 <div class="news-item">
+                    <div class="news-time">08:00 AM</div>
+                    <div class="news-headline">Asian markets close mixed as tech sector rallies.</div>
+                </div>
+                <div class="news-item">
+                    <div class="news-time">07:45 AM</div>
+                    <div class="news-headline">New regulations proposed for crypto exchanges in EU.</div>
+                </div>
+                <div class="news-item">
+                    <div class="news-time">06:30 AM</div>
+                    <div class="news-headline">Apple stock surges after new AI product announcement.</div>
+                </div>
+                <div class="news-item">
+                    <div class="news-time">05:15 AM</div>
+                    <div class="news-headline">Oil prices drop as supply concerns ease.</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 9: Split Screen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Oswald', sans-serif;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #333;
+        }
+
+        .split {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            overflow: hidden;
+            transition: all 1s ease-in-out;
+        }
+
+        .split.left {
+            left: 0;
+            background: #111; /* Solid dark */
+            color: #fff;
+        }
+
+        /* Fake "Image" using CSS Shapes/Colors since I can't rely on external assets always loading perfectly */
+        .split.left::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #2a2a2a;
+            opacity: 0.3;
+        }
+
+        .split.right {
+            right: 0;
+            background: #f1f1f1; /* Solid light */
+            color: #111;
+        }
+
+        /* Hover Effects */
+        .split.left:hover {
+            width: 75%;
+            z-index: 2;
+        }
+
+        .split.right:hover {
+            width: 75%;
+            z-index: 2;
+        }
+
+        /* When right is hovered, left shrinks */
+        .container.hover-right .split.left {
+            width: 25%;
+        }
+
+        /* When left is hovered, right shrinks */
+        .container.hover-left .split.right {
+            width: 25%;
+        }
+
+        /* Content */
+        .content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            white-space: nowrap;
+            transition: all 0.2s ease-in-out;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 4rem;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 1rem 2rem;
+            margin-top: 1rem;
+            text-decoration: none;
+            border: 3px solid;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .split.left .btn {
+            border-color: #fff;
+            color: #fff;
+        }
+        .split.left .btn:hover { background: #fff; color: #111; }
+
+        .split.right .btn {
+            border-color: #111;
+            color: #111;
+        }
+        .split.right .btn:hover { background: #111; color: #fff; }
+
+        /* Decoration Circles */
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            transition: transform 0.5s;
+        }
+        
+        .c-left {
+            width: 300px;
+            height: 300px;
+            background: #FF416C; /* Solid accent */
+            top: 20%;
+            left: 10%;
+            mix-blend-mode: overlay;
+        }
+
+        .c-right {
+            width: 400px;
+            height: 400px;
+            background: #4facfe; /* Solid accent */
+            bottom: 10%;
+            right: -50px;
+            opacity: 0.5;
+        }
+
+        .split:hover .circle {
+            transform: scale(1.1);
+        }
+
+        @media(max-width: 800px) {
+            h1 { font-size: 2rem; }
+            .split, .split:hover, .container.hover-right .split.left, .container.hover-left .split.right {
+                width: 100%;
+                height: 50%;
+            }
+            .split.left { top: 0; }
+            .split.right { top: 50%; height: 50%; right: auto; bottom: 0; }
+            
+            .split.left:hover { height: 75%; z-index: 2;}
+            .split.right:hover { height: 75%; z-index: 2; top: 25%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="container">
+        <div class="split left">
+            <div class="circle c-left"></div>
+            <div class="content">
+                <h1>Designer</h1>
+                <a href="#" class="btn">View Portfolio</a>
+            </div>
+        </div>
+        <div class="split right">
+            <div class="circle c-right"></div>
+            <div class="content">
+                <h1>Developer</h1>
+                <a href="#" class="btn">View Code</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const left = document.querySelector('.left');
+        const right = document.querySelector('.right');
+        const container = document.getElementById('container');
+
+        left.addEventListener('mouseenter', () => {
+            container.classList.add('hover-left');
+        });
+
+        left.addEventListener('mouseleave', () => {
+            container.classList.remove('hover-left');
+        });
+
+        right.addEventListener('mouseenter', () => {
+            container.classList.add('hover-right');
+        });
+
+        right.addEventListener('mouseleave', () => {
+            container.classList.remove('hover-right');
+        });
+    </script>
+</body>
+</html>

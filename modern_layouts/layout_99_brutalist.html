@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 99: Brutalist Shop (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #ff00ff; /* Magenta */
+            --bg-alt: #00ff00; /* Lime */
+            --text: #000000;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Archivo', sans-serif; background: var(--bg); color: var(--text); border: 10px solid black; min-height: 100vh; overflow-x: hidden; }
+
+        /* MARQUEE */
+        .marquee {
+            background: black;
+            color: white;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 2rem;
+            white-space: nowrap;
+            overflow: hidden;
+            padding: 10px 0;
+            border-bottom: 5px solid black;
+        }
+        .marquee-inner { display: inline-block; animation: scroll 5s linear infinite; }
+        @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        /* NAV */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            background: white;
+            border-bottom: 5px solid black;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+        }
+        .nav-item { cursor: pointer; text-decoration: underline; }
+        .logo { background: black; color: white; padding: 0 10px; text-decoration: none; }
+
+        /* GRID */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 5px solid black;
+        }
+
+        /* HERO */
+        .hero-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-right: 5px solid black;
+            filter: grayscale(100%) contrast(1.2);
+        }
+
+        .product-info {
+            padding: 40px;
+            background: var(--bg-alt);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 5rem;
+            line-height: 0.9;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            text-shadow: 4px 4px 0 white;
+        }
+
+        .price {
+            font-size: 3rem;
+            font-weight: 700;
+            background: black;
+            color: white;
+            display: inline-block;
+            padding: 10px 20px;
+            margin-bottom: 40px;
+            width: fit-content;
+            transform: rotate(-2deg);
+        }
+
+        .details { font-size: 1.2rem; line-height: 1.5; margin-bottom: 40px; font-weight: 700; border: 3px solid black; padding: 20px; background: white; box-shadow: 8px 8px 0 black; }
+
+        .buy-btn {
+            background: black;
+            color: white;
+            border: none;
+            padding: 30px;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 2rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 10px 10px 0 white;
+        }
+        .buy-btn:hover { transform: translate(5px, 5px); box-shadow: 5px 5px 0 white; background: var(--bg); color: black; border: 3px solid black; }
+
+        /* STICKER */
+        .sticker {
+            position: absolute;
+            top: 50px; right: 50px;
+            width: 150px; height: 150px;
+            background: yellow;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.5rem;
+            transform: rotate(15deg);
+            border: 3px solid black;
+            box-shadow: 5px 5px 0 black;
+            z-index: 10;
+            animation: spin 10s linear infinite;
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* GRID ITEMS */
+        .grid-row { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 5px solid black; }
+        .grid-item { border-right: 5px solid black; padding: 20px; background: white; text-align: center; }
+        .grid-item:last-child { border-right: none; }
+        .grid-item img { width: 100%; height: 200px; object-fit: cover; border: 3px solid black; margin-bottom: 10px; filter: grayscale(100%); }
+        .grid-item:hover img { filter: none; }
+        .item-title { font-weight: 800; font-size: 1.2rem; text-transform: uppercase; }
+
+        /* FOOTER */
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: white;
+        }
+        .footer-item {
+            padding: 40px 20px;
+            border-right: 5px solid black;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+        .footer-item:hover { background: black; color: white; cursor: pointer; }
+        .footer-item:last-child { border-right: none; }
+
+    </style>
+</head>
+<body>
+
+    <div class="marquee">
+        <div class="marquee-inner">
+            NEW DROP /// LIMITED EDITION /// NEW DROP /// LIMITED EDITION /// NEW DROP /// LIMITED EDITION /// 
+        </div>
+    </div>
+
+    <nav>
+        <span class="logo">HYPE.REAL</span>
+        <span class="nav-item">Shop</span>
+        <span class="nav-item">Collections</span>
+        <span class="nav-item">About</span>
+        <span class="nav-item">Cart (3)</span>
+    </nav>
+
+    <div class="container">
+        <img class="hero-img" src="https://images.unsplash.com/photo-1578587018452-892bacefd3f2?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80">
+        
+        <div class="product-info">
+            <div class="sticker">SOLD<br>FAST</div>
+            <h1 class="title">Heavy<br>Oversized<br>Hoodie</h1>
+            <div class="price">$120.00</div>
+            
+            <div class="details">
+                100% HEAVYWEIGHT COTTON<br>
+                400 GSM FRENCH TERRY<br>
+                MADE IN NOWHERE<br>
+                SIZE: ONE SIZE FITS ALL<br>
+                COLOR: VOID BLACK
+            </div>
+
+            <button class="buy-btn">Add to Cart</button>
+        </div>
+    </div>
+
+    <div class="grid-row">
+        <div class="grid-item">
+            <img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=400&q=80">
+            <div class="item-title">Cargo Pants</div>
+            <div>$85.00</div>
+        </div>
+        <div class="grid-item">
+            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80">
+            <div class="item-title">Sneakers V1</div>
+            <div>$150.00</div>
+        </div>
+        <div class="grid-item" style="background: yellow;">
+            <img src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=400&q=80">
+            <div class="item-title">Logo Tee</div>
+            <div>$45.00</div>
+        </div>
+    </div>
+
+    <div class="footer-grid">
+        <div class="footer-item">Shipping</div>
+        <div class="footer-item">Returns</div>
+        <div class="footer-item">Instagram</div>
+        <div class="footer-item">Newsletter</div>
+    </div>
+
+</body>
+</html>

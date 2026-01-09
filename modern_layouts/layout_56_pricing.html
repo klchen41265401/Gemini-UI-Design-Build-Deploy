@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 56: Pricing Tiers (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --primary: #6366f1;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-body); color: var(--text-main); line-height: 1.5; }
+
+        /* HEADER */
+        .header-section {
+            text-align: center;
+            padding: 100px 20px 60px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+        .badge { background: #eef2ff; color: var(--primary); padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; display: inline-block; }
+        .header-title { font-size: 3.5rem; font-weight: 800; margin-bottom: 20px; letter-spacing: -0.04em; color: #0f172a; }
+        .header-sub { font-size: 1.25rem; color: var(--text-sub); margin-bottom: 48px; max-width: 700px; margin-left: auto; margin-right: auto; }
+
+        .toggle-container {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 6px;
+            border-radius: 40px;
+            position: relative;
+            gap: 10px;
+        }
+        .toggle-btn {
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.3s;
+            color: var(--text-sub);
+        }
+        .toggle-btn.active { background: white; color: var(--text-main); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .discount-callout { position: absolute; top: -35px; right: -20px; background: #4ade80; color: #064e3b; padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 800; }
+
+        /* PRICING GRID */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 32px;
+            max-width: 1280px;
+            margin: -40px auto 100px;
+            padding: 0 24px;
+        }
+
+        .plan-card {
+            background: white;
+            border-radius: 32px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            position: relative;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+        }
+        .plan-card:hover { transform: translateY(-12px); box-shadow: 0 30px 60px -12px rgba(0,0,0,0.1); }
+        
+        .popular-tag {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: var(--primary);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        
+        .plan-card.highlight { border: 2px solid var(--primary); box-shadow: 0 20px 40px rgba(99, 102, 241, 0.1); }
+
+        .plan-name { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; color: #0f172a; }
+        .plan-desc { font-size: 1rem; color: var(--text-sub); margin-bottom: 32px; min-height: 48px; }
+        
+        .price-box { display: flex; align-items: baseline; gap: 4px; margin-bottom: 32px; }
+        .currency { font-size: 1.75rem; font-weight: 600; color: var(--text-main); }
+        .amount { font-size: 4rem; font-weight: 800; letter-spacing: -0.05em; color: #0f172a; }
+        .period { color: var(--text-sub); font-size: 1.1rem; }
+
+        .cta-btn {
+            width: 100%;
+            padding: 18px;
+            border-radius: 16px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border: none;
+            margin-bottom: 40px;
+            transition: 0.2s;
+        }
+        .btn-white { background: #f8fafc; color: var(--text-main); border: 1px solid var(--border); }
+        .btn-white:hover { background: #f1f5f9; }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3); }
+        .btn-primary:hover { background: #4338ca; transform: scale(1.02); }
+
+        .features-header { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text-main); margin-bottom: 20px; }
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+        .feature-item { display: flex; gap: 14px; font-size: 1rem; color: #334155; align-items: flex-start; }
+        .check { color: var(--primary); font-weight: 900; font-size: 1.2rem; line-height: 1; }
+        .muted { color: #cbd5e1; text-decoration: line-through; }
+
+        /* COMPARISON TABLE (Mega DOM) */
+        .comparison-section { max-width: 1000px; margin: 0 auto 120px; padding: 0 24px; }
+        .comp-title { text-align: center; font-size: 2.5rem; font-weight: 800; margin-bottom: 60px; }
+        
+        .comp-table { width: 100%; border-collapse: collapse; background: white; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .comp-table th { padding: 24px; text-align: center; border-bottom: 1px solid var(--border); font-size: 1.1rem; background: #f8fafc; }
+        .comp-table td { padding: 20px 24px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+        .comp-table td:first-child { text-align: left; font-weight: 600; color: #334155; width: 40%; }
+        
+        .cat-row td { background: #fdfdfd; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-sub); padding: 12px 24px; letter-spacing: 1px; }
+
+        /* FAQ (Extra DOM) */
+        .faq-section { max-width: 800px; margin: 0 auto 100px; padding: 0 24px; }
+        .faq-item { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+        .faq-q { font-weight: 700; font-size: 1.1rem; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; }
+        .faq-a { color: var(--text-sub); line-height: 1.6; }
+
+    </style>
+</head>
+<body>
+
+    <header class="header-section">
+        <span class="badge">Pricing Plans</span>
+        <h1 class="header-title">The right plan for your business</h1>
+        <p class="header-sub">Transparent pricing that scales with your growth. No long-term contracts, cancel anytime.</p>
+        
+        <div class="toggle-container">
+            <div class="toggle-btn">Monthly</div>
+            <div class="toggle-btn active">Yearly</div>
+            <div class="discount-callout">2 MONTHS FREE</div>
+        </div>
+    </header>
+
+    <div class="pricing-grid">
+        <!-- FREE -->
+        <div class="plan-card">
+            <div class="plan-name">Free</div>
+            <p class="plan-desc">For personal projects and exploration.</p>
+            <div class="price-box">
+                <span class="currency">$</span>
+                <span class="amount">0</span>
+                <span class="period">/yr</span>
+            </div>
+            <button class="cta-btn btn-white">Get Started</button>
+            <div class="features-header">What's included</div>
+            <ul class="feature-list">
+                <li class="feature-item"><span class="check">✓</span> 3 Projects</li>
+                <li class="feature-item"><span class="check">✓</span> 1GB Cloud Storage</li>
+                <li class="feature-item"><span class="check">✓</span> Community Forum Access</li>
+                <li class="feature-item muted"><span class="check">×</span> Custom Domain</li>
+                <li class="feature-item muted"><span class="check">×</span> Team Collaboration</li>
+            </ul>
+        </div>
+
+        <!-- PRO -->
+        <div class="plan-card highlight">
+            <div class="popular-tag">Most Popular</div>
+            <div class="plan-name">Professional</div>
+            <p class="plan-desc">Best for small teams and freelancers.</p>
+            <div class="price-box">
+                <span class="currency">$</span>
+                <span class="amount">290</span>
+                <span class="period">/yr</span>
+            </div>
+            <button class="cta-btn btn-primary">Start 14-Day Free Trial</button>
+            <div class="features-header">Everything in Free, plus</div>
+            <ul class="feature-list">
+                <li class="feature-item"><span class="check">✓</span> Unlimited Projects</li>
+                <li class="feature-item"><span class="check">✓</span> 100GB Cloud Storage</li>
+                <li class="feature-item"><span class="check">✓</span> Custom Domain Support</li>
+                <li class="feature-item"><span class="check">✓</span> 5 Team Member Seats</li>
+                <li class="feature-item"><span class="check">✓</span> Priority Email Support</li>
+            </ul>
+        </div>
+
+        <!-- ENTERPRISE -->
+        <div class="plan-card">
+            <div class="plan-name">Enterprise</div>
+            <p class="plan-desc">Advanced security and support for large teams.</p>
+            <div class="price-box">
+                <span class="currency">$</span>
+                <span class="amount">990</span>
+                <span class="period">/yr</span>
+            </div>
+            <button class="cta-btn btn-white">Contact Sales</button>
+            <div class="features-header">Everything in Pro, plus</div>
+            <ul class="feature-list">
+                <li class="feature-item"><span class="check">✓</span> Dedicated Account Manager</li>
+                <li class="feature-item"><span class="check">✓</span> 1TB Cloud Storage</li>
+                <li class="feature-item"><span class="check">✓</span> SAML / SSO Integration</li>
+                <li class="feature-item"><span class="check">✓</span> 24/7 Phone Support</li>
+                <li class="feature-item"><span class="check">✓</span> Detailed Audit Logs</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="comparison-section">
+        <h2 class="comp-title">Feature Comparison</h2>
+        <table class="comp-table">
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>Free</th>
+                    <th>Pro</th>
+                    <th>Enterprise</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="cat-row"><td colspan="4">Core Platform</td></tr>
+                <tr><td>Simultaneous Projects</td><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+                <tr><td>Storage</td><td>1GB</td><td>100GB</td><td>1TB</td></tr>
+                <tr><td>Data Retention</td><td>30 Days</td><td>1 Year</td><td>Infinite</td></tr>
+                
+                <tr class="cat-row"><td colspan="4">Security & Admin</td></tr>
+                <tr><td>2FA</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                <tr><td>Custom Roles</td><td>—</td><td>✓</td><td>✓</td></tr>
+                <tr><td>SSO / SAML</td><td>—</td><td>—</td><td>✓</td></tr>
+                <tr><td>Audit Logs</td><td>—</td><td>—</td><td>✓</td></tr>
+
+                <tr class="cat-row"><td colspan="4">Support</td></tr>
+                <tr><td>Response Time</td><td>48h</td><td>4h</td><td>1h</td></tr>
+                <tr><td>Dedicated Manager</td><td>—</td><td>—</td><td>✓</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="faq-section">
+        <h2 class="comp-title" style="font-size: 2rem;">Frequently Asked Questions</h2>
+        <div class="faq-item">
+            <div class="faq-q">Can I cancel my subscription? <span>+</span></div>
+            <div class="faq-a">Yes, you can cancel at any time. If you cancel, you'll still have access to the features until the end of your billing cycle.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">Do you offer educational discounts? <span>+</span></div>
+            <div class="faq-a">We offer a 50% discount for students and teachers. Please contact our support team with proof of your institutional affiliation.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">Is my data secure? <span>+</span></div>
+            <div class="faq-a">We use bank-grade encryption and follow industry best practices for data security. Our systems are SOC2 Type II compliant.</div>
+        </div>
+    </div>
+
+</body>
+</html>

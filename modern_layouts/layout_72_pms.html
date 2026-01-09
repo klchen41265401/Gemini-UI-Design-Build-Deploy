@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 72: Hotel PMS (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #008489;
+            --border: #ddd;
+            --bg-body: #f7f7f7;
+            --occupied: #ff5a5f;
+            --checked-in: #008489;
+            --confirmed: #ffb400;
+            --maintenance: #484848;
+            --dirty: #767676;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Open Sans', sans-serif; background: var(--bg-body); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header { height: 50px; background: #2c3e50; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; flex-shrink: 0; color: white; }
+        .hotel-name { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .nav-tools { display: flex; gap: 20px; font-size: 0.85rem; font-weight: 600; }
+        .nav-tools span { cursor: pointer; opacity: 0.8; }
+        .nav-tools span:hover { opacity: 1; }
+
+        /* TOOLBAR */
+        .toolbar { height: 56px; background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 20px; flex-shrink: 0; }
+        .date-nav { display: flex; align-items: center; gap: 12px; font-weight: 700; color: #333; }
+        .btn-nav { border: 1px solid var(--border); background: white; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: 0.2s; }
+        .btn-nav:hover { background: #f0f0f0; }
+        
+        .legend { display: flex; gap: 20px; font-size: 0.75rem; margin-left: auto; font-weight: 600; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 3px; }
+
+        /* TAPE CHART AREA */
+        .pms-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: white;
+        }
+
+        /* STICKY HEADER (DATES) */
+        .chart-header {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            height: 50px;
+            flex-shrink: 0;
+            background: #fdfdfd;
+        }
+        .room-col-head { width: 140px; border-right: 2px solid var(--border); background: #f1f1f1; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; text-transform: uppercase; color: #666; }
+        
+        .dates-wrapper { flex: 1; overflow: hidden; }
+        .dates-track { display: flex; height: 100%; min-width: max-content; }
+        .date-col { width: 90px; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; transition: 0.2s; }
+        .date-col.today { background: #e6f7ff; color: #0052cc; border-bottom: 3px solid #0052cc; }
+        .date-col.weekend { background: #f5f5f5; }
+        .day-name { font-weight: 800; font-size: 0.7rem; text-transform: uppercase; opacity: 0.6; }
+        .day-num { font-size: 1.1rem; font-weight: 700; }
+
+        /* CHART BODY */
+        .chart-body { flex: 1; display: flex; overflow-y: auto; }
+        
+        /* Room Column */
+        .rooms-sidebar { width: 140px; border-right: 2px solid var(--border); background: white; flex-shrink: 0; }
+        .room-unit {
+            height: 60px;
+            border-bottom: 1px solid var(--border);
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: white;
+        }
+        .room-unit:nth-child(even) { background: #fafafa; }
+        .room-num { font-weight: 800; font-size: 0.95rem; color: #111; }
+        .room-meta { font-size: 0.7rem; color: #888; font-weight: 600; display: flex; justify-content: space-between; }
+        .status-dot-sm { width: 6px; height: 6px; border-radius: 50%; }
+
+        /* Grid Viewport */
+        .grid-viewport { flex: 1; overflow-x: auto; position: relative; }
+        .grid-track { display: flex; flex-direction: column; min-width: max-content; }
+        
+        .grid-row { height: 60px; border-bottom: 1px solid #eee; display: flex; position: relative; }
+        .grid-cell { width: 90px; border-right: 1px solid #f0f0f0; height: 100%; flex-shrink: 0; }
+        .grid-cell.weekend { background: rgba(0,0,0,0.02); }
+
+        /* BOOKING BLOCKS (Flood) */
+        .booking {
+            position: absolute;
+            top: 6px; bottom: 6px;
+            border-radius: 6px;
+            color: white;
+            padding: 6px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-size: 0.8rem;
+            border-left: 4px solid rgba(0,0,0,0.2);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .booking:hover { transform: translateY(-1px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); z-index: 20; }
+        
+        .guest-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .booking-info { font-size: 0.65rem; opacity: 0.9; font-weight: 600; }
+
+        .b-in { background: var(--checked-in); }
+        .b-conf { background: var(--confirmed); color: #333; border-left-color: rgba(0,0,0,0.1); }
+        .b-maint { background: var(--maintenance); border-left-color: #000; }
+        .b-dirty { background: var(--dirty); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="hotel-name">🏰 GRAND BUDAPEST OPERATIONS</div>
+        <div class="nav-tools">
+            <span>Dashboard</span>
+            <span>Tape Chart</span>
+            <span>Housekeeping</span>
+            <span>Guests</span>
+            <span>Inventory</span>
+            <span>Accounting</span>
+        </div>
+        <div style="display:flex; gap:15px; align-items:center;">
+            <span>🔔</span>
+            <div style="width:32px; height:32px; border-radius:50%; background:#ccc;"></div>
+        </div>
+    </header>
+
+    <div class="toolbar">
+        <div class="date-nav">
+            <button class="btn-nav">TODAY</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn-nav">&lt;</button>
+                <span>JAN 08 — JAN 22, 2026</span>
+                <button class="btn-nav">&gt;</button>
+            </div>
+        </div>
+        <div class="legend">
+            <div class="legend-item"><div class="dot" style="background:var(--checked-in);"></div> In-house</div>
+            <div class="legend-item"><div class="dot" style="background:var(--confirmed);"></div> Confirmed</div>
+            <div class="legend-item"><div class="dot" style="background:var(--maintenance);"></div> Maintenance</div>
+            <div class="legend-item"><div class="dot" style="background:var(--dirty);"></div> Dirty</div>
+        </div>
+        <button class="btn-nav" style="background:var(--primary); color:white; border:none; margin-left:auto;">+ NEW RESERVATION</button>
+    </div>
+
+    <div class="pms-container">
+        <div class="chart-header">
+            <div class="room-col-head">Room / Type</div>
+            <div class="dates-wrapper">
+                <div class="dates-track">
+                    <div class="date-col"> <div class="day-name">Sun</div><div class="day-num">04</div> </div>
+                    <div class="date-col"> <div class="day-name">Mon</div><div class="day-num">05</div> </div>
+                    <div class="date-col"> <div class="day-name">Tue</div><div class="day-num">06</div> </div>
+                    <div class="date-col"> <div class="day-name">Wed</div><div class="day-num">07</div> </div>
+                    <div class="date-col today"> <div class="day-name">Thu</div><div class="day-num">08</div> </div>
+                    <div class="date-col"> <div class="day-name">Fri</div><div class="day-num">09</div> </div>
+                    <div class="date-col weekend"> <div class="day-name">Sat</div><div class="day-num">10</div> </div>
+                    <div class="date-col weekend"> <div class="day-name">Sun</div><div class="day-num">11</div> </div>
+                    <div class="date-col"> <div class="day-name">Mon</div><div class="day-num">12</div> </div>
+                    <div class="date-col"> <div class="day-name">Tue</div><div class="day-num">13</div> </div>
+                    <div class="date-col"> <div class="day-name">Wed</div><div class="day-num">14</div> </div>
+                    <div class="date-col"> <div class="day-name">Thu</div><div class="day-num">15</div> </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-body">
+            <aside class="rooms-sidebar">
+                <!-- 15+ Rooms for density -->
+                <div class="room-unit"><div class="room-num">101</div><div class="room-meta">Deluxe <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">102</div><div class="room-meta">Deluxe <span style="color:var(--occupied)">🛏️</span></div></div>
+                <div class="room-unit"><div class="room-num">103</div><div class="room-meta">Deluxe <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">104</div><div class="room-meta">Standard <span style="color:var(--dirty)">⚠️</span></div></div>
+                <div class="room-unit"><div class="room-num">105</div><div class="room-meta">Standard <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">201</div><div class="room-num" style="color:var(--confirmed)">★</div><div class="room-meta">Suite <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">202</div><div class="room-meta">Suite <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">203</div><div class="room-meta">Suite <span style="color:var(--maintenance)">🛠️</span></div></div>
+                <div class="room-unit"><div class="room-num">301</div><div class="room-meta">Penthouse <span>🧼</span></div></div>
+                <div class="room-unit"><div class="room-num">302</div><div class="room-meta">Penthouse <span>🧼</span></div></div>
+            </aside>
+
+            <div class="grid-viewport">
+                <div class="grid-track">
+                    <!-- Row 101 -->
+                    <div class="grid-row">
+                        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                        <div class="booking b-in" style="left: 0; width: 360px;">
+                            <div class="guest-name">Anderson, Wes</div>
+                            <div class="booking-info">$1,240.00 • 4 Nights</div>
+                        </div>
+                        <div class="booking b-conf" style="left: 450px; width: 180px;">
+                            <div class="guest-name">Murray, Bill</div>
+                            <div class="booking-info">Pending Deposit</div>
+                        </div>
+                    </div>
+                    <!-- Row 102 -->
+                    <div class="grid-row">
+                        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                        <div class="booking b-in" style="left: 90px; width: 450px;">
+                            <div class="guest-name">Swinton, Tilda</div>
+                            <div class="booking-info">VIP • All Inclusive</div>
+                        </div>
+                    </div>
+                    <!-- Row 103 -->
+                    <div class="grid-row">
+                        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                        <div class="booking b-maint" style="left: 180px; width: 180px;">
+                            <div class="guest-name">Maintenance</div>
+                            <div class="booking-info">Plumbing Issue</div>
+                        </div>
+                    </div>
+                    <!-- Row 104 -->
+                    <div class="grid-row">
+                        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                        <div class="booking b-conf" style="left: 360px; width: 270px;">
+                            <div class="guest-name">Wilson, Owen</div>
+                            <div class="booking-info">Group: Wedding</div>
+                        </div>
+                    </div>
+                    <!-- Row 201 -->
+                    <div class="grid-row">
+                        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                        <div class="booking b-in" style="left: 0; width: 900px;">
+                            <div class="guest-name">The Royal Tenenbaums</div>
+                            <div class="booking-info">Extended Stay • 10 Nights</div>
+                        </div>
+                    </div>
+                    <!-- Filler rows -->
+                    <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+                    <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell weekend"></div><div class="grid-cell weekend"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

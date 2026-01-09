@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Layouts Collection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #3b82f6;
+            --border: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); padding: 40px; }
+
+        header { margin-bottom: 60px; text-align: center; }
+        h1 { font-size: 3.5rem; margin-bottom: 16px; background: linear-gradient(to right, #60a5fa, #c084fc); -webkit-background-clip: text; color: transparent; display: inline-block; font-weight: 800; }
+        p.subtitle { color: var(--text-sub); font-size: 1.2rem; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+
+        .section-title { font-size: 1.5rem; margin: 60px 0 24px; padding-bottom: 10px; border-bottom: 1px solid var(--border); color: white; display: flex; align-items: center; gap: 10px; }
+        .section-badge { background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); border-color: var(--accent); z-index: 10; }
+
+        .card-preview {
+            height: 120px;
+            background: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            position: relative;
+        }
+        
+        .card-content { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+        .card-id { font-size: 0.7rem; color: var(--accent); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 1px; }
+        h3 { font-size: 1rem; margin-bottom: 4px; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .filename { font-size: 0.75rem; color: var(--text-sub); font-family: monospace; opacity: 0.7; }
+
+        /* Preview Colors */
+        .p-blue { background: linear-gradient(135deg, #2563eb, #1e40af); }
+        .p-purple { background: linear-gradient(135deg, #7c3aed, #4c1d95); }
+        .p-green { background: linear-gradient(135deg, #059669, #064e3b); }
+        .p-red { background: linear-gradient(135deg, #dc2626, #991b1b); }
+        .p-dark { background: #0f172a; }
+        .p-light { background: #f1f5f9; color: #333; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Mega Layout Collection</h1>
+        <p class="subtitle">A library of 100+ high-density, modern HTML/CSS layouts ranging from SaaS dashboards to experimental interfaces.</p>
+    </header>
+
+    <!-- SECTION: DESIGN PROTOTYPES -->
+    <h2 class="section-title">🎨 Design Prototypes <span class="section-badge">12</span></h2>
+    <div class="grid">
+        <a href="design_preview_v1.html" class="card"><div class="card-preview p-purple">V1</div><div class="card-content"><h3>Design Preview 1</h3><span class="filename">v1.html</span></div></a>
+        <a href="design_preview_v2.html" class="card"><div class="card-preview p-purple">V2</div><div class="card-content"><h3>Design Preview 2</h3><span class="filename">v2.html</span></div></a>
+        <a href="design_preview_v3.html" class="card"><div class="card-preview p-purple">V3</div><div class="card-content"><h3>Design Preview 3</h3><span class="filename">v3.html</span></div></a>
+        <a href="design_preview_v4.html" class="card"><div class="card-preview p-purple">V4</div><div class="card-content"><h3>Design Preview 4</h3><span class="filename">v4.html</span></div></a>
+        <a href="design_preview_v5.html" class="card"><div class="card-preview p-purple">V5</div><div class="card-content"><h3>Design Preview 5</h3><span class="filename">v5.html</span></div></a>
+        <a href="design_preview_v6.html" class="card"><div class="card-preview p-purple">V6</div><div class="card-content"><h3>Design Preview 6</h3><span class="filename">v6.html</span></div></a>
+        <a href="design_preview_v7.html" class="card"><div class="card-preview p-purple">V7</div><div class="card-content"><h3>Design Preview 7</h3><span class="filename">v7.html</span></div></a>
+        <a href="design_preview_v8.html" class="card"><div class="card-preview p-purple">V8</div><div class="card-content"><h3>Design Preview 8</h3><span class="filename">v8.html</span></div></a>
+        <a href="design_preview_v9.html" class="card"><div class="card-preview p-purple">V9</div><div class="card-content"><h3>Design Preview 9</h3><span class="filename">v9.html</span></div></a>
+        <a href="design_preview_v10.html" class="card"><div class="card-preview p-purple">V10</div><div class="card-content"><h3>Design Preview 10</h3><span class="filename">v10.html</span></div></a>
+        <a href="design_preview_v11.html" class="card"><div class="card-preview p-purple">V11</div><div class="card-content"><h3>Design Preview 11</h3><span class="filename">v11.html</span></div></a>
+        <a href="design_preview_v12.html" class="card"><div class="card-preview p-purple">V12</div><div class="card-content"><h3>Design Preview 12</h3><span class="filename">v12.html</span></div></a>
+    </div>
+
+    <!-- SECTION: 01-20 -->
+    <h2 class="section-title">🚀 Essentials & Dashboards <span class="section-badge">01-20</span></h2>
+    <div class="grid">
+        <a href="layout_01_saas.html" class="card"><div class="card-preview p-blue">01</div><div class="card-content"><div class="card-id">SaaS</div><h3>Landing Page</h3></div></a>
+        <a href="layout_02_brutal.html" class="card"><div class="card-preview p-red">02</div><div class="card-content"><div class="card-id">Art</div><h3>Brutalist</h3></div></a>
+        <a href="layout_03_agency.html" class="card"><div class="card-preview p-dark">03</div><div class="card-content"><div class="card-id">Agency</div><h3>Portfolio</h3></div></a>
+        <a href="layout_04_bento.html" class="card"><div class="card-preview p-light">04</div><div class="card-content"><div class="card-id">Grid</div><h3>Bento Style</h3></div></a>
+        <a href="layout_05_editorial.html" class="card"><div class="card-preview p-light">05</div><div class="card-content"><div class="card-id">Blog</div><h3>Editorial</h3></div></a>
+        <a href="layout_06_glass.html" class="card"><div class="card-preview p-blue">06</div><div class="card-content"><div class="card-id">UI</div><h3>Glassmorphism</h3></div></a>
+        <a href="layout_07_cyber.html" class="card"><div class="card-preview p-dark">07</div><div class="card-content"><div class="card-id">Cyber</div><h3>Neon HUD</h3></div></a>
+        <a href="layout_08_horizontal.html" class="card"><div class="card-preview p-dark">08</div><div class="card-content"><div class="card-id">Scroll</div><h3>Horizontal</h3></div></a>
+        <a href="layout_09_split.html" class="card"><div class="card-preview p-dark">09</div><div class="card-content"><div class="card-id">Landing</div><h3>Split Screen</h3></div></a>
+        <a href="layout_10_parallax.html" class="card"><div class="card-preview p-dark">10</div><div class="card-content"><div class="card-id">Effect</div><h3>Parallax</h3></div></a>
+        <a href="layout_11_saas_heavy.html" class="card"><div class="card-preview p-blue">11</div><div class="card-content"><div class="card-id">SaaS</div><h3>Heavy Content</h3></div></a>
+        <a href="layout_12_ecommerce.html" class="card"><div class="card-preview p-light">12</div><div class="card-content"><div class="card-id">Shop</div><h3>E-commerce</h3></div></a>
+        <a href="layout_13_dashboard.html" class="card"><div class="card-preview p-dark">13</div><div class="card-content"><div class="card-id">Admin</div><h3>Dashboard</h3></div></a>
+        <a href="layout_14_social.html" class="card"><div class="card-preview p-blue">14</div><div class="card-content"><div class="card-id">App</div><h3>Social Feed</h3></div></a>
+        <a href="layout_15_kanban.html" class="card"><div class="card-preview p-green">15</div><div class="card-content"><div class="card-id">Tool</div><h3>Kanban</h3></div></a>
+        <a href="layout_16_fintech.html" class="card"><div class="card-preview p-dark">16</div><div class="card-content"><div class="card-id">Finance</div><h3>Trading</h3></div></a>
+        <a href="layout_17_lms.html" class="card"><div class="card-preview p-blue">17</div><div class="card-content"><div class="card-id">Edu</div><h3>LMS Course</h3></div></a>
+        <a href="layout_18_filemanager.html" class="card"><div class="card-preview p-light">18</div><div class="card-content"><div class="card-id">Tool</div><h3>Files</h3></div></a>
+        <a href="layout_19_email.html" class="card"><div class="card-preview p-light">19</div><div class="card-content"><div class="card-id">App</div><h3>Email Client</h3></div></a>
+        <a href="layout_20_analytics.html" class="card"><div class="card-preview p-dark">20</div><div class="card-content"><div class="card-id">Data</div><h3>Cyber Ops</h3></div></a>
+    </div>
+
+    <!-- SECTION: 21-40 -->
+    <h2 class="section-title">📱 Apps & Lifestyle <span class="section-badge">21-40</span></h2>
+    <div class="grid">
+        <a href="layout_21_travel.html" class="card"><div class="card-preview p-blue">21</div><div class="card-content"><div class="card-id">Travel</div><h3>Booking</h3></div></a>
+        <a href="layout_22_ide.html" class="card"><div class="card-preview p-dark">22</div><div class="card-content"><div class="card-id">Dev</div><h3>Web IDE</h3></div></a>
+        <a href="layout_23_music.html" class="card"><div class="card-preview p-green">23</div><div class="card-content"><div class="card-id">Media</div><h3>Music Player</h3></div></a>
+        <a href="layout_24_gallery.html" class="card"><div class="card-preview p-light">24</div><div class="card-content"><div class="card-id">Image</div><h3>Masonry</h3></div></a>
+        <a href="layout_25_chat.html" class="card"><div class="card-preview p-purple">25</div><div class="card-content"><div class="card-id">Chat</div><h3>Team Msging</h3></div></a>
+        <a href="layout_26_calendar.html" class="card"><div class="card-preview p-light">26</div><div class="card-content"><div class="card-id">Tool</div><h3>Calendar</h3></div></a>
+        <a href="layout_27_video.html" class="card"><div class="card-preview p-red">27</div><div class="card-content"><div class="card-id">Media</div><h3>Video Platform</h3></div></a>
+        <a href="layout_28_settings.html" class="card"><div class="card-preview p-light">28</div><div class="card-content"><div class="card-id">UI</div><h3>Settings</h3></div></a>
+        <a href="layout_29_crypto.html" class="card"><div class="card-preview p-dark">29</div><div class="card-content"><div class="card-id">Web3</div><h3>Crypto Dash</h3></div></a>
+        <a href="layout_30_ai.html" class="card"><div class="card-preview p-purple">30</div><div class="card-content"><div class="card-id">AI</div><h3>Chat Interface</h3></div></a>
+        <a href="layout_31_hotel.html" class="card"><div class="card-preview p-light">31</div><div class="card-content"><div class="card-id">Travel</div><h3>Hotel Listing</h3></div></a>
+        <a href="layout_32_news.html" class="card"><div class="card-preview p-light">32</div><div class="card-content"><div class="card-id">News</div><h3>Magazine</h3></div></a>
+        <a href="layout_33_recipe.html" class="card"><div class="card-preview p-green">33</div><div class="card-content"><div class="card-id">Food</div><h3>Recipe Card</h3></div></a>
+        <a href="layout_34_food.html" class="card"><div class="card-preview p-red">34</div><div class="card-content"><div class="card-id">App</div><h3>Food Delivery</h3></div></a>
+        <a href="layout_35_jobs.html" class="card"><div class="card-preview p-light">35</div><div class="card-content"><div class="card-id">Board</div><h3>Job Search</h3></div></a>
+        <a href="layout_36_cinema.html" class="card"><div class="card-preview p-dark">36</div><div class="card-content"><div class="card-id">Ent</div><h3>Cinema Booking</h3></div></a>
+        <a href="layout_37_dating.html" class="card"><div class="card-preview p-red">37</div><div class="card-content"><div class="card-id">Social</div><h3>Dating Profile</h3></div></a>
+        <a href="layout_38_fitness.html" class="card"><div class="card-preview p-blue">38</div><div class="card-content"><div class="card-id">Health</div><h3>Fitness Tracker</h3></div></a>
+        <a href="layout_39_nft.html" class="card"><div class="card-preview p-dark">39</div><div class="card-content"><div class="card-id">Web3</div><h3>NFT Market</h3></div></a>
+        <a href="layout_40_realestate.html" class="card"><div class="card-preview p-light">40</div><div class="card-content"><div class="card-id">Map</div><h3>Real Estate</h3></div></a>
+    </div>
+
+    <!-- SECTION: 41-60 -->
+    <h2 class="section-title">🛠️ Content & Utilities <span class="section-badge">41-60</span></h2>
+    <div class="grid">
+        <a href="layout_41_fashion.html" class="card"><div class="card-preview p-light">41</div><div class="card-content"><div class="card-id">Shop</div><h3>Fashion</h3></div></a>
+        <a href="layout_42_kanban_light.html" class="card"><div class="card-preview p-light">42</div><div class="card-content"><div class="card-id">Tool</div><h3>Kanban Light</h3></div></a>
+        <a href="layout_43_podcast.html" class="card"><div class="card-preview p-purple">43</div><div class="card-content"><div class="card-id">Media</div><h3>Podcast</h3></div></a>
+        <a href="layout_44_wiki.html" class="card"><div class="card-preview p-light">44</div><div class="card-content"><div class="card-id">Docs</div><h3>Knowledge Base</h3></div></a>
+        <a href="layout_45_datatable.html" class="card"><div class="card-preview p-light">45</div><div class="card-content"><div class="card-id">Data</div><h3>Data Table</h3></div></a>
+        <a href="layout_46_checkout.html" class="card"><div class="card-preview p-light">46</div><div class="card-content"><div class="card-id">Shop</div><h3>Checkout</h3></div></a>
+        <a href="layout_47_weather.html" class="card"><div class="card-preview p-blue">47</div><div class="card-content"><div class="card-id">Widget</div><h3>Weather</h3></div></a>
+        <a href="layout_48_socialprofile.html" class="card"><div class="card-preview p-dark">48</div><div class="card-content"><div class="card-id">Bio</div><h3>Link Tree</h3></div></a>
+        <a href="layout_49_editor.html" class="card"><div class="card-preview p-dark">49</div><div class="card-content"><div class="card-id">Tool</div><h3>Photo Editor</h3></div></a>
+        <a href="layout_50_gamehud.html" class="card"><div class="card-preview p-dark">50</div><div class="card-content"><div class="card-id">Game</div><h3>HUD Interface</h3></div></a>
+        <a href="layout_51_forum.html" class="card"><div class="card-preview p-light">51</div><div class="card-content"><div class="card-id">Social</div><h3>Forum Thread</h3></div></a>
+        <a href="layout_52_daw.html" class="card"><div class="card-preview p-dark">52</div><div class="card-content"><div class="card-id">Audio</div><h3>Web DAW</h3></div></a>
+        <a href="layout_53_smarthome.html" class="card"><div class="card-preview p-light">53</div><div class="card-content"><div class="card-id">IoT</div><h3>Smart Home</h3></div></a>
+        <a href="layout_54_auth.html" class="card"><div class="card-preview p-blue">54</div><div class="card-content"><div class="card-id">UI</div><h3>Authentication</h3></div></a>
+        <a href="layout_55_404.html" class="card"><div class="card-preview p-dark">55</div><div class="card-content"><div class="card-id">Page</div><h3>404 Error</h3></div></a>
+        <a href="layout_56_pricing.html" class="card"><div class="card-preview p-light">56</div><div class="card-content"><div class="card-id">Mktg</div><h3>Pricing</h3></div></a>
+        <a href="layout_57_security.html" class="card"><div class="card-preview p-light">57</div><div class="card-content"><div class="card-id">Settings</div><h3>Security</h3></div></a>
+        <a href="layout_58_ebook.html" class="card"><div class="card-preview p-light">58</div><div class="card-content"><div class="card-id">Read</div><h3>eBook Reader</h3></div></a>
+        <a href="layout_59_survey.html" class="card"><div class="card-preview p-light">59</div><div class="card-content"><div class="card-id">Form</div><h3>Typeform Style</h3></div></a>
+        <a href="layout_60_invoice.html" class="card"><div class="card-preview p-light">60</div><div class="card-content"><div class="card-id">Fin</div><h3>Invoice Gen</h3></div></a>
+    </div>
+
+    <!-- SECTION: 61-80 -->
+    <h2 class="section-title">⚙️ Tools & Interfaces <span class="section-badge">61-80</span></h2>
+    <div class="grid">
+        <a href="layout_61_upload.html" class="card"><div class="card-preview p-blue">61</div><div class="card-content"><div class="card-id">Tool</div><h3>File Upload</h3></div></a>
+        <a href="layout_62_analytics_light.html" class="card"><div class="card-preview p-light">62</div><div class="card-content"><div class="card-id">Data</div><h3>Analytics Light</h3></div></a>
+        <a href="layout_63_videocall.html" class="card"><div class="card-preview p-dark">63</div><div class="card-content"><div class="card-id">Comm</div><h3>Video Call</h3></div></a>
+        <a href="layout_64_palette.html" class="card"><div class="card-preview p-dark">64</div><div class="card-content"><div class="card-id">Nav</div><h3>Cmd Palette</h3></div></a>
+        <a href="layout_65_monitor.html" class="card"><div class="card-preview p-dark">65</div><div class="card-content"><div class="card-id">Sys</div><h3>Sys Monitor</h3></div></a>
+        <a href="layout_66_whiteboard.html" class="card"><div class="card-preview p-light">66</div><div class="card-content"><div class="card-id">Collab</div><h3>Whiteboard</h3></div></a>
+        <a href="layout_67_movies.html" class="card"><div class="card-preview p-dark">67</div><div class="card-content"><div class="card-id">Ent</div><h3>Movie DB</h3></div></a>
+        <a href="layout_68_banking.html" class="card"><div class="card-preview p-light">68</div><div class="card-content"><div class="card-id">App</div><h3>Neumorphic</h3></div></a>
+        <a href="layout_69_emailbuilder.html" class="card"><div class="card-preview p-light">69</div><div class="card-content"><div class="card-id">Builder</div><h3>Email Editor</h3></div></a>
+        <a href="layout_70_schema.html" class="card"><div class="card-preview p-light">70</div><div class="card-content"><div class="card-id">Dev</div><h3>DB Schema</h3></div></a>
+        <a href="layout_71_videoeditor.html" class="card"><div class="card-preview p-dark">71</div><div class="card-content"><div class="card-id">Edit</div><h3>Video NLE</h3></div></a>
+        <a href="layout_72_pms.html" class="card"><div class="card-preview p-light">72</div><div class="card-content"><div class="card-id">Admin</div><h3>Hotel PMS</h3></div></a>
+        <a href="layout_73_3dviewer.html" class="card"><div class="card-preview p-dark">73</div><div class="card-content"><div class="card-id">3D</div><h3>Model View</h3></div></a>
+        <a href="layout_74_smartwatch.html" class="card"><div class="card-preview p-dark">74</div><div class="card-content"><div class="card-id">Wear</div><h3>Smart Watch</h3></div></a>
+        <a href="layout_75_car.html" class="card"><div class="card-preview p-dark">75</div><div class="card-content"><div class="card-id">Auto</div><h3>Car Dash</h3></div></a>
+        <a href="layout_76_ar.html" class="card"><div class="card-preview p-dark">76</div><div class="card-content"><div class="card-id">XR</div><h3>AR HUD</h3></div></a>
+        <a href="layout_77_kiosk.html" class="card"><div class="card-preview p-light">77</div><div class="card-content"><div class="card-id">POS</div><h3>Food Kiosk</h3></div></a>
+        <a href="layout_78_voice.html" class="card"><div class="card-preview p-dark">78</div><div class="card-content"><div class="card-id">AI</div><h3>Voice UI</h3></div></a>
+        <a href="layout_79_gantt.html" class="card"><div class="card-preview p-light">79</div><div class="card-content"><div class="card-id">Mgmt</div><h3>Gantt Chart</h3></div></a>
+        <a href="layout_80_heatmap.html" class="card"><div class="card-preview p-dark">80</div><div class="card-content"><div class="card-id">Data</div><h3>Stock Map</h3></div></a>
+    </div>
+
+    <!-- SECTION: 81-100 -->
+    <h2 class="section-title">🧪 Specialized & Experimental <span class="section-badge">81-100</span></h2>
+    <div class="grid">
+        <a href="layout_81_diff.html" class="card"><div class="card-preview p-light">81</div><div class="card-content"><div class="card-id">Dev</div><h3>Code Diff</h3></div></a>
+        <a href="layout_82_logistics.html" class="card"><div class="card-preview p-dark">82</div><div class="card-content"><div class="card-id">Map</div><h3>Logistics</h3></div></a>
+        <a href="layout_83_flights.html" class="card"><div class="card-preview p-light">83</div><div class="card-content"><div class="card-id">Travel</div><h3>Flight Search</h3></div></a>
+        <a href="layout_84_language.html" class="card"><div class="card-preview p-green">84</div><div class="card-content"><div class="card-id">Edu</div><h3>Language</h3></div></a>
+        <a href="layout_85_patient.html" class="card"><div class="card-preview p-light">85</div><div class="card-content"><div class="card-id">Med</div><h3>Patient</h3></div></a>
+        <a href="layout_86_exam.html" class="card"><div class="card-preview p-light">86</div><div class="card-content"><div class="card-id">Edu</div><h3>Online Exam</h3></div></a>
+        <a href="layout_87_cooking.html" class="card"><div class="card-preview p-red">87</div><div class="card-content"><div class="card-id">Life</div><h3>Cooking</h3></div></a>
+        <a href="layout_88_meditation.html" class="card"><div class="card-preview p-blue">88</div><div class="card-content"><div class="card-id">Zen</div><h3>Meditation</h3></div></a>
+        <a href="layout_89_ai_gen.html" class="card"><div class="card-preview p-dark">89</div><div class="card-content"><div class="card-id">AI</div><h3>Image Gen</h3></div></a>
+        <a href="layout_90_wallet.html" class="card"><div class="card-preview p-dark">90</div><div class="card-content"><div class="card-id">Web3</div><h3>Wallet</h3></div></a>
+        <a href="layout_91_terminal.html" class="card"><div class="card-preview p-dark">91</div><div class="card-content"><div class="card-id">Dev</div><h3>Terminal</h3></div></a>
+        <a href="layout_92_story.html" class="card"><div class="card-preview p-dark">92</div><div class="card-content"><div class="card-id">Art</div><h3>Story</h3></div></a>
+        <a href="layout_93_museum.html" class="card"><div class="card-preview p-light">93</div><div class="card-content"><div class="card-id">3D</div><h3>Museum</h3></div></a>
+        <a href="layout_94_retro.html" class="card"><div class="card-preview p-blue">94</div><div class="card-content"><div class="card-id">Retro</div><h3>Windows 95</h3></div></a>
+        <a href="layout_95_hologram.html" class="card"><div class="card-preview p-dark">95</div><div class="card-content"><div class="card-id">SciFi</div><h3>Hologram</h3></div></a>
+        <a href="layout_96_clock.html" class="card"><div class="card-preview p-dark">96</div><div class="card-content"><div class="card-id">Art</div><h3>Clock</h3></div></a>
+        <a href="layout_97_vr.html" class="card"><div class="card-preview p-dark">97</div><div class="card-content"><div class="card-id">XR</div><h3>VR Menu</h3></div></a>
+        <a href="layout_98_vim.html" class="card"><div class="card-preview p-dark">98</div><div class="card-content"><div class="card-id">Dev</div><h3>Vim Editor</h3></div></a>
+        <a href="layout_99_brutalist.html" class="card"><div class="card-preview p-red">99</div><div class="card-content"><div class="card-id">Art</div><h3>Brutalist</h3></div></a>
+        <a href="layout_100_collection.html" class="card"><div class="card-preview p-dark" style="border:1px solid gold; color:gold;">100</div><div class="card-content"><div class="card-id">Final</div><h3>The Archive</h3></div></a>
+    </div>
+
+</body>
+</html>

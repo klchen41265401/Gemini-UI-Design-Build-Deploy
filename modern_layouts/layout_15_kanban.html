@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 15: Kanban Project (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-board: #0079bf;
+            --bg-list: #ebecf0;
+            --bg-card: #ffffff;
+            --text-main: #172b4d;
+            --text-sub: #5e6c84;
+            --card-hover: #f4f5f7;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Open Sans', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-board); }
+
+        /* HEADER */
+        .top-bar {
+            height: 48px;
+            background: rgba(0,0,0,0.32);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 16px;
+            color: white;
+            flex-shrink: 0;
+        }
+        .logo-btn { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .nav-btn { background: rgba(255,255,255,0.2); border: none; padding: 6px 12px; border-radius: 4px; color: white; font-weight: 600; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+        .search-field { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 4px; padding: 6px 12px; width: 200px; }
+        .user-circle { width: 32px; height: 32px; background: #dfe1e6; border-radius: 50%; color: var(--text-main); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; cursor: pointer; border: 2px solid transparent; }
+
+        /* SUB HEADER */
+        .board-header {
+            height: 52px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+        }
+        .board-title { font-size: 1.2rem; font-weight: 700; margin-right: 20px; cursor: pointer; }
+        .board-meta { display: flex; align-items: center; gap: 12px; }
+        .divider { height: 16px; width: 1px; background: rgba(255,255,255,0.3); }
+
+        /* KANBAN CANVAS */
+        .board-canvas {
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+            display: flex;
+            align-items: flex-start;
+            padding: 12px;
+            gap: 12px;
+        }
+        
+        .list-wrapper {
+            width: 300px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+        }
+
+        .list {
+            background: var(--bg-list);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+            position: relative;
+        }
+
+        .list-header {
+            padding: 16px 12px 10px;
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .list-cards {
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 0 12px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scrollbar-color: #bfc4ce #00000000;
+            scrollbar-width: thin;
+        }
+        .list-cards::-webkit-scrollbar { width: 8px; }
+        .list-cards::-webkit-scrollbar-thumb { background: #bfc4ce; border-radius: 4px; }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 8px;
+            box-shadow: 0 1px 0 rgba(9,30,66,0.25);
+            padding: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: 0.1s;
+        }
+        .card:hover { background: var(--card-hover); }
+
+        .card-cover {
+            height: 120px;
+            background-size: cover;
+            background-position: center;
+            margin: -10px -10px 10px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .card-labels { display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+        .label { height: 8px; min-width: 40px; border-radius: 4px; }
+        .label-green { background: #61bd4f; }
+        .label-yellow { background: #f2d600; }
+        .label-red { background: #eb5a46; }
+        .label-blue { background: #0079bf; }
+        .label-purple { background: #c377e0; }
+
+        .card-title { font-size: 0.95rem; line-height: 1.4; color: var(--text-main); margin-bottom: 6px; }
+
+        .card-badges { display: flex; gap: 12px; color: var(--text-sub); font-size: 0.8rem; align-items: center; }
+        .badge { display: flex; align-items: center; gap: 4px; }
+        .badge.due-soon { color: #f2d600; }
+        .badge.overdue { color: #eb5a46; background: #ffebeb; padding: 2px 4px; border-radius: 3px; }
+
+        .card-members { margin-top: 8px; display: flex; justify-content: flex-end; }
+        .member-avatar { width: 24px; height: 24px; background: #777; border-radius: 50%; border: 2px solid white; margin-left: -6px; font-size: 0.6rem; color: white; display: flex; align-items: center; justify-content: center; }
+
+        .list-footer {
+            padding: 10px 12px;
+            color: var(--text-sub);
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-radius: 0 0 12px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .list-footer:hover { background: rgba(9,30,66,0.08); color: var(--text-main); }
+
+        /* Additional DOM elements for density */
+        .progress-bar { width: 100%; height: 6px; background: #ddd; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #5ba4cf; }
+
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="logo-btn">⬜ Boards</div>
+        <button class="nav-btn">Recent ▾</button>
+        <button class="nav-btn">Starred ▾</button>
+        <button class="nav-btn">Templates</button>
+        <button class="nav-btn">Create</button>
+        <div style="flex: 1;"></div>
+        <input type="text" class="search-field" placeholder="Search">
+        <div class="user-circle">JD</div>
+    </header>
+
+    <div class="board-header">
+        <div class="board-meta">
+            <h1 class="board-title">Q1 Product Launch 🚀</h1>
+            <button class="nav-btn">⭐</button>
+            <div class="divider"></div>
+            <button class="nav-btn">Private</button>
+            <div class="divider"></div>
+            <div style="display: flex;">
+                <div class="user-circle" style="width: 28px; height: 28px; margin-right: -8px; z-index: 3;">AB</div>
+                <div class="user-circle" style="width: 28px; height: 28px; margin-right: -8px; z-index: 2; background: #ff9f1a;">CD</div>
+                <div class="user-circle" style="width: 28px; height: 28px; margin-right: -8px; z-index: 1; background: #eb5a46;">EF</div>
+                <div class="user-circle" style="width: 28px; height: 28px; z-index: 0; background: #ddd;">+5</div>
+            </div>
+            <button class="nav-btn" style="margin-left: 10px;">Invite</button>
+        </div>
+        <div>
+            <button class="nav-btn">Filter</button>
+            <button class="nav-btn">Show Menu</button>
+        </div>
+    </div>
+
+    <main class="board-canvas">
+        
+        <!-- List 1: Backlog -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>Backlog</span><span>...</span></div>
+                <div class="list-cards">
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-green"></div><div class="label label-blue"></div></div>
+                        <div class="card-title">Research competitor pricing models</div>
+                        <div class="card-badges"><span class="badge">≡</span><span class="badge">💬 2</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Upgrade server infrastructure</div>
+                         <div class="card-badges"><span class="badge">≡</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-purple"></div></div>
+                        <div class="card-title">Write copy for landing page</div>
+                        <div class="card-badges"><span class="badge">💬 5</span></div>
+                        <div class="card-members"><div class="member-avatar">JD</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Fix mobile responsive issues on login</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-red"></div></div>
+                        <div class="card-title">Security audit (External)</div>
+                        <div class="card-badges"><span class="badge overdue">Oct 12</span></div>
+                    </div>
+                    <!-- Filler cards -->
+                    <div class="card"><div class="card-title">Update dependencies</div></div>
+                    <div class="card"><div class="card-title">Clean up unused assets</div></div>
+                    <div class="card"><div class="card-title">Draft press release</div></div>
+                    <div class="card"><div class="card-title">Setup analytics tracking</div></div>
+                    <div class="card"><div class="card-title">Interview candidates</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+        <!-- List 2: To Do -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>To Do</span><span>...</span></div>
+                <div class="list-cards">
+                    <div class="card">
+                        <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1542435503-956c469947f6?auto=format&fit=crop&w=400&q=80');"></div>
+                        <div class="card-labels"><div class="label label-yellow"></div></div>
+                        <div class="card-title">Design new dashboard widgets</div>
+                        <div class="card-badges"><span class="badge">@</span><span class="badge">💬 12</span><span class="badge">📎 4</span></div>
+                        <div class="card-members"><div class="member-avatar">AB</div><div class="member-avatar" style="background: pink;">CD</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Integrate Stripe Payments API</div>
+                        <div class="card-badges"><span class="badge">2/5</span></div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: 40%;"></div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-blue"></div></div>
+                        <div class="card-title">Update Terms of Service</div>
+                    </div>
+                     <div class="card">
+                        <div class="card-title">Localization: Spanish Support</div>
+                        <div class="card-badges"><span class="badge">Due Tomorrow</span></div>
+                    </div>
+                    <!-- Filler cards -->
+                    <div class="card"><div class="card-title">Review legal docs</div></div>
+                    <div class="card"><div class="card-title">Sync with marketing</div></div>
+                    <div class="card"><div class="card-title">Prepare slide deck</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+        <!-- List 3: In Progress -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>In Progress</span><span>...</span></div>
+                <div class="list-cards">
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-red"></div></div>
+                        <div class="card-title">Urgent: Fix production DB latency</div>
+                        <div class="card-badges"><span class="badge">💬 45</span></div>
+                        <div class="card-members"><div class="member-avatar">EF</div><div class="member-avatar">JD</div></div>
+                    </div>
+                     <div class="card">
+                        <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1516259762381-22954d7d3ad2?auto=format&fit=crop&w=400&q=80'); height: 80px;"></div>
+                        <div class="card-title">Refactor Codebase</div>
+                        <div class="card-badges"><span class="badge">0/12</span></div>
+                    </div>
+                    <div class="card"><div class="card-title">Optimize image assets</div></div>
+                    <div class="card"><div class="card-title">Implement dark mode</div></div>
+                    <div class="card"><div class="card-title">Write unit tests for Auth</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+        <!-- List 4: Review -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>Code Review</span><span>...</span></div>
+                <div class="list-cards">
+                     <div class="card">
+                        <div class="card-labels"><div class="label label-green"></div></div>
+                        <div class="card-title">Feature: Dark Mode Toggle</div>
+                        <div class="card-badges"><span class="badge">💬 1</span></div>
+                    </div>
+                    <div class="card">
+                         <div class="card-labels"><div class="label label-green"></div></div>
+                        <div class="card-title">Feature: User Avatar Upload</div>
+                        <div class="card-badges"><span class="badge">📎 1</span></div>
+                    </div>
+                    <div class="card"><div class="card-title">Bugfix: Navigation crash</div></div>
+                    <div class="card"><div class="card-title">Refactor: API Utils</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+         <!-- List 5: QA -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>QA Testing</span><span>...</span></div>
+                <div class="list-cards">
+                     <div class="card">
+                        <div class="card-labels"><div class="label label-purple"></div></div>
+                        <div class="card-title">Bug: iOS Safari scrolling glitch</div>
+                        <div class="card-badges"><span class="badge">@</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Regression testing suite A</div>
+                        <div class="card-badges"><span class="badge">80%</span></div>
+                    </div>
+                     <div class="card">
+                        <div class="card-title">Regression testing suite B</div>
+                         <div class="card-badges"><span class="badge">12%</span></div>
+                         <div class="progress-bar"><div class="progress-fill" style="width: 12%; background: red;"></div></div>
+                    </div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+        <!-- List 6: Done -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>Done</span><span>...</span></div>
+                <div class="list-cards">
+                    <div class="card">
+                        <div class="card-labels"><div class="label label-blue"></div></div>
+                        <div class="card-title">Setup CI/CD Pipeline</div>
+                        <div class="card-badges"><span class="badge" style="color: green;">✓ Complete</span></div>
+                    </div>
+                     <div class="card">
+                        <div class="card-title">Purchase domain name</div>
+                        <div class="card-badges"><span class="badge" style="color: green;">✓ Complete</span></div>
+                    </div>
+                     <div class="card">
+                         <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=400&q=80');"></div>
+                        <div class="card-title">Create Brand Guidelines</div>
+                        <div class="card-badges"><span class="badge" style="color: green;">✓ Complete</span></div>
+                    </div>
+                     <div class="card">
+                        <div class="card-title">Hire Backend Lead</div>
+                        <div class="card-badges"><span class="badge" style="color: green;">✓ Complete</span></div>
+                    </div>
+                     <div class="card">
+                        <div class="card-title">Initial Wireframes</div>
+                        <div class="card-badges"><span class="badge" style="color: green;">✓ Complete</span></div>
+                    </div>
+                    <div class="card"><div class="card-title">Setup Slack channels</div></div>
+                    <div class="card"><div class="card-title">Configure Jira</div></div>
+                    <div class="card"><div class="card-title">Onboard new hires</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+        <!-- List 7: Archived -->
+        <div class="list-wrapper">
+            <div class="list">
+                <div class="list-header"><span>Archived</span><span>...</span></div>
+                <div class="list-cards">
+                    <div class="card" style="opacity: 0.6;"><div class="card-title">Old ideas</div></div>
+                    <div class="card" style="opacity: 0.6;"><div class="card-title">Deprecated features</div></div>
+                </div>
+                <div class="list-footer">+ Add a card</div>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

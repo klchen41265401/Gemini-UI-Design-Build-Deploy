@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 58: eBook Reader (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-paper: #fdf6e3;
+            --text-ink: #333333;
+            --sepia-dark: #5f4b32;
+            --highlight: #fdf08a;
+            --sidebar-bg: #f7efd8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Crimson Pro', serif; background: var(--bg-paper); color: var(--text-ink); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* TOP TOOLBAR */
+        header {
+            height: 56px;
+            background: rgba(253, 246, 227, 0.98);
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            font-family: 'Lato', sans-serif;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+        }
+        
+        .book-title { font-weight: 700; font-size: 0.95rem; color: var(--sepia-dark); display: flex; align-items: center; gap: 12px; }
+        .book-title span { color: #999; font-weight: 400; }
+        
+        .controls { display: flex; gap: 20px; align-items: center; }
+        .icon-btn { cursor: pointer; font-size: 1.25rem; color: #7c6a54; transition: 0.2s; }
+        .icon-btn:hover { color: black; transform: scale(1.1); }
+        
+        .appearance-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0,0,0,0.04);
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+        .font-btn { font-weight: 700; cursor: pointer; user-select: none; font-size: 0.9rem; }
+
+        /* MAIN CONTENT */
+        .reader-container {
+            flex: 1;
+            margin-top: 56px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            scroll-behavior: smooth;
+        }
+
+        .page-content {
+            max-width: 760px;
+            padding: 80px 40px 120px;
+            font-size: 1.4rem;
+            line-height: 1.85;
+            text-align: justify;
+            position: relative;
+        }
+
+        /* Typography Density */
+        h1 { font-size: 4rem; text-align: center; margin-bottom: 60px; margin-top: 40px; line-height: 1.1; font-weight: 700; color: var(--sepia-dark); }
+        h2 { font-size: 2.2rem; margin-top: 60px; margin-bottom: 24px; color: var(--sepia-dark); border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 12px; }
+        
+        p { margin-bottom: 28px; text-indent: 2em; }
+        p:first-of-type { text-indent: 0; }
+        p:first-of-type::first-letter { font-size: 4.5rem; float: left; line-height: 0.8; margin-right: 12px; font-weight: 700; color: var(--sepia-dark); }
+
+        .highlighted { background: var(--highlight); cursor: pointer; border-radius: 2px; box-shadow: 0 0 0 2px var(--highlight); }
+        .comment-anchor { position: absolute; right: -20px; color: var(--sepia-dark); opacity: 0.4; cursor: pointer; }
+
+        /* MARGIN NOTES (Simulated) */
+        .margin-note {
+            position: absolute;
+            left: 100%;
+            width: 180px;
+            margin-left: 40px;
+            font-size: 0.9rem;
+            font-family: 'Lato', sans-serif;
+            color: #8b7355;
+            font-style: italic;
+            border-left: 2px solid rgba(0,0,0,0.05);
+            padding-left: 16px;
+            display: none;
+        }
+        @media (min-width: 1200px) { .margin-note { display: block; } }
+
+        /* SIDEBAR TOC */
+        .toc-sidebar {
+            position: fixed;
+            left: 0; top: 56px; bottom: 48px;
+            width: 280px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid rgba(0,0,0,0.08);
+            padding: 32px 24px;
+            overflow-y: auto;
+            font-family: 'Lato', sans-serif;
+            z-index: 50;
+        }
+        @media (max-width: 1100px) { .toc-sidebar { display: none; } }
+
+        .toc-header { font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: #998a7a; margin-bottom: 24px; }
+        .toc-item { padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.03); cursor: pointer; font-size: 0.95rem; color: #5f4b32; transition: 0.2s; }
+        .toc-item:hover { color: black; padding-left: 4px; }
+        .toc-item.active { font-weight: 800; color: black; border-left: 3px solid var(--sepia-dark); padding-left: 12px; margin-left: -12px; }
+
+        /* FOOTER PROGRESS */
+        .footer-progress {
+            height: 48px;
+            background: var(--bg-paper);
+            border-top: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.85rem;
+            color: #7c6a54;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            z-index: 100;
+        }
+        
+        .progress-track { flex: 1; height: 6px; background: rgba(0,0,0,0.05); margin: 0 32px; border-radius: 3px; position: relative; cursor: pointer; }
+        .progress-fill { width: 34%; height: 100%; background: var(--sepia-dark); border-radius: 3px; }
+        .marker { position: absolute; width: 2px; height: 10px; background: rgba(0,0,0,0.1); top: -2px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="controls">
+            <span class="icon-btn">☰</span>
+            <div class="book-title">The Great Gatsby <span>by F. Scott Fitzgerald</span></div>
+        </div>
+        <div class="controls">
+            <div class="appearance-menu">
+                <span class="font-btn">A</span>
+                <span class="font-btn" style="font-size: 1.2rem;">A</span>
+            </div>
+            <span class="icon-btn">☽</span>
+            <span class="icon-btn">🔍</span>
+            <span class="icon-btn">🔖</span>
+            <span class="icon-btn">•••</span>
+        </div>
+    </header>
+
+    <aside class="toc-sidebar">
+        <div class="toc-header">Contents</div>
+        <div class="toc-item">Front Matter</div>
+        <div class="toc-item">Chapter I</div>
+        <div class="toc-item">Chapter II</div>
+        <div class="toc-item active">Chapter III</div>
+        <div class="toc-item">Chapter IV</div>
+        <div class="toc-item">Chapter V</div>
+        <div class="toc-item">Chapter VI</div>
+        <div class="toc-item">Chapter VII</div>
+        <div class="toc-item">Chapter VIII</div>
+        <div class="toc-item">Chapter IX</div>
+        <div class="toc-item">About the Author</div>
+    </aside>
+
+    <div class="reader-container">
+        <article class="page-content">
+            <h1>Chapter III</h1>
+            
+            <p>There was music from my neighbor’s house through the summer nights. In his blue gardens men and girls came and went like moths among the whisperings and the champagne and the stars. At high tide in the afternoon I watched his guests diving from the tower of his raft, or taking the sun on the hot sand of his beach while his two motor-boats slit the waters of the Sound, drawing aquaplanes over cataracts of foam.</p>
+            
+            <div class="margin-note" style="top: 250px;">
+                The scale of the parties is established immediately through vivid imagery.
+            </div>
+
+            <p>On week-ends his Rolls-Royce became an omnibus, bearing parties to and from the city between nine in the morning and long past midnight, while his station wagon scampered like a brisk yellow bug to meet all trains. And on Mondays eight servants, including an extra gardener, toiled all day with mops and scrubbing-brushes and hammers and garden-shears, repairing the ravages of the night before.</p>
+
+            <p>Every Friday five crates of oranges and lemons arrived from a fruiterer in New York—every Monday these same oranges and lemons left his back door in a pyramid of pulpless halves. There was a machine in the kitchen which could extract the juice of two hundred oranges in half an hour if a little button was pressed two hundred times by a butler’s thumb.</p>
+
+            <p><span class="highlighted">At least once a fortnight a corps of caterers</span> came down with several hundred feet of canvas and enough colored lights to make a Christmas tree of Gatsby’s enormous garden. On buffet tables, garnished with glistening hors-d’oeuvre, spiced baked hams crowded against salads of harlequin designs and pastry pigs and turkeys bewitched to a dark gold.</p>
+
+            <h2>The Party Begins</h2>
+
+            <p>By seven o’clock the orchestra has arrived, no thin five-piece affair, but a whole pitful of oboes and trombones and saxophones and viols and cornets and piccolos, and low and high drums. The last swimmers have come in from the beach now and are dressing up-stairs; the cars from New York are parked five deep in the drive, and already the halls and salons and verandas are gaudy with primary colors, and hair shorn in strange new ways, and shawls beyond the dreams of Castile.</p>
+            
+            <p>I believe that on the first night I went to Gatsby’s house I was one of the few guests who had actually been invited. People were not invited—they went there. They got into automobiles which bore them out to Long Island, and somehow they ended up at Gatsby’s door. Once there they were introduced by somebody who knew Gatsby, and after that they conducted themselves according to the rules of behavior associated with an amusement park. Sometimes they came and went without having met Gatsby at all, came for the party with a simplicity of heart that was its own ticket of admission.</p>
+
+            <p>I had been actually invited. A chauffeur in a uniform of robin’s-egg blue crossed my lawn that Saturday morning with a surprisingly formal note from his employer: the honor would be entirely Gatsby’s, it said, if I would attend his “little party” that night. He had seen me several times, and had intended to call on me long before, but a peculiar combination of circumstances had prevented it—signed Jay Gatsby, in a majestic hand.</p>
+        </article>
+    </div>
+
+    <footer class="footer-progress">
+        <div>Chapter 3 of 9</div>
+        <div class="progress-track">
+            <div class="progress-fill"></div>
+            <div class="marker" style="left: 11%;"></div>
+            <div class="marker" style="left: 22%;"></div>
+            <div class="marker" style="left: 33%;"></div>
+            <div class="marker" style="left: 44%;"></div>
+            <div class="marker" style="left: 55%;"></div>
+            <div class="marker" style="left: 66%;"></div>
+            <div class="marker" style="left: 77%;"></div>
+            <div class="marker" style="left: 88%;"></div>
+        </div>
+        <div>Page 42 • 34% Complete</div>
+    </footer>
+
+</body>
+</html>

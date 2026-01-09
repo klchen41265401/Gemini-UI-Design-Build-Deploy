@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 89: AI Image Generator (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0b0f19;
+            --bg-panel: #151a28;
+            --primary: #6366f1;
+            --accent: #ec4899;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --border: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR (HISTORY) */
+        .sidebar {
+            width: 80px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            flex-shrink: 0;
+        }
+        
+        .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--accent)); border-radius: 10px; margin-bottom: 30px; }
+        
+        .thumb-nav { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding: 0 10px; width: 100%; }
+        .nav-thumb { width: 50px; height: 50px; border-radius: 8px; background: #333; cursor: pointer; border: 2px solid transparent; transition: 0.2s; position: relative; }
+        .nav-thumb:hover { border-color: var(--primary); }
+        .nav-thumb.active { border-color: var(--accent); box-shadow: 0 0 15px rgba(236, 72, 153, 0.4); }
+        .nav-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+
+        /* MAIN AREA */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* GALLERY GRID */
+        .gallery-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding-bottom: 120px; /* Space for input bar */
+        }
+
+        .img-card {
+            background: var(--bg-panel);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            position: relative;
+            transition: 0.2s;
+        }
+        .img-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+        
+        .card-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
+        
+        .card-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            padding: 20px 16px 16px;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .img-card:hover .card-overlay { opacity: 1; }
+        
+        .prompt-text { font-size: 0.8rem; color: #ddd; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
+        .card-actions { display: flex; gap: 8px; }
+        .action-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 8px; font-size: 0.7rem; color: white; cursor: pointer; }
+        .action-btn:hover { background: rgba(255,255,255,0.2); }
+
+        /* INPUT BAR */
+        .input-bar-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(transparent, var(--bg-dark) 20%);
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+        }
+        
+        .input-box {
+            width: 100%;
+            max-width: 900px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: auto;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+        }
+
+        .prompt-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            height: 50px;
+        }
+        .prompt-input::placeholder { color: var(--text-sub); }
+
+        .controls-row { display: flex; justify-content: space-between; align-items: center; }
+        
+        .style-pills { display: flex; gap: 8px; }
+        .pill { background: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; color: var(--text-sub); cursor: pointer; border: 1px solid transparent; }
+        .pill:hover { background: rgba(255,255,255,0.1); color: white; }
+        .pill.active { background: rgba(99, 102, 241, 0.2); color: var(--primary); border-color: var(--primary); }
+
+        .generate-btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .generate-btn:hover { filter: brightness(1.1); transform: scale(1.02); }
+
+        /* RIGHT SIDEBAR (SETTINGS) */
+        .settings-panel {
+            width: 280px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .panel-title { font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-sub); margin-bottom: 12px; }
+        
+        .setting-group { margin-bottom: 20px; }
+        .setting-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; font-weight: 600; }
+        
+        .slider { width: 100%; -webkit-appearance: none; height: 4px; background: #333; border-radius: 2px; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--text-main); border-radius: 50%; cursor: pointer; }
+
+        .ratio-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .ratio-btn { background: #0b0f19; border: 1px solid var(--border); padding: 8px; text-align: center; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
+        .ratio-btn.active { border-color: var(--primary); background: rgba(99, 102, 241, 0.1); }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo-icon"></div>
+        <div class="thumb-nav">
+            <div class="nav-thumb active"><img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=100&q=80"></div>
+            <div class="nav-thumb"><img src="https://images.unsplash.com/photo-1634986666676-ec8fd927c23d?auto=format&fit=crop&w=100&q=80"></div>
+            <div class="nav-thumb"><img src="https://images.unsplash.com/photo-1614728853913-1e22ba61d527?auto=format&fit=crop&w=100&q=80"></div>
+            <div class="nav-thumb"><img src="https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&w=100&q=80"></div>
+            <div class="nav-thumb"><img src="https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=100&q=80"></div>
+            <div class="nav-thumb"><img src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?auto=format&fit=crop&w=100&q=80"></div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="gallery-scroll">
+            
+            <!-- Result 1 -->
+            <div class="img-card">
+                <img class="card-img" src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                <div class="card-overlay">
+                    <div class="prompt-text">cyberpunk city street, neon lights, raining, reflections, 8k render, octane render</div>
+                    <div class="card-actions">
+                        <button class="action-btn">Upscale</button>
+                        <button class="action-btn">Variations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result 2 -->
+            <div class="img-card">
+                <img class="card-img" src="https://images.unsplash.com/photo-1633412802994-5c058f151b66?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                <div class="card-overlay">
+                    <div class="prompt-text">abstract 3d fluid shapes, glass material, iridescent colors, studio lighting</div>
+                    <div class="card-actions">
+                        <button class="action-btn">Upscale</button>
+                        <button class="action-btn">Variations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result 3 -->
+            <div class="img-card">
+                <img class="card-img" src="https://images.unsplash.com/photo-1614850523296-d8c1af93d400?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                <div class="card-overlay">
+                    <div class="prompt-text">minimalist landscape, pastel colors, gradient sky, low poly style</div>
+                    <div class="card-actions">
+                        <button class="action-btn">Upscale</button>
+                        <button class="action-btn">Variations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result 4 -->
+            <div class="img-card">
+                <img class="card-img" src="https://images.unsplash.com/photo-1637858868799-7f26a0640eb6?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                <div class="card-overlay">
+                    <div class="prompt-text">futuristic architecture, white concrete, brutalist, plants, sunny day</div>
+                    <div class="card-actions">
+                        <button class="action-btn">Upscale</button>
+                        <button class="action-btn">Variations</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More Results for Density -->
+            <div class="img-card"><img class="card-img" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"><div class="card-overlay"><div class="prompt-text">oil painting, portrait of a woman, renaissance style</div><div class="card-actions"><button class="action-btn">Upscale</button></div></div></div>
+            <div class="img-card"><img class="card-img" src="https://images.unsplash.com/photo-1634986666676-ec8fd927c23d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"><div class="card-overlay"><div class="prompt-text">isometric room, 3d render, cute, pastel colors</div><div class="card-actions"><button class="action-btn">Upscale</button></div></div></div>
+            <div class="img-card"><img class="card-img" src="https://images.unsplash.com/photo-1614728853913-1e22ba61d527?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"><div class="card-overlay"><div class="prompt-text">dark fantasy, forest, fog, mysterious</div><div class="card-actions"><button class="action-btn">Upscale</button></div></div></div>
+            <div class="img-card"><img class="card-img" src="https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80"><div class="card-overlay"><div class="prompt-text">synthwave, sunset, grid, retro 80s</div><div class="card-actions"><button class="action-btn">Upscale</button></div></div></div>
+        </div>
+
+        <div class="input-bar-container">
+            <div class="input-box">
+                <textarea class="prompt-input" placeholder="Describe what you want to see..."></textarea>
+                <div class="controls-row">
+                    <div class="style-pills">
+                        <div class="pill active">Cinematic</div>
+                        <div class="pill">3D Render</div>
+                        <div class="pill">Anime</div>
+                        <div class="pill">Oil Painting</div>
+                        <div class="pill">Concept Art</div>
+                        <div class="pill">Macro</div>
+                    </div>
+                    <button class="generate-btn">Generate</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <aside class="settings-panel">
+        <div class="panel-title">Generation Settings</div>
+        
+        <div class="setting-group">
+            <div class="setting-label"><span>Aspect Ratio</span></div>
+            <div class="ratio-grid">
+                <div class="ratio-btn active">1:1</div>
+                <div class="ratio-btn">16:9</div>
+                <div class="ratio-btn">9:16</div>
+                <div class="ratio-btn">4:3</div>
+                <div class="ratio-btn">3:2</div>
+                <div class="ratio-btn">2:1</div>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <div class="setting-label"><span>Guidance Scale</span> <span>7.5</span></div>
+            <input type="range" class="slider" min="1" max="20" value="75">
+        </div>
+
+        <div class="setting-group">
+            <div class="setting-label"><span>Steps</span> <span>50</span></div>
+            <input type="range" class="slider" min="10" max="150" value="50">
+        </div>
+
+        <div class="setting-group">
+            <div class="setting-label"><span>Negative Prompt</span></div>
+            <textarea style="width: 100%; background: #0b0f19; border: 1px solid var(--border); color: white; border-radius: 6px; padding: 8px; font-size: 0.8rem; resize: none; height: 80px;">blur, low quality, watermark, text, deformed, ugly, bad anatomy</textarea>
+        </div>
+    </aside>
+
+</body>
+</html>

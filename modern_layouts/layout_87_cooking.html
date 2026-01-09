@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 87: Cooking App (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-cream: #fffaf0;
+            --text-dark: #2d2a26;
+            --primary: #ff6b4a;
+            --accent: #94c973;
+            --card-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg-cream); color: var(--text-dark); height: 100vh; overflow: hidden; display: flex; }
+
+        /* COOKING MODE: TABLET LAYOUT */
+        .cook-container {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            grid-template-rows: 80px 1fr 90px;
+        }
+
+        /* HEADER */
+        .top-bar {
+            grid-column: 1 / span 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            background: white;
+            border-bottom: 2px solid #eee;
+            z-index: 10;
+        }
+        .back-btn { font-weight: 700; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 1.1rem; }
+        .recipe-title { font-family: 'DM Serif Display', serif; font-size: 1.8rem; }
+        .voice-control { background: #f0f0f0; padding: 10px 20px; border-radius: 30px; display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+        .voice-dot { width: 12px; height: 12px; background: red; border-radius: 50%; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        /* LEFT: INGREDIENTS */
+        .ingredients-panel {
+            grid-row: 2;
+            background: white;
+            border-right: 2px solid #eee;
+            padding: 40px;
+            overflow-y: auto;
+        }
+        .section-head { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-bottom: 24px; color: var(--primary); border-bottom: 2px solid #f5f5f5; padding-bottom: 10px; }
+        
+        .ing-group-title { font-weight: 700; text-transform: uppercase; font-size: 0.8rem; color: #999; margin: 20px 0 10px; letter-spacing: 1px; }
+
+        .ing-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid #f5f5f5;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .check-circle { width: 28px; height: 28px; border: 2px solid #ddd; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+        .ing-item.checked .check-circle { background: var(--accent); border-color: var(--accent); position: relative; }
+        .ing-item.checked .check-circle::after { content: '✓'; color: white; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 700; font-size: 0.9rem; }
+        .ing-item.checked .ing-text { text-decoration: line-through; opacity: 0.5; }
+        
+        .ing-qty { font-weight: 800; color: var(--primary); font-size: 1.1rem; margin-right: 6px; }
+        .ing-text { font-size: 1.1rem; line-height: 1.4; }
+
+        /* RIGHT: STEPS */
+        .steps-panel {
+            grid-row: 2;
+            padding: 60px 80px;
+            overflow-y: auto;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        .step-card {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 3px solid transparent;
+            transition: 0.3s;
+            position: relative;
+        }
+        .step-card.active { border-color: var(--primary); transform: scale(1.02); box-shadow: 0 15px 40px rgba(255, 107, 74, 0.15); z-index: 10; }
+        
+        .step-num { font-size: 1rem; font-weight: 800; color: #aaa; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 16px; }
+        .step-text { font-size: 1.6rem; line-height: 1.5; font-family: 'DM Serif Display', serif; }
+        
+        .step-img-box { margin-top: 20px; border-radius: 12px; overflow: hidden; width: 100%; height: 300px; background: #eee; }
+        .step-img { width: 100%; height: 100%; object-fit: cover; }
+
+        .timer-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff0eb;
+            color: var(--primary);
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 700;
+            margin-top: 24px;
+            cursor: pointer;
+            border: 2px solid #ffddd6;
+            font-size: 1.1rem;
+            transition: 0.2s;
+        }
+        .timer-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .tip-box { background: #f0f7ff; padding: 20px; border-radius: 16px; margin-top: 24px; display: flex; gap: 16px; font-size: 1rem; color: #005f9e; line-height: 1.5; }
+
+        /* FOOTER NAV */
+        .bottom-nav {
+            grid-column: 1 / span 2;
+            background: white;
+            border-top: 2px solid #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 60px;
+            z-index: 10;
+        }
+        .nav-arrow { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #ddd; display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; color: #aaa; transition: 0.2s; }
+        .nav-arrow:hover { border-color: var(--text-dark); color: var(--text-dark); background: #f9f9f9; }
+        
+        .progress-dots { display: flex; gap: 12px; }
+        .dot { width: 12px; height: 12px; background: #ddd; border-radius: 50%; transition: 0.2s; }
+        .dot.active { background: var(--primary); transform: scale(1.4); }
+        .dot.completed { background: var(--accent); }
+
+    </style>
+</head>
+<body>
+
+    <div class="cook-container">
+        
+        <header class="top-bar">
+            <div class="back-btn">✕ Close</div>
+            <div class="recipe-title">Rustic Tomato Basil Soup</div>
+            <div class="voice-control"><div class="voice-dot"></div> Voice Active</div>
+        </header>
+
+        <aside class="ingredients-panel">
+            <div class="section-head">Ingredients</div>
+            
+            <div class="ing-group-title">Produce</div>
+            <div class="ing-item checked">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">1</span> Yellow Onion, large, chopped</div>
+            </div>
+            <div class="ing-item checked">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">4 cloves</span> Garlic, minced</div>
+            </div>
+            <div class="ing-item">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">1/2 cup</span> Fresh Basil leaves, torn</div>
+            </div>
+
+            <div class="ing-group-title">Pantry</div>
+            <div class="ing-item checked">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">2 tbsp</span> Extra Virgin Olive Oil</div>
+            </div>
+            <div class="ing-item">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">2 cans (28oz)</span> Whole Peeled San Marzano Tomatoes</div>
+            </div>
+            <div class="ing-item">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">2 cups</span> Vegetable Broth (low sodium)</div>
+            </div>
+            <div class="ing-item">
+                <div class="check-circle"></div>
+                <div class="ing-text"><span class="ing-qty">1 tsp</span> Sugar (optional)</div>
+            </div>
+        </aside>
+
+        <main class="steps-panel">
+            <div class="step-card">
+                <div class="step-num">Step 1</div>
+                <div class="step-text">Heat the olive oil in a large pot or dutch oven over medium heat. Add the chopped onion and cook until translucent and soft, about 5 minutes.</div>
+                <div class="step-img-box"><img class="step-img" src="https://images.unsplash.com/photo-1615486511484-92e172cc4fe0?auto=format&fit=crop&w=600&q=80"></div>
+                <div class="timer-btn">⏱ Start 5:00</div>
+            </div>
+
+            <div class="step-card active">
+                <div class="step-num">Step 2</div>
+                <div class="step-text">Stir in the minced garlic and cook for another minute until fragrant. Be careful not to burn it!</div>
+                <div class="timer-btn">⏱ Start 1:00</div>
+                <div class="tip-box">
+                    <span style="font-size:1.5rem">💡</span> <span><strong>Chef's Tip:</strong> If the garlic starts browning too fast, reduce the heat instantly or add a splash of broth to cool the pan. Burnt garlic makes the soup bitter.</span>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-num">Step 3</div>
+                <div class="step-text">Pour in the tomatoes (with their juices) and vegetable broth. Break up the tomatoes with a wooden spoon. Bring to a simmer, then reduce heat and cook for 20 minutes to let flavors meld.</div>
+                <div class="step-img-box"><img class="step-img" src="https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=600&q=80"></div>
+                <div class="timer-btn">⏱ Start 20:00</div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-num">Step 4</div>
+                <div class="step-text">Remove from heat. Stir in the fresh basil. Use an immersion blender to puree the soup until smooth (or leave it chunky if you prefer). Season with salt and pepper to taste.</div>
+            </div>
+        </main>
+
+        <footer class="bottom-nav">
+            <div class="nav-arrow">←</div>
+            <div class="progress-dots">
+                <div class="dot completed"></div>
+                <div class="dot active"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+            <div class="nav-arrow" style="background:var(--text-dark); color:white; border-color:var(--text-dark)">→</div>
+        </footer>
+
+    </div>
+
+</body>
+</html>

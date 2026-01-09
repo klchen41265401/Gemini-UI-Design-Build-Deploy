@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 60: Invoice Generator (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f3f4f6;
+            --paper: #ffffff;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --accent: #2563eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR (CONTROLS) */
+        .controls-panel {
+            width: 340px;
+            background: white;
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        
+        .control-group h3 { font-size: 0.85rem; font-weight: 700; margin-bottom: 16px; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-wrapper { margin-bottom: 16px; }
+        .label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; }
+        .input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; outline: none; background: #f9fafb; transition: 0.2s; }
+        .input:focus { border-color: var(--accent); background: white; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        .item-editor { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #fcfcfc; }
+        .remove-item { color: #ef4444; font-size: 0.75rem; font-weight: 700; cursor: pointer; float: right; margin-bottom: 8px; }
+
+        .btn-row { display: flex; gap: 12px; margin-top: auto; padding-top: 24px; border-top: 1px solid var(--border); }
+        .btn { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; border: 1px solid var(--border); background: white; text-align: center; transition: 0.2s; }
+        .btn:hover { background: #f9fafb; border-color: #d1d5db; }
+        .btn-primary { background: var(--accent); color: white; border: none; }
+        .btn-primary:hover { background: #1d4ed8; }
+
+        /* PREVIEW AREA */
+        .preview-area {
+            flex: 1;
+            padding: 60px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            background: #e5e7eb;
+        }
+
+        .invoice-paper {
+            width: 840px;
+            min-height: 1100px;
+            background: white;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            padding: 80px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .inv-header { display: flex; justify-content: space-between; margin-bottom: 60px; }
+        .inv-title { font-size: 3rem; font-weight: 900; letter-spacing: -2px; color: var(--text-main); }
+        .inv-number { font-family: 'Space Mono', monospace; color: var(--text-sub); font-size: 1.1rem; margin-top: 8px; font-weight: 700; }
+        
+        .logo-placeholder { width: 100px; height: 100px; background: #f3f4f6; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 0.9rem; border: 2px dashed #d1d5db; font-weight: 700; }
+
+        .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-bottom: 60px; }
+        .box-title { font-size: 0.75rem; font-weight: 800; color: var(--text-sub); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 1px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+        .box-content { font-size: 1rem; line-height: 1.6; color: #374151; }
+
+        /* TABLE */
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 60px; }
+        .items-table th { text-align: left; padding: 16px 0; border-bottom: 2px solid var(--text-main); font-size: 0.75rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; letter-spacing: 1px; }
+        .items-table td { padding: 20px 0; border-bottom: 1px solid var(--border); font-size: 1rem; }
+        .items-table td.qty, .items-table td.price, .items-table td.total { text-align: right; font-family: 'Space Mono', monospace; font-weight: 700; }
+        
+        .totals-section { display: flex; justify-content: flex-end; }
+        .totals-box { width: 320px; }
+        .total-row { display: flex; justify-content: space-between; padding: 10px 0; font-size: 1rem; color: #4b5563; }
+        .total-row.final { border-top: 3px solid var(--text-main); margin-top: 12px; padding-top: 20px; font-weight: 900; font-size: 1.5rem; color: var(--text-main); }
+
+        /* FOOTER INFO */
+        .notes-section { margin-top: auto; padding-top: 60px; }
+        .notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .notes-text { font-size: 0.85rem; color: var(--text-sub); line-height: 1.6; }
+        
+        /* Status Watermark */
+        .status-stamp { position: absolute; top: 300px; right: 80px; transform: rotate(15deg); border: 6px solid #10b981; color: #10b981; padding: 10px 30px; font-size: 2.5rem; font-weight: 900; border-radius: 12px; opacity: 0.15; pointer-events: none; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="controls-panel">
+        <div class="control-group">
+            <h3>Invoice Header</h3>
+            <div class="input-wrapper"><label class="label">Invoice #</label><input class="input" value="INV-2026-0042"></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                <div class="input-wrapper"><label class="label">Date</label><input class="input" type="date" value="2026-01-08"></div>
+                <div class="input-wrapper"><label class="label">Due Date</label><input class="input" type="date" value="2026-01-22"></div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Bill To</h3>
+            <div class="input-wrapper"><label class="label">Client Name</label><input class="input" value="Acme Digital Solutions"></div>
+            <div class="input-wrapper"><label class="label">Address</label><input class="input" value="456 Innovation Way, Ste 200"></div>
+            <div class="input-wrapper"><label class="label">Email</label><input class="input" value="billing@acme.com"></div>
+        </div>
+
+        <div class="control-group">
+            <h3>Line Items</h3>
+            <div class="item-editor">
+                <span class="remove-item">REMOVE</span>
+                <div class="input-wrapper"><label class="label">Description</label><input class="input" value="Product Strategy & Discovery"></div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                    <div class="input-wrapper"><label class="label">Qty</label><input class="input" type="number" value="1"></div>
+                    <div class="input-wrapper"><label class="label">Rate</label><input class="input" type="number" value="4500"></div>
+                </div>
+            </div>
+            <button class="btn" style="width:100%; border-style:dashed;">+ Add New Item</button>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn">Settings</button>
+            <button class="btn btn-primary">Download PDF</button>
+        </div>
+    </aside>
+
+    <main class="preview-area">
+        <div class="invoice-paper">
+            <div class="status-stamp">PAID</div>
+            
+            <div class="inv-header">
+                <div>
+                    <div class="inv-title">INVOICE</div>
+                    <div class="inv-number">#INV-2026-0042</div>
+                </div>
+                <div class="logo-placeholder">NexusDesign</div>
+            </div>
+
+            <div class="inv-grid">
+                <div>
+                    <div class="box-title">Bill From</div>
+                    <div class="box-content">
+                        <strong>Nexus Design Studio LLC</strong><br>
+                        123 Creative Ave, Loft 4<br>
+                        San Francisco, CA 94103<br>
+                        VAT ID: US99283102<br>
+                        hello@nexus.design
+                    </div>
+                </div>
+                <div>
+                    <div class="box-title">Bill To</div>
+                    <div class="box-content">
+                        <strong>Acme Digital Solutions</strong><br>
+                        456 Innovation Way, Ste 200<br>
+                        New York, NY 10001<br>
+                        ATTN: Sarah Jenkins<br>
+                        sarah@acme.com
+                    </div>
+                </div>
+            </div>
+
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50%;">Description</th>
+                        <th style="text-align: right;">Qty</th>
+                        <th style="text-align: right;">Price</th>
+                        <th style="text-align: right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Product Strategy & Discovery</strong><br><span style="color: #6b7280; font-size: 0.85rem;">Market research, user persona definition, and initial architecture planning.</span></td>
+                        <td class="qty">1</td>
+                        <td class="price">$4,500.00</td>
+                        <td class="total">$4,500.00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>UI/UX Design Phase</strong><br><span style="color: #6b7280; font-size: 0.85rem;">High-fidelity mockups for web and mobile (32 screens total).</span></td>
+                        <td class="qty">1</td>
+                        <td class="price">$8,200.00</td>
+                        <td class="total">$8,200.00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>React Frontend Development</strong><br><span style="color: #6b7280; font-size: 0.85rem;">Implementation of core dashboard and auth modules.</span></td>
+                        <td class="qty">80</td>
+                        <td class="price">$150.00</td>
+                        <td class="total">$12,000.00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>API Integration</strong><br><span style="color: #6b7280; font-size: 0.85rem;">Connecting frontend to existing backend services and 3rd party APIs.</span></td>
+                        <td class="qty">40</td>
+                        <td class="price">$150.00</td>
+                        <td class="total">$6,000.00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="totals-section">
+                <div class="totals-box">
+                    <div class="total-row"><span>Subtotal</span><span>$30,700.00</span></div>
+                    <div class="total-row"><span>Discount (10%)</span><span style="color:#ef4444;">-$3,070.00</span></div>
+                    <div class="total-row"><span>Tax (8.5%)</span><span>$2,348.55</span></div>
+                    <div class="total-row final"><span>Total Due</span><span>$29,978.55</span></div>
+                </div>
+            </div>
+
+            <div class="notes-section">
+                <div class="notes-grid">
+                    <div>
+                        <div class="box-title">Terms & Conditions</div>
+                        <p class="notes-text">Please pay within 14 days of receiving this invoice. Late payments are subject to a 2% monthly interest fee. All services are subject to the master service agreement signed on Jan 1, 2026.</p>
+                    </div>
+                    <div>
+                        <div class="box-title">Payment Methods</div>
+                        <p class="notes-text">
+                            <strong>ACH / Wire Transfer</strong><br>
+                            Bank: Silicon Valley Bank<br>
+                            Account: 1234-5678-9012<br>
+                            Routing: 091000019
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

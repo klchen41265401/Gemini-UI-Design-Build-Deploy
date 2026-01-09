@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 14: Social Network (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #000000;
+            --bg-card: #16181c;
+            --border: #2f3336;
+            --text-main: #e7e9ea;
+            --text-muted: #71767b;
+            --accent: #1d9bf0;
+            --accent-hover: #1a8cd8;
+            --danger: #f91880;
+            --success: #00ba7c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; overflow-y: hidden; }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 275px 600px 350px;
+            gap: 0;
+            height: 100vh;
+            justify-content: center;
+        }
+
+        /* LEFT SIDEBAR */
+        .sidebar-left {
+            padding: 10px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+        }
+        
+        .logo { font-size: 2rem; margin-bottom: 20px; padding-left: 10px; }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 12px 15px;
+            border-radius: 30px;
+            font-size: 1.25rem;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+            width: fit-content;
+        }
+        .nav-item:hover { background: rgba(231, 233, 234, 0.1); }
+        .nav-item.active { font-weight: 700; }
+        .nav-icon { width: 26px; height: 26px; border: 2px solid var(--text-main); border-radius: 6px; display:flex; align-items:center; justify-content:center; font-size: 0.8rem; }
+
+        .btn-tweet {
+            background: var(--accent);
+            color: white;
+            border: none;
+            width: 90%;
+            padding: 15px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 10px rgba(29, 155, 240, 0.3);
+        }
+        .btn-tweet:hover { background: var(--accent-hover); }
+
+        .user-mini-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 30px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+        .user-mini-profile:hover { background: rgba(231, 233, 234, 0.1); }
+        .avatar { width: 40px; height: 40px; background: #555; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+        /* MIDDLE FEED */
+        .feed-container {
+            border-right: 1px solid var(--border);
+            overflow-y: scroll;
+            scrollbar-width: none;
+        }
+        .feed-container::-webkit-scrollbar { display: none; }
+
+        .feed-header {
+            position: sticky;
+            top: 0;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+        .header-tabs { display: flex; }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px 0;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            position: relative;
+        }
+        .tab:hover { background: rgba(255,255,255,0.03); }
+        .tab.active { color: var(--text-main); font-weight: 700; }
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* Composer */
+        .composer { padding: 16px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; }
+        .composer-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            padding: 10px 0;
+            outline: none;
+            resize: none;
+            font-family: inherit;
+            min-height: 60px;
+        }
+        .composer-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+        .action-icons { display: flex; gap: 16px; color: var(--accent); }
+        .icon-btn { cursor: pointer; width: 20px; height: 20px; border: 1px solid var(--accent); border-radius: 4px; }
+
+        /* Post Styles */
+        .post {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .post:hover { background: rgba(255,255,255,0.03); }
+        
+        .post-content { flex: 1; }
+        .post-meta { display: flex; gap: 5px; color: var(--text-muted); font-size: 0.95rem; margin-bottom: 4px; }
+        .post-name { font-weight: 700; color: var(--text-main); }
+        .post-handle { color: var(--text-muted); }
+        .post-text { margin-bottom: 12px; font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+        .hashtag { color: var(--accent); }
+        
+        .media-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        .media-item {
+            aspect-ratio: 16/9;
+            background: #333;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        .alt-badge {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .post-actions { display: flex; justify-content: space-between; max-width: 450px; color: var(--text-muted); font-size: 0.9rem; }
+        .p-action { display: flex; align-items: center; gap: 8px; transition: 0.2s; cursor: pointer; group: hover; }
+        .p-action:hover.reply { color: var(--accent); }
+        .p-action:hover.repost { color: var(--success); }
+        .p-action:hover.like { color: var(--danger); }
+        .action-symbol { width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; }
+
+        /* THREAD / NESTED COMMENTS */
+        .thread-line { width: 2px; background: #333; margin-left: 20px; flex-shrink: 0; }
+        .comment-block { margin-top: 10px; }
+        .comment { display: flex; gap: 12px; margin-top: 12px; }
+
+        /* RIGHT SIDEBAR */
+        .sidebar-right {
+            padding: 20px 30px;
+            overflow-y: auto;
+        }
+
+        .search-box {
+            background: var(--bg-card);
+            border-radius: 30px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            position: sticky;
+            top: 0;
+            border: 1px solid transparent;
+        }
+        .search-box:focus-within { border-color: var(--accent); background: black; }
+        .search-input { background: transparent; border: none; color: white; outline: none; width: 100%; font-size: 1rem; }
+
+        .trend-card, .follow-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .card-title { font-weight: 800; font-size: 1.25rem; margin-bottom: 16px; }
+        
+        .trend-item { padding: 12px 0; cursor: pointer; transition: 0.2s; }
+        .trend-item:hover { background: rgba(255,255,255,0.03); }
+        .trend-meta { font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+        .trend-name { font-weight: 700; margin: 2px 0; font-size: 1rem; }
+
+        .follow-item { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .follow-info { flex: 1; min-width: 0; }
+        .btn-follow { background: white; color: black; border: none; font-weight: 700; padding: 6px 16px; border-radius: 20px; cursor: pointer; }
+
+        /* DOM WEIGHT INJECTION */
+        .dummy-line { height: 10px; background: #333; margin-bottom: 6px; border-radius: 4px; }
+        .dummy-block { background: #222; height: 100px; border-radius: 8px; margin-top: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="layout-grid">
+        <!-- LEFT NAV -->
+        <header class="sidebar-left">
+            <div>
+                <div class="logo">⚡</div>
+                <nav>
+                    <div class="nav-item active"><div class="nav-icon">H</div> Home</div>
+                    <div class="nav-item"><div class="nav-icon">E</div> Explore</div>
+                    <div class="nav-item"><div class="nav-icon">N</div> Notifications <span style="background: var(--accent); font-size: 0.75rem; padding: 2px 6px; border-radius: 10px; color: white;">12</span></div>
+                    <div class="nav-item"><div class="nav-icon">M</div> Messages</div>
+                    <div class="nav-item"><div class="nav-icon">G</div> Grok</div>
+                    <div class="nav-item"><div class="nav-icon">L</div> Lists</div>
+                    <div class="nav-item"><div class="nav-icon">B</div> Bookmarks</div>
+                    <div class="nav-item"><div class="nav-icon">C</div> Communities</div>
+                    <div class="nav-item"><div class="nav-icon">P</div> Premium</div>
+                    <div class="nav-item"><div class="nav-icon">Pr</div> Profile</div>
+                    <div class="nav-item"><div class="nav-icon">Mo</div> More</div>
+                </nav>
+                <button class="btn-tweet">Post</button>
+            </div>
+
+            <div class="user-mini-profile">
+                <div class="avatar" style="background: #444;"></div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 700;">MyUser</div>
+                    <div style="color: var(--text-muted);">@myuser_handle</div>
+                </div>
+                <div style="font-weight: 900;">...</div>
+            </div>
+        </header>
+
+        <!-- MAIN FEED -->
+        <main class="feed-container">
+            <div class="feed-header">
+                <div style="padding: 16px; font-weight: 700; font-size: 1.25rem;">Home</div>
+                <div class="header-tabs">
+                    <div class="tab active">For You</div>
+                    <div class="tab">Following</div>
+                    <div class="tab">Engineering</div>
+                    <div class="tab">Design</div>
+                </div>
+            </div>
+
+            <div class="composer">
+                <div class="avatar" style="background: #444;"></div>
+                <div style="flex: 1;">
+                    <textarea class="composer-input" placeholder="What is happening?!"></textarea>
+                    <div style="color: var(--accent); font-size: 0.9rem; font-weight: 600; margin-bottom: 10px;">
+                        Everyone can reply
+                    </div>
+                    <div class="composer-actions">
+                        <div class="action-icons">
+                            <div class="icon-btn"></div> <!-- Image -->
+                            <div class="icon-btn"></div> <!-- Gif -->
+                            <div class="icon-btn"></div> <!-- Poll -->
+                            <div class="icon-btn"></div> <!-- Emoji -->
+                            <div class="icon-btn"></div> <!-- Schedule -->
+                            <div class="icon-btn"></div> <!-- Location -->
+                        </div>
+                        <button style="background: var(--accent); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 700; opacity: 0.5;">Post</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate 20 Heavy Posts -->
+            <!-- POST 1 -->
+            <div class="post">
+                <div class="avatar" style="background: #777;"></div>
+                <div class="post-content">
+                    <div class="post-meta">
+                        <span class="post-name">Tech Insider</span>
+                        <span class="post-icon">✅</span>
+                        <span class="post-handle">@tech_insider • 2h</span>
+                    </div>
+                    <div class="post-text">
+                        The future of web development is here. <span class="hashtag">#WebDev</span> <span class="hashtag">#Coding</span>
+                        <br><br>
+                        We are seeing a massive shift towards server-side rendering and edge computing. Here is a breakdown of the top frameworks in 2026.
+                    </div>
+                    <div class="media-grid">
+                        <div class="media-item" style="background: #222;"><div class="alt-badge">ALT</div></div>
+                        <div class="media-item" style="background: #333;"><div class="alt-badge">ALT</div></div>
+                        <div class="media-item" style="background: #444;"></div>
+                        <div class="media-item" style="background: #555;"></div>
+                    </div>
+                    <div class="post-actions">
+                        <div class="p-action reply"><div class="action-symbol"></div> 45</div>
+                        <div class="p-action repost"><div class="action-symbol"></div> 120</div>
+                        <div class="p-action like"><div class="action-symbol"></div> 2.4K</div>
+                        <div class="p-action share"><div class="action-symbol"></div> 800</div>
+                        <div class="p-action stats"><div class="action-symbol"></div> 1.2M</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- POST 2 (With Comments) -->
+            <div class="post">
+                <div class="avatar" style="background: #e0245e;"></div>
+                <div class="post-content">
+                    <div class="post-meta">
+                        <span class="post-name">Design Daily</span>
+                        <span class="post-handle">@designdaily • 4h</span>
+                    </div>
+                    <div class="post-text">Which UI trend needs to die in 2026? 👇</div>
+                    <div class="post-actions">
+                        <div class="p-action reply"><div class="action-symbol"></div> 5,230</div>
+                        <div class="p-action repost"><div class="action-symbol"></div> 400</div>
+                        <div class="p-action like"><div class="action-symbol"></div> 12K</div>
+                        <div class="p-action share"><div class="action-symbol"></div> </div>
+                    </div>
+                    
+                    <!-- Nested Comments Simulation -->
+                    <div class="comment-block">
+                        <div class="comment">
+                            <div class="avatar" style="width: 30px; height: 30px; background: #1da1f2;"></div>
+                            <div class="post-content">
+                                <div class="post-meta">
+                                    <span class="post-name">User A</span>
+                                    <span class="post-handle">@usera • 3h</span>
+                                </div>
+                                <div class="post-text">Neumorphism. Please. It's an accessibility nightmare.</div>
+                                <div class="post-actions" style="max-width: 300px;">
+                                    <div class="p-action reply"></div>
+                                    <div class="p-action like">1.2K</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="comment">
+                            <div class="avatar" style="width: 30px; height: 30px; background: #17bf63;"></div>
+                            <div class="post-content">
+                                <div class="post-meta">
+                                    <span class="post-name">User B</span>
+                                    <span class="post-handle">@userb • 3h</span>
+                                </div>
+                                <div class="post-text">Glassmorphism is still cool though, right? Right??</div>
+                                <div class="post-actions" style="max-width: 300px;">
+                                    <div class="p-action reply"></div>
+                                    <div class="p-action like">500</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILLER POSTS TO INCREASE DOM -->
+            <!-- Repeating structure 15 times -->
+            <div class="post">
+                <div class="avatar" style="background: #ff7f50;"></div>
+                <div class="post-content">
+                    <div class="post-meta"><span class="post-name">Random Dev</span><span class="post-handle">@random • 5h</span></div>
+                    <div class="post-text">Just deployed to production on a Friday. Wish me luck. 🤞 <span class="hashtag">#yolo</span></div>
+                    <div class="post-actions"><div class="p-action reply"></div><div class="p-action repost"></div><div class="p-action like"></div></div>
+                </div>
+            </div>
+            <div class="post">
+                <div class="avatar" style="background: #20c997;"></div>
+                <div class="post-content">
+                    <div class="post-meta"><span class="post-name">Crypto News</span><span class="post-handle">@crypto • 6h</span></div>
+                    <div class="post-text">Bitcoin hits $100k! 🚀🌕 Is this the top?</div>
+                    <div class="media-grid" style="grid-template-columns: 1fr;">
+                        <div class="media-item" style="height: 200px; background: #111;"></div>
+                    </div>
+                    <div class="post-actions"><div class="p-action reply"></div><div class="p-action repost"></div><div class="p-action like"></div></div>
+                </div>
+            </div>
+            <div class="post">
+                <div class="avatar" style="background: #7950f2;"></div>
+                <div class="post-content">
+                    <div class="post-meta"><span class="post-name">SpaceX Fan</span><span class="post-handle">@starship • 7h</span></div>
+                    <div class="post-text">Starship launch scheduled for tomorrow morning. Weather looks good.</div>
+                    <div class="post-actions"><div class="p-action reply"></div><div class="p-action repost"></div><div class="p-action like"></div></div>
+                </div>
+            </div>
+            <div class="post">
+                <div class="avatar" style="background: #fab005;"></div>
+                <div class="post-content">
+                    <div class="post-meta"><span class="post-name">Foodie</span><span class="post-handle">@eats • 8h</span></div>
+                    <div class="post-text">Best pizza in NYC? Go. 👇</div>
+                    <div class="post-actions"><div class="p-action reply"></div><div class="p-action repost"></div><div class="p-action like"></div></div>
+                </div>
+            </div>
+            <!-- More filler -->
+            <div class="post"><div class="avatar" style="background:#ccc"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 1</span></div><div class="post-text">This is a generated post to increase DOM density.</div></div></div>
+            <div class="post"><div class="avatar" style="background:#bbb"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 2</span></div><div class="post-text">Another post for the layout.</div></div></div>
+            <div class="post"><div class="avatar" style="background:#aaa"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 3</span></div><div class="post-text">Web layout testing in progress.</div></div></div>
+            <div class="post"><div class="avatar" style="background:#999"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 4</span></div><div class="post-text">Adding more nodes to the DOM tree.</div></div></div>
+            <div class="post"><div class="avatar" style="background:#888"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 5</span></div><div class="post-text">Complex layouts require complex HTML.</div></div></div>
+            <div class="post"><div class="avatar" style="background:#777"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 6</span></div><div class="post-text">Scrolling... scrolling...</div></div></div>
+            <div class="post"><div class="avatar" style="background:#666"></div><div class="post-content"><div class="post-meta"><span class="post-name">Bot 7</span></div><div class="post-text">End of the feed filler.</div></div></div>
+
+        </main>
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="sidebar-right">
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="Search">
+            </div>
+
+            <div class="trend-card">
+                <h3 class="card-title">Subscribe to Premium</h3>
+                <p style="font-size: 0.9rem; margin-bottom: 10px; line-height: 1.4;">Subscribe to unlock new features and if eligible, receive a share of ads revenue.</p>
+                <button class="btn-tweet" style="width: auto; padding: 10px 20px; font-size: 0.9rem;">Subscribe</button>
+            </div>
+
+            <div class="trend-card">
+                <h3 class="card-title">Trends for you</h3>
+                <!-- 10 Trends -->
+                <div class="trend-item"><div class="trend-meta"><span>Technology • Trending</span><span>...</span></div><div class="trend-name">#OpenAI</div><div class="trend-meta">124K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Sports • Trending</span><span>...</span></div><div class="trend-name">Super Bowl</div><div class="trend-meta">2.4M posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Coding • Trending</span><span>...</span></div><div class="trend-name">TypeScript</div><div class="trend-meta">54K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Business • Trending</span><span>...</span></div><div class="trend-name">NVIDIA</div><div class="trend-meta">12K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Politics • Trending</span><span>...</span></div><div class="trend-name">Election 2026</div><div class="trend-meta">500K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Entertainment • Trending</span><span>...</span></div><div class="trend-name">Star Wars</div><div class="trend-meta">89K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Music • Trending</span><span>...</span></div><div class="trend-name">Taylor Swift</div><div class="trend-meta">1.1M posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Gaming • Trending</span><span>...</span></div><div class="trend-name">GTA VI</div><div class="trend-meta">300K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Technology • Trending</span><span>...</span></div><div class="trend-name">Apple Vision</div><div class="trend-meta">45K posts</div></div>
+                <div class="trend-item"><div class="trend-meta"><span>Science • Trending</span><span>...</span></div><div class="trend-name">Mars</div><div class="trend-meta">20K posts</div></div>
+                
+                <div class="trend-item" style="color: var(--accent); cursor: pointer; border-bottom: none; padding-bottom: 0;">Show more</div>
+            </div>
+
+            <div class="follow-card">
+                <h3 class="card-title">Who to follow</h3>
+                <div class="follow-item">
+                    <div class="avatar" style="background: #fff; border: 1px solid #ccc;"></div>
+                    <div class="follow-info">
+                        <div style="font-weight: 700;">Google Devs</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">@googledevs</div>
+                    </div>
+                    <button class="btn-follow">Follow</button>
+                </div>
+                <div class="follow-item">
+                    <div class="avatar" style="background: #61dafb;"></div>
+                    <div class="follow-info">
+                        <div style="font-weight: 700;">React</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">@reactjs</div>
+                    </div>
+                    <button class="btn-follow">Follow</button>
+                </div>
+                <div class="follow-item">
+                    <div class="avatar" style="background: #333;"></div>
+                    <div class="follow-info">
+                        <div style="font-weight: 700;">Vercel</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">@vercel</div>
+                    </div>
+                    <button class="btn-follow">Follow</button>
+                </div>
+            </div>
+
+            <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; padding: 0 16px;">
+                Terms of Service Privacy Policy Cookie Policy Accessibility Ads info More ...<br>
+                © 2026 Social Corp.
+            </div>
+        </aside>
+    </div>
+
+</body>
+</html>

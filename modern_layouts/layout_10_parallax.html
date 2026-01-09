@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 10: 3D Parallax</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            background-color: #0d0d0d;
+            height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            perspective: 1px; /* The Magic property */
+            transform-style: preserve-3d;
+        }
+
+        /* 
+           Parallax CSS Principle:
+           TranslateZ pushes elements back.
+           Scale adjusts their size to look "normal" again.
+           Deeper elements move slower.
+        */
+
+        .parallax-wrapper {
+            height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            perspective: 1px;
+        }
+
+        .parallax-group {
+            position: relative;
+            height: 100vh;
+            transform-style: preserve-3d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        /* Depths */
+        .deep {
+            transform: translateZ(-2px) scale(3);
+            z-index: 1;
+        }
+        
+        .mid {
+            transform: translateZ(-1px) scale(2);
+            z-index: 2;
+        }
+
+        .base {
+            transform: translateZ(0);
+            z-index: 3;
+        }
+
+        /* Content Styling */
+        .bg-stars {
+            background-color: #0d0d0d;
+            background-image: radial-gradient(white 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.5;
+        }
+
+        .bg-shape {
+            position: absolute;
+            top: 20%;
+            left: 10%;
+            width: 200px;
+            height: 200px;
+            background: #ff0055;
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+        
+        .bg-shape-2 {
+            position: absolute;
+            bottom: 20%;
+            right: 10%;
+            width: 300px;
+            height: 300px;
+            background: #00aaff;
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            opacity: 0.8;
+        }
+
+        .title-container {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            background: rgba(0,0,0,0.5); /* Legibility */
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+        }
+
+        h1 {
+            font-size: 5rem;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            font-weight: 900;
+        }
+
+        p { font-size: 1.5rem; color: #ccc; }
+
+        .content-block {
+            background: #1a1a1a;
+            color: #fff;
+            padding: 100px 50px;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10; /* Ensure this sits on top */
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+    </style>
+</head>
+<body>
+    <div class="parallax-wrapper">
+        
+        <!-- Group 1: Intro -->
+        <div class="parallax-group">
+            <div class="layer deep bg-stars"></div>
+            <div class="layer mid">
+                <div class="bg-shape"></div>
+                <div class="bg-shape-2"></div>
+            </div>
+            <div class="layer base">
+                <div class="title-container">
+                    <h1>Depth</h1>
+                    <p>Pure CSS Parallax</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Section (No parallax here, just static content) -->
+        <div class="parallax-group" style="height: auto; min-height: 50vh; z-index: 5;">
+             <div class="content-block">
+                 <h2>Immersive Experience</h2>
+                 <p>By using CSS <code>perspective</code> and <code>translateZ</code>, we create a pseudo-3D environment. The background layers move slower than the foreground, creating a feeling of vast distance without needing complex JavaScript libraries.</p>
+                 <br>
+                 <button style="padding: 15px 30px; background: white; border: none; font-weight: bold; cursor: pointer;">EXPLORE MORE</button>
+             </div>
+        </div>
+
+        <!-- Group 2: Outro -->
+        <div class="parallax-group">
+            <div class="layer deep bg-stars" style="background-color: #110011;"></div>
+             <div class="layer mid">
+                <div class="bg-shape" style="top: auto; bottom: 10%; left: 40%; background: #ccff00; width: 150px; height: 150px;"></div>
+            </div>
+            <div class="layer base">
+                <h1 style="font-size: 3rem;">The End</h1>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

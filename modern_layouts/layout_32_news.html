@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 32: News Portal (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700;900&family=Libre+Franklin:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fdfbf7;
+            --border: #dcdcdc;
+            --text-main: #121212;
+            --accent: #c00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Libre Franklin', sans-serif; background: var(--bg); color: var(--text-main); }
+        h1, h2, h3, h4 { font-family: 'Merriweather', serif; }
+
+        /* HEADER */
+        header { border-bottom: 4px double black; padding-bottom: 4px; margin-bottom: 2px; }
+        .top-bar { display: flex; justify-content: space-between; padding: 8px 20px; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid var(--border); letter-spacing: 0.5px; }
+        
+        .masthead { text-align: center; padding: 40px 0; }
+        .brand-name { font-size: 4rem; font-weight: 900; letter-spacing: -2px; margin-bottom: 10px; }
+        .date-line { font-family: 'Libre Franklin', sans-serif; font-size: 0.9rem; font-weight: 700; color: #555; border-top: 1px solid black; border-bottom: 1px solid black; padding: 8px 0; margin: 0 20px; display: flex; justify-content: space-between; }
+
+        .nav-sections { display: flex; justify-content: center; gap: 24px; padding: 12px 0; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; }
+        .nav-link { cursor: pointer; }
+        .nav-link:hover { color: var(--accent); text-decoration: underline; }
+
+        /* GRID LAYOUT */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 200px 1fr 250px;
+            gap: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* LEFT SIDEBAR */
+        .sidebar-left { border-right: 1px solid var(--border); padding-right: 24px; display: flex; flex-direction: column; gap: 24px; }
+        
+        .opinion-block { margin-bottom: 20px; }
+        .author { font-size: 0.75rem; color: var(--accent); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+        .op-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+        .op-excerpt { font-size: 0.9rem; color: #555; line-height: 1.5; }
+
+        /* CENTER MAIN */
+        .main-col { padding: 0 12px; }
+        
+        .hero-story { margin-bottom: 40px; text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 40px; }
+        .hero-img { width: 100%; height: 400px; object-fit: cover; margin-bottom: 16px; }
+        .hero-headline { font-size: 2.8rem; font-weight: 900; line-height: 1.1; margin-bottom: 16px; }
+        .hero-summary { font-size: 1.1rem; line-height: 1.6; color: #333; margin-bottom: 8px; max-width: 80%; margin-left: auto; margin-right: auto; }
+        .byline { font-family: 'Libre Franklin', sans-serif; font-size: 0.8rem; font-weight: 700; color: #666; }
+
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 24px; }
+        .sub-story h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+        .sub-story p { font-size: 0.95rem; line-height: 1.5; color: #444; }
+        .sub-img { width: 100%; height: 200px; object-fit: cover; margin-bottom: 10px; }
+
+        /* RIGHT SIDEBAR */
+        .sidebar-right { border-left: 1px solid var(--border); padding-left: 24px; }
+        
+        .section-header { font-size: 0.85rem; font-weight: 900; text-transform: uppercase; border-bottom: 2px solid black; padding-bottom: 4px; margin-bottom: 16px; }
+        
+        .top-list { display: flex; flex-direction: column; gap: 16px; counter-reset: news-counter; }
+        .list-item { display: flex; gap: 12px; align-items: flex-start; }
+        .list-item::before { counter-increment: news-counter; content: counter(news-counter); font-size: 1.5rem; font-weight: 900; color: #ddd; line-height: 1; }
+        .list-title { font-size: 1rem; font-weight: 700; line-height: 1.3; cursor: pointer; }
+        .list-title:hover { color: var(--accent); }
+
+        .ad-block { margin-top: 40px; background: #eee; height: 250px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #999; letter-spacing: 1px; }
+
+        /* TICKER */
+        .breaking-news { background: black; color: white; padding: 10px; display: flex; gap: 20px; font-size: 0.9rem; font-weight: 700; overflow: hidden; white-space: nowrap; }
+        .ticker-label { color: var(--accent); text-transform: uppercase; }
+
+        /* BOTTOM SECTION */
+        .culture-section { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .culture-card img { width: 100%; height: 150px; object-fit: cover; margin-bottom: 8px; }
+        .culture-tag { font-size: 0.7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+        .culture-title { font-size: 1rem; font-weight: 700; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="top-bar">
+            <div>Thursday, January 8, 2026</div>
+            <div>Today's Paper • Subscribe</div>
+        </div>
+        <div class="masthead">
+            <div class="brand-name">The Daily Chronicle</div>
+            <div class="date-line">
+                <span>Vol. CLXXIV No. 58,921</span>
+                <span>$4.00</span>
+            </div>
+        </div>
+        <nav class="nav-sections">
+            <span class="nav-link">World</span>
+            <span class="nav-link">U.S.</span>
+            <span class="nav-link">Politics</span>
+            <span class="nav-link">N.Y.</span>
+            <span class="nav-link">Business</span>
+            <span class="nav-link">Tech</span>
+            <span class="nav-link">Science</span>
+            <span class="nav-link">Health</span>
+            <span class="nav-link">Opinion</span>
+            <span class="nav-link">Arts</span>
+        </nav>
+    </header>
+
+    <div class="breaking-news">
+        <span class="ticker-label">Breaking:</span> Global markets rally as inflation data shows unexpected drop. • Senate passes historic infrastructure bill. • Space tourism company announces first lunar hotel.
+    </div>
+
+    <div class="grid-container">
+        
+        <!-- LEFT COL: OPINION -->
+        <aside class="sidebar-left">
+            <div class="section-header">Opinion</div>
+            
+            <div class="opinion-block">
+                <div class="author">David Brooks</div>
+                <div class="op-title">The Future of Cities is Vertical</div>
+                <div class="op-excerpt">Why urban sprawl is ending and the age of the mega-tower is beginning.</div>
+            </div>
+            
+            <div class="opinion-block">
+                <div class="author">Maureen Dowd</div>
+                <div class="op-title">What the new AI laws mean for you</div>
+                <div class="op-excerpt">The regulation is here, but is it too late?</div>
+            </div>
+
+            <div class="opinion-block">
+                <div class="author">Paul Krugman</div>
+                <div class="op-title">Economics of the Metaverse</div>
+                <div class="op-excerpt">Virtual goods, real money, and the bubble waiting to burst.</div>
+            </div>
+
+            <div class="opinion-block">
+                <div class="author">Guest Essay</div>
+                <div class="op-title">I lived on Mars for a year</div>
+                <div class="op-excerpt">It wasn't what I expected. The silence is the loudest thing you'll ever hear.</div>
+            </div>
+        </aside>
+
+        <!-- CENTER COL: HERO -->
+        <main class="main-col">
+            <article class="hero-story">
+                <img class="hero-img" src="https://images.unsplash.com/photo-1444653614773-995cb1ef902a?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80">
+                <h1 class="hero-headline">Energy Revolution: Fusion Power Goes Commercial</h1>
+                <p class="hero-summary">In a stunning announcement, scientists confirm the first net-energy fusion reactor is ready for the grid. A new era of clean, limitless energy begins today.</p>
+                <div class="byline">By SARAH JENKINS and MICHAEL ROSS</div>
+            </article>
+
+            <div class="sub-grid">
+                <article class="sub-story">
+                    <img class="sub-img" src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                    <h3>Tech Giants Form New Alliance</h3>
+                    <p>Apple, Google, and Microsoft agree on a universal standard for the metaverse, promising a seamless digital experience across devices.</p>
+                </article>
+                <article class="sub-story">
+                    <img class="sub-img" src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80">
+                    <h3>The End of the Password</h3>
+                    <p>Biometric authentication has officially replaced traditional passwords for 90% of banking services worldwide.</p>
+                </article>
+                <article class="sub-story">
+                    <h3>Climate Goals Met Early?</h3>
+                    <p>New data suggests carbon capture technology is scaling faster than predicted.</p>
+                </article>
+                <article class="sub-story">
+                    <h3>The Rise of Urban Farming</h3>
+                    <p>How skyscrapers are becoming the new breadbaskets of the world.</p>
+                </article>
+            </div>
+        </main>
+
+        <!-- RIGHT COL: MOST POPULAR -->
+        <aside class="sidebar-right">
+            <div class="section-header">Most Popular</div>
+            <div class="top-list">
+                <div class="list-item"><div class="list-title">10 Recipes you must try this winter</div></div>
+                <div class="list-item"><div class="list-title">Why Gen Z is moving back to flip phones</div></div>
+                <div class="list-item"><div class="list-title">Review: The new electric Porsche 911</div></div>
+                <div class="list-item"><div class="list-title">Is coffee actually good for you? New study says yes.</div></div>
+                <div class="list-item"><div class="list-title">Real estate prices in NYC drop for first time in decade</div></div>
+                <div class="list-item"><div class="list-title">The best books of 2025</div></div>
+                <div class="list-item"><div class="list-title">How to sleep better</div></div>
+            </div>
+
+            <div class="ad-block">ADVERTISEMENT</div>
+        </aside>
+
+    </div>
+
+    <div class="culture-section">
+        <div class="section-header" style="grid-column: span 4; border:none; margin-bottom:0;">Culture & Lifestyle</div>
+        <div class="culture-card">
+            <img src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80">
+            <div class="culture-tag">Art</div>
+            <div class="culture-title">The new Louvre exhibit is mind-bending</div>
+        </div>
+        <div class="culture-card">
+            <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80">
+            <div class="culture-tag">Music</div>
+            <div class="culture-title">Why vinyl sales are at an all-time high</div>
+        </div>
+        <div class="culture-card">
+            <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80">
+            <div class="culture-tag">Food</div>
+            <div class="culture-title">The best pizza in Chicago</div>
+        </div>
+        <div class="culture-card">
+            <img src="https://images.unsplash.com/photo-1503220317375-aaad6143d41b?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80">
+            <div class="culture-tag">Travel</div>
+            <div class="culture-title">Hidden gems in Kyoto</div>
+        </div>
+    </div>
+
+</body>
+</html>

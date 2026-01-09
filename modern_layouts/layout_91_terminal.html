@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 91: Terminal Portfolio (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0c0c;
+            --text: #cccccc;
+            --green: #00ff00;
+            --blue: #55b5db;
+            --prompt: #ff5555;
+            --cursor: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Fira Code', monospace; background: var(--bg); color: var(--text); padding: 20px; font-size: 14px; line-height: 1.5; }
+
+        .terminal { max-width: 900px; margin: 0 auto; }
+
+        .command-line { margin-bottom: 10px; display: flex; }
+        .prompt { color: var(--green); margin-right: 10px; font-weight: 700; }
+        .cmd { color: var(--text); }
+        .cursor { display: inline-block; width: 8px; height: 16px; background: var(--cursor); animation: blink 1s step-end infinite; vertical-align: middle; margin-left: 2px; }
+        
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .output { margin-bottom: 20px; color: #a8a8a8; white-space: pre-wrap; }
+        
+        .ascii-art { color: var(--blue); font-weight: 700; margin-bottom: 30px; line-height: 1.2; }
+        
+        .table-row { display: flex; }
+        .col-key { width: 150px; color: var(--blue); }
+        .col-val { flex: 1; }
+
+        .link { color: var(--green); text-decoration: underline; cursor: pointer; }
+        .comment { color: #555; font-style: italic; }
+
+        .skill-bar { display: inline-block; width: 200px; height: 10px; background: #333; position: relative; margin-left: 10px; top: 1px; }
+        .skill-fill { height: 100%; background: var(--green); }
+
+    </style>
+</head>
+<body>
+
+    <div class="terminal">
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">./welcome.sh</span>
+        </div>
+
+        <div class="output">
+<div class="ascii-art">
+  _    _      _ _       
+ | |  | |    | | |      
+ | |__| | ___| | | ___  
+ |  __  |/ _ \ | |/ _ \ 
+ | |  | |  __/ | | (_) |
+ |_|  |_|\___|_|_|\___/ 
+</div>
+Welcome to the terminal interface v2.0.4
+System ready. Type 'help' for available commands.
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">cat about.txt</span>
+        </div>
+
+        <div class="output">
+Full Name:    Alex Dev
+Role:         Senior Full Stack Engineer
+Location:     San Francisco, CA (Remote)
+Status:       <span style="color: var(--green);">[AVAILABLE FOR HIRE]</span>
+
+I build accessible, pixel-perfect, and performant web applications.
+Specializing in React, Node.js, and Cloud Architecture.
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">ls -la ./skills</span>
+        </div>
+
+        <div class="output">
+total 8
+drwxr-xr-x  5 alex  staff  160 Jan 8 10:00 .
+drwxr-xr-x  8 alex  staff  256 Jan 8 09:00 ..
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 JavaScript <span class="skill-bar"><span class="skill-fill" style="width: 95%;"></span></span> 95%
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 React      <span class="skill-bar"><span class="skill-fill" style="width: 90%;"></span></span> 90%
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 Node.js    <span class="skill-bar"><span class="skill-fill" style="width: 85%;"></span></span> 85%
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 Python     <span class="skill-bar"><span class="skill-fill" style="width: 70%;"></span></span> 70%
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 Docker     <span class="skill-bar"><span class="skill-fill" style="width: 60%;"></span></span> 60%
+-rw-r--r--  1 alex  staff   42 Jan 5 14:00 AWS        <span class="skill-bar"><span class="skill-fill" style="width: 75%;"></span></span> 75%
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">tree ./projects</span>
+        </div>
+
+        <div class="output">
+./projects
+├── <span class="link">ecommerce-platform</span> <span class="comment"># Next.js, Stripe, Tailwind</span>
+├── <span class="link">crypto-dashboard</span>   <span class="comment"># React, D3.js, WebSocket</span>
+├── <span class="link">ai-chat-interface</span>  <span class="comment"># OpenAI API, Python, Flask</span>
+└── <span class="link">cli-tool-generator</span> <span class="comment"># Rust, Clap</span>
+
+0 directories, 4 files
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">grep "experience" resume.md</span>
+        </div>
+
+        <div class="output">
+2023-Present: <strong>Senior Engineer @ TechCorp</strong>
+  - Led migration from monolith to microservices
+  - Improved CI/CD pipeline reducing build time by 40%
+
+2020-2023:    <strong>Frontend Dev @ StartupX</strong>
+  - Built design system used across 5 products
+  - Mentored junior developers
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd">contact --email</span>
+        </div>
+
+        <div class="output">
+Opening mail client to: <span class="link">alex@example.com</span>...
+Find me on <span class="link">GitHub</span> or <span class="link">LinkedIn</span>.
+        </div>
+
+        <div class="command-line">
+            <span class="prompt">visitor@portfolio:~$</span>
+            <span class="cmd"><span class="cursor"></span></span>
+        </div>
+    </div>
+
+</body>
+</html>

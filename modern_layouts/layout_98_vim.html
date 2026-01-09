@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 98: Code Editor (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #282c34;
+            --bg-gutter: #21252b;
+            --bg-status: #21252b;
+            --fg: #abb2bf;
+            --cursor: #528bff;
+            --border: #181a1f;
+            --keyword: #c678dd;
+            --string: #98c379;
+            --func: #61afef;
+            --class: #e5c07b;
+            --comment: #5c6370;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Fira Code', monospace; background: var(--bg-body); color: var(--fg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 14px; }
+
+        /* SPLIT VIEW */
+        .workspace { flex: 1; display: flex; }
+
+        /* EDITOR PANE */
+        .editor-pane { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); position: relative; }
+        
+        .tab-bar { background: var(--bg-gutter); display: flex; height: 32px; align-items: center; border-bottom: 1px solid var(--border); }
+        .tab { padding: 0 16px; height: 100%; display: flex; align-items: center; background: var(--bg-body); border-right: 1px solid var(--border); color: #fff; font-size: 0.85rem; cursor: pointer; gap: 8px; }
+        .tab.inactive { background: var(--bg-gutter); color: #666; }
+        .close-icon { font-size: 0.8rem; opacity: 0; }
+        .tab:hover .close-icon { opacity: 1; }
+
+        .editor-content { flex: 1; display: flex; overflow: hidden; }
+        .gutter { width: 50px; background: var(--bg-gutter); color: #495162; text-align: right; padding-right: 10px; padding-top: 10px; user-select: none; flex-shrink: 0; line-height: 1.5; font-size: 0.85rem; }
+        .code-area { flex: 1; padding: 10px; white-space: pre; overflow: auto; line-height: 1.5; color: var(--fg); outline: none; font-size: 0.9rem; }
+
+        /* SYNTAX */
+        .k { color: var(--keyword); }
+        .s { color: var(--string); }
+        .f { color: var(--func); }
+        .c { color: var(--class); }
+        .cm { color: var(--comment); font-style: italic; }
+
+        /* STATUS BAR */
+        .status-bar { height: 24px; background: var(--bg-status); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 0.75rem; color: #9da5b4; border-top: 1px solid var(--border); }
+        .status-left { display: flex; gap: 16px; }
+        .status-right { display: flex; gap: 16px; }
+        .mode { font-weight: 700; color: #98c379; background: #333; padding: 0 6px; }
+
+        /* CURSOR */
+        .cursor-block { display: inline-block; width: 8px; height: 1.2em; background: var(--cursor); opacity: 0.5; animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* FILE TREE (LEFT) */
+        .file-tree { width: 240px; background: var(--bg-gutter); border-right: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; font-size: 0.85rem; }
+        .tree-header { font-weight: 700; color: #ccc; margin-bottom: 10px; text-transform: uppercase; font-size: 0.75rem; }
+        
+        .tree-item { padding: 4px 0; cursor: pointer; color: #9da5b4; display: flex; gap: 6px; }
+        .tree-item:hover { color: white; background: #2c313a; }
+        .tree-folder { color: #61afef; font-weight: 700; }
+        .git-mod { color: #e5c07b; }
+        .git-add { color: #98c379; }
+
+        /* TERMINAL PANEL (BOTTOM) */
+        .term-panel { height: 200px; border-top: 1px solid var(--border); background: #1e2127; display: flex; flex-direction: column; }
+        .term-tabs { display: flex; background: var(--bg-gutter); border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+        .t-tab { padding: 6px 16px; cursor: pointer; color: #ccc; }
+        .t-tab.active { background: #1e2127; color: white; border-top: 2px solid var(--func); }
+        
+        .term-content { flex: 1; padding: 10px; font-size: 0.85rem; overflow-y: auto; color: #ccc; }
+
+    </style>
+</head>
+<body>
+
+    <div class="workspace">
+        <aside class="file-tree">
+            <div class="tree-header">Explorer</div>
+            <div class="tree-item tree-folder">▾ src</div>
+            <div class="tree-item" style="padding-left: 15px;">▾ components</div>
+            <div class="tree-item" style="padding-left: 30px;">Header.jsx</div>
+            <div class="tree-item" style="padding-left: 30px; color: white;">App.jsx <span class="git-mod">M</span></div>
+            <div class="tree-item" style="padding-left: 30px;">Footer.jsx</div>
+            <div class="tree-item" style="padding-left: 30px;">Button.tsx</div>
+            <div class="tree-item" style="padding-left: 15px;">index.css</div>
+            <div class="tree-item" style="padding-left: 15px;">main.jsx</div>
+            <div class="tree-item tree-folder">▸ public</div>
+            <div class="tree-item tree-folder">▸ tests</div>
+            <div class="tree-item">package.json</div>
+            <div class="tree-item">vite.config.js</div>
+            <div class="tree-item">.gitignore</div>
+            <div class="tree-item">README.md <span class="git-mod">M</span></div>
+        </aside>
+
+        <main class="editor-pane">
+            <div class="tab-bar">
+                <div class="tab">App.jsx <span class="close-icon">×</span></div>
+                <div class="tab inactive">Header.jsx <span class="close-icon">×</span></div>
+                <div class="tab inactive">index.css <span class="close-icon">×</span></div>
+            </div>
+            <div class="editor-content">
+                <div class="gutter">
+                    1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18<br>19<br>20<br>21
+                </div>
+                <div class="code-area">
+<span class="k">import</span> { useState, useEffect } <span class="k">from</span> <span class="s">'react'</span>
+<span class="k">import</span> <span class="s">'./App.css'</span>
+
+<span class="cm">/**
+ * Main application entry point
+ */</span>
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(0)
+
+  <span class="f">useEffect</span>(() => {
+    <span class="c">document</span>.title = <span class="s">`Count: ${count}`</span>
+  }, [count])
+
+  <span class="k">return</span> (
+    &lt;<span class="c">div</span> className=<span class="s">"App"</span>&gt;
+      &lt;<span class="c">h1</span>&gt;Vim Mode Enhanced&lt;/<span class="c">h1</span>&gt;
+      &lt;<span class="c">div</span> className=<span class="s">"card"</span>&gt;
+        &lt;<span class="c">button</span> onClick={() => <span class="f">setCount</span>((count) => count + 1)}&gt;
+          count is {count}
+        &lt;/<span class="c">button</span>&gt;
+        &lt;<span class="c">p</span>&gt;
+          Edit &lt;<span class="c">code</span>&gt;src/App.jsx&lt;/<span class="c">code</span>&gt; and save to test HMR
+        &lt;/<span class="c">p</span>&gt;
+      &lt;/<span class="c">div</span>&gt;
+      <span class="cursor-block"></span>
+    &lt;/<span class="c">div</span>&gt;
+  )
+}
+
+<span class="k">export default</span> App
+                </div>
+            </div>
+
+            <!-- TERMINAL -->
+            <div class="term-panel">
+                <div class="term-tabs">
+                    <div class="t-tab">PROBLEMS</div>
+                    <div class="t-tab">OUTPUT</div>
+                    <div class="t-tab">DEBUG CONSOLE</div>
+                    <div class="t-tab active">TERMINAL</div>
+                </div>
+                <div class="term-content">
+                    <div>➜  project-root git:(main) <span style="color: #61dafb;">npm run dev</span></div>
+                    <br>
+                    <div>> dev-studio@1.0.0 dev</div>
+                    <div>> vite</div>
+                    <br>
+                    <div>  <span style="color: #00ff9d;">VITE v4.3.9</span>  <span style="color: #888;">ready in 240 ms</span></div>
+                    <br>
+                    <div>  <span style="color: #888;">➜</span>  <span style="font-weight: bold;">Local:</span>   <span style="color: #61dafb;">http://localhost:5173/</span></div>
+                    <div>  <span style="color: #888;">➜</span>  <span style="font-weight: bold;">Network:</span> use --host to expose</div>
+                    <br>
+                    <div><span style="color: #00ff9d;">[vite]</span> hmr update /src/App.jsx</div>
+                    <div>10:42:05 AM [vite] page reload src/main.jsx</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <footer class="status-bar">
+        <div class="status-left">
+            <span class="mode">NORMAL</span>
+            <span>master*</span>
+            <span>src/App.jsx</span>
+            <span style="color:#e5c07b">⚠ 2</span>
+        </div>
+        <div class="status-right">
+            <span>utf-8</span>
+            <span>javascript</span>
+            <span>Ln 18, Col 1</span>
+            <span>86%</span>
+        </div>
+    </footer>
+
+</body>
+</html>

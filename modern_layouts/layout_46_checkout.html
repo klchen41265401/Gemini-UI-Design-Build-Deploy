@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 46: Checkout Flow (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #ffffff;
+            --bg-summary: #f9fafb;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --primary: #000000;
+            --accent: #4f46e5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; }
+
+        /* LEFT SIDE (FORMS) */
+        .checkout-main {
+            flex: 1;
+            padding: 40px 80px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .form-container { width: 100%; max-width: 600px; }
+
+        .logo { font-size: 1.5rem; font-weight: 700; margin-bottom: 40px; }
+        .breadcrumb { font-size: 0.85rem; color: var(--text-sub); margin-bottom: 20px; display: flex; gap: 8px; }
+        .breadcrumb span.active { color: var(--text-main); font-weight: 500; }
+
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; margin-top: 32px; }
+        
+        .input-group { margin-bottom: 16px; }
+        .input-label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 6px; }
+        .input-field { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; outline: none; }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        .grid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* Payment Methods */
+        .payment-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+        .payment-option { padding: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .payment-option:last-child { border-bottom: none; }
+        .payment-option:hover { background: #f9fafb; }
+        .radio { width: 16px; height: 16px; border: 1px solid #d1d5db; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .payment-option.active .radio { border-color: var(--accent); }
+        .payment-option.active .radio::after { content: ''; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+        
+        .cc-form { padding: 16px; background: #f9fafb; border-bottom: 1px solid var(--border); }
+
+        .checkout-btn { width: 100%; background: var(--primary); color: white; padding: 16px; border-radius: 6px; font-size: 1rem; font-weight: 600; margin-top: 32px; cursor: pointer; transition: 0.2s; }
+        .checkout-btn:hover { background: #333; }
+
+        .footer-links { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-sub); display: flex; gap: 16px; }
+
+        /* RIGHT SIDE (SUMMARY) */
+        .order-summary {
+            width: 450px;
+            background: var(--bg-summary);
+            border-left: 1px solid var(--border);
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .summary-item { display: flex; gap: 16px; margin-bottom: 24px; align-items: center; }
+        .item-img-box { width: 64px; height: 64px; background: white; border: 1px solid var(--border); border-radius: 8px; position: relative; display: flex; align-items: center; justify-content: center; }
+        .item-img { max-width: 80%; max-height: 80%; }
+        .qty-badge { position: absolute; top: -8px; right: -8px; background: #6b7280; color: white; width: 20px; height: 20px; border-radius: 50%; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        
+        .item-details { flex: 1; }
+        .item-name { font-weight: 500; font-size: 0.9rem; color: var(--text-main); }
+        .item-meta { font-size: 0.8rem; color: var(--text-sub); }
+        .item-price { font-weight: 500; font-size: 0.9rem; }
+
+        .summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 12px; color: var(--text-sub); }
+        .total-row { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 600; color: var(--text-main); margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(0,0,0,0.1); align-items: baseline; }
+        .currency { font-size: 0.8rem; color: var(--text-sub); font-weight: 400; margin-right: 4px; }
+
+        .coupon-box { display: flex; gap: 12px; margin: 32px 0; }
+        .coupon-input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+        .apply-btn { padding: 10px 16px; background: white; border: 1px solid var(--border); border-radius: 6px; font-weight: 500; cursor: pointer; color: var(--text-sub); }
+
+        /* Additional DOM for Density */
+        .shipping-method {
+            border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; cursor: pointer;
+        }
+        .shipping-method.selected { border-color: var(--accent); background: #f5f3ff; }
+        .sm-name { font-size: 0.9rem; font-weight: 500; }
+        .sm-time { font-size: 0.8rem; color: var(--text-sub); }
+        .sm-price { font-weight: 600; }
+
+    </style>
+</head>
+<body>
+
+    <main class="checkout-main">
+        <div class="form-container">
+            <div class="logo">STORE.</div>
+            
+            <div class="breadcrumb">
+                <span>Cart</span> > <span class="active">Information</span> > <span>Shipping</span> > <span>Payment</span>
+            </div>
+
+            <div class="section-title">Contact Information</div>
+            <div class="input-group">
+                <input class="input-field" type="email" placeholder="Email address">
+            </div>
+            <div style="font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" checked> Email me with news and offers
+            </div>
+
+            <div class="section-title">Shipping Address</div>
+            <div class="input-group"><input class="input-field" type="text" placeholder="Country/Region"></div>
+            <div class="grid-row">
+                <div class="input-group"><input class="input-field" type="text" placeholder="First name"></div>
+                <div class="input-group"><input class="input-field" type="text" placeholder="Last name"></div>
+            </div>
+            <div class="input-group"><input class="input-field" type="text" placeholder="Address"></div>
+            <div class="input-group"><input class="input-field" type="text" placeholder="Apartment, suite, etc. (optional)"></div>
+            <div class="grid-row">
+                <div class="input-group"><input class="input-field" type="text" placeholder="City"></div>
+                <div class="input-group"><input class="input-field" type="text" placeholder="Postal code"></div>
+            </div>
+            <div class="input-group"><input class="input-field" type="text" placeholder="Phone"></div>
+
+            <div class="section-title">Shipping Method</div>
+            <div class="shipping-method selected">
+                <div><div class="sm-name">Standard Shipping</div><div class="sm-time">5-7 Business Days</div></div>
+                <div class="sm-price">$12.00</div>
+            </div>
+            <div class="shipping-method">
+                <div><div class="sm-name">Express Shipping</div><div class="sm-time">2-3 Business Days</div></div>
+                <div class="sm-price">$25.00</div>
+            </div>
+
+            <div class="section-title">Payment</div>
+            <div style="font-size: 0.85rem; color: var(--text-sub); margin-bottom: 12px;">All transactions are secure and encrypted.</div>
+            
+            <div class="payment-box">
+                <div class="payment-option active">
+                    <div class="radio"></div>
+                    <span style="font-weight: 500;">Credit Card</span>
+                    <div style="margin-left: auto; display: flex; gap: 4px;">
+                        <div style="width: 30px; height: 20px; background: #eee; border-radius: 2px;"></div>
+                        <div style="width: 30px; height: 20px; background: #eee; border-radius: 2px;"></div>
+                    </div>
+                </div>
+                <div class="cc-form">
+                    <div class="input-group"><input class="input-field" type="text" placeholder="Card number"></div>
+                    <div class="grid-row">
+                        <div class="input-group"><input class="input-field" type="text" placeholder="Expiration (MM / YY)"></div>
+                        <div class="input-group"><input class="input-field" type="text" placeholder="Security code"></div>
+                    </div>
+                    <div class="input-group" style="margin-bottom: 0;"><input class="input-field" type="text" placeholder="Name on card"></div>
+                </div>
+                <div class="payment-option">
+                    <div class="radio"></div>
+                    <span style="font-weight: 500;">PayPal</span>
+                </div>
+                <div class="payment-option">
+                    <div class="radio"></div>
+                    <span style="font-weight: 500;">Google Pay</span>
+                </div>
+            </div>
+
+            <button class="checkout-btn">Pay Now</button>
+
+            <div class="footer-links">
+                <span>Refund Policy</span>
+                <span>Shipping Policy</span>
+                <span>Privacy Policy</span>
+                <span>Terms of Service</span>
+            </div>
+        </div>
+    </main>
+
+    <aside class="order-summary">
+        <div class="summary-item">
+            <div class="item-img-box">
+                <div class="qty-badge">1</div>
+                <div style="font-size: 2rem;">👟</div>
+            </div>
+            <div class="item-details">
+                <div class="item-name">Nike Air Zoom</div>
+                <div class="item-meta">Size: 10 / Color: Black</div>
+            </div>
+            <div class="item-price">$120.00</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="item-img-box">
+                <div class="qty-badge">2</div>
+                <div style="font-size: 2rem;">🧦</div>
+            </div>
+            <div class="item-details">
+                <div class="item-name">Performance Socks</div>
+                <div class="item-meta">Pack of 3</div>
+            </div>
+            <div class="item-price">$24.00</div>
+        </div>
+
+        <div class="summary-item">
+            <div class="item-img-box">
+                <div class="qty-badge">1</div>
+                <div style="font-size: 2rem;">👕</div>
+            </div>
+            <div class="item-details">
+                <div class="item-name">Training Tee</div>
+                <div class="item-meta">Size: L / Color: Grey</div>
+            </div>
+            <div class="item-price">$35.00</div>
+        </div>
+
+        <div class="coupon-box">
+            <input class="coupon-input" type="text" placeholder="Discount code">
+            <button class="apply-btn">Apply</button>
+        </div>
+
+        <div class="summary-row">
+            <span>Subtotal</span>
+            <span>$179.00</span>
+        </div>
+        <div class="summary-row">
+            <span>Shipping</span>
+            <span>$12.00</span>
+        </div>
+        <div class="summary-row">
+            <span>Taxes</span>
+            <span>$17.90</span>
+        </div>
+        
+        <div class="total-row">
+            <span>Total</span>
+            <span><span class="currency">USD</span> $208.90</span>
+        </div>
+    </aside>
+
+</body>
+</html>

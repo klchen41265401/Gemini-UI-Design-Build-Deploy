@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 78: Voice AI (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #000000;
+            --wave-color: #6157ff;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --text: #ffffff;
+            --accent: #a259ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg-dark); color: var(--text); height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+
+        /* CENTER ORB VISUALIZATION */
+        .assistant-orb {
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--accent), var(--wave-color));
+            box-shadow: 0 0 80px rgba(97, 87, 255, 0.5);
+            position: relative;
+            animation: breathe 4s infinite ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 40px;
+            z-index: 10;
+        }
+        .orb-glow { position: absolute; width: 120%; height: 120%; background: var(--wave-color); filter: blur(60px); opacity: 0.3; border-radius: 50%; animation: pulse 2s infinite; }
+
+        /* WAVEFORMS (50 Bars) */
+        .waves-container {
+            position: absolute; width: 500px; height: 120px; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center; gap: 4px; opacity: 0.4; pointer-events: none;
+        }
+        .wave { width: 3px; background: white; border-radius: 2px; height: 10px; animation: sound 1.2s infinite ease-in-out; }
+        /* Varied animations for natural feel */
+        .wave:nth-child(3n) { animation-duration: 0.8s; }
+        .wave:nth-child(2n) { animation-duration: 1.5s; }
+
+        @keyframes sound { 0%, 100% { height: 10px; } 50% { height: 80px; } }
+        @keyframes breathe { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.08); filter: brightness(1.2); } }
+        @keyframes pulse { 0%, 100% { opacity: 0.3; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } }
+
+        /* CONVERSATION STREAM */
+        .conversation-panel {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            margin-bottom: 40px;
+            z-index: 5;
+        }
+        .user-query { font-size: 1.6rem; font-weight: 300; opacity: 0.6; margin-bottom: 16px; font-style: italic; }
+        .ai-response { font-size: 2.2rem; font-weight: 700; line-height: 1.2; background: linear-gradient(90deg, #fff, var(--accent)); -webkit-background-clip: text; color: transparent; }
+
+        /* ACTION CARDS GRID */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 1000px;
+            width: 100%;
+            padding: 0 40px;
+            z-index: 5;
+        }
+        .info-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: 0.3s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .info-card:hover { transform: translateY(-8px); background: rgba(255,255,255,0.15); border-color: var(--accent); }
+        
+        .card-icon { font-size: 2.5rem; }
+        .card-title { font-size: 1.2rem; font-weight: 700; }
+        .card-body { font-size: 0.95rem; opacity: 0.8; line-height: 1.4; }
+        
+        /* FOOTER STATUS */
+        .bottom-status {
+            position: fixed; bottom: 40px; display: flex; align-items: center; gap: 16px;
+            padding: 12px 24px; background: rgba(255,255,255,0.05); border-radius: 40px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .mic-active { width: 12px; height: 12px; background: #ff4757; border-radius: 50%; box-shadow: 0 0 10px #ff4757; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* SUGGESTION CHIPS */
+        .suggestions { display: flex; gap: 12px; margin-top: 30px; }
+        .chip { padding: 8px 16px; background: rgba(255,255,255,0.1); border-radius: 20px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .chip:hover { background: white; color: black; }
+
+    </style>
+</head>
+<body>
+
+    <div class="assistant-orb">
+        <div class="orb-glow"></div>
+        <div class="waves-container">
+            <!-- 50 Wave bars -->
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div>
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div>
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div>
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div>
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="wave"></div>
+        </div>
+    </div>
+
+    <div class="conversation-panel">
+        <div class="user-query">"Hey Nexus, what's the weather like in Tokyo and do I have any meetings there today?"</div>
+        <div class="ai-response">It's currently 18°C and partly cloudy in Tokyo. You have one meeting with the Creative Team at 2 PM JST.</div>
+        
+        <div class="suggestions">
+            <div class="chip">Book a flight</div>
+            <div class="chip">Remind me at 1 PM</div>
+            <div class="chip">What's the forecast?</div>
+            <div class="chip">Add to my list</div>
+        </div>
+    </div>
+
+    <div class="results-grid">
+        <div class="info-card">
+            <div class="card-icon">⛅</div>
+            <div class="card-title">Tokyo Weather</div>
+            <div class="card-body">High: 21° • Low: 12°<br>Humidity: 45%<br>Precipitation: 10%</div>
+        </div>
+        <div class="info-card">
+            <div class="card-icon">📅</div>
+            <div class="card-title">Calendar</div>
+            <div class="card-body"><strong>Design Sync</strong><br>2:00 PM - 3:30 PM<br>Ginza Office, Room 402</div>
+        </div>
+        <div class="info-card">
+            <div class="card-icon">🎧</div>
+            <div class="card-title">Now Playing</div>
+            <div class="card-body"><strong>Lost in Translation</strong><br>Lofi Beats for Focus<br>Connected to Bedroom HomePod</div>
+        </div>
+    </div>
+
+    <div class="bottom-status">
+        <div class="mic-active"></div>
+        <span style="font-weight:700; letter-spacing:1px; font-size:0.8rem; opacity:0.8;">LISTENING...</span>
+    </div>
+
+</body>
+</html>

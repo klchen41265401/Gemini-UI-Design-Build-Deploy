@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 61: File Upload (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-bg: #eff6ff;
+            --border: #e5e7eb;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; color: var(--text-main); height: 100vh; display: flex; padding: 40px; gap: 24px; overflow: hidden; }
+
+        /* LEFT: FOLDER TREE */
+        .sidebar-tree {
+            width: 280px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            flex-shrink: 0;
+        }
+        .sb-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 24px; display: flex; justify-content: space-between; }
+        
+        .tree-group { margin-bottom: 20px; }
+        .tree-header { font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .tree-item { padding: 8px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: #4b5563; }
+        .tree-item:hover { background: #f9fafb; color: var(--text-main); }
+        .tree-item.active { background: var(--primary-bg); color: var(--primary); font-weight: 600; }
+        .folder-icon { color: #9ca3af; }
+
+        /* CENTER: UPLOAD AREA */
+        .main-upload {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header { padding: 20px 32px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .header-title { font-weight: 700; font-size: 1.2rem; }
+        .header-actions { display: flex; gap: 12px; }
+
+        .dropzone-box { padding: 32px; }
+        .dropzone {
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 60px 40px;
+            text-align: center;
+            background: #f9fafb;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .dropzone:hover { border-color: var(--primary); background: var(--primary-bg); }
+        .upload-icon { font-size: 3rem; margin-bottom: 16px; display: block; opacity: 0.5; }
+        .upload-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+        .upload-desc { color: var(--text-sub); font-size: 0.9rem; }
+
+        .file-list { flex: 1; overflow-y: auto; }
+        .list-section-title { padding: 12px 32px; background: #f9fafb; border-bottom: 1px solid var(--border); font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase; }
+        
+        .file-item {
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: 0.2s;
+        }
+        .file-item:hover { background: #fcfcfc; }
+        
+        .file-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; flex-shrink: 0; }
+        .type-img { background: #e0f2fe; color: #0369a1; }
+        .type-pdf { background: #fee2e2; color: #b91c1c; }
+        .type-doc { background: #eff6ff; color: #1d4ed8; }
+        .type-zip { background: #f3f4f6; color: #374151; }
+
+        .file-info { flex: 1; min-width: 0; }
+        .file-name { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-meta { font-size: 0.8rem; color: var(--text-sub); }
+
+        .progress-col { width: 180px; }
+        .progress-bg { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+        .progress-bar { height: 100%; background: var(--primary); transition: width 0.3s; }
+        .progress-text { font-size: 0.75rem; color: var(--text-sub); font-weight: 600; display: flex; justify-content: space-between; }
+
+        .item-actions { display: flex; gap: 12px; }
+        .action-btn { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-sub); transition: 0.2s; }
+        .action-btn:hover { background: #eee; color: var(--text-main); }
+        .btn-delete:hover { color: var(--danger); background: #fee2e2; }
+
+        .btn { padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border: 1px solid var(--border); background: white; }
+        .btn-primary { background: var(--primary); color: white; border: none; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar-tree">
+        <div class="sb-title">File Browser <span>⚙️</span></div>
+        
+        <div class="tree-group">
+            <div class="tree-header">Personal</div>
+            <div class="tree-item active"><span>📂</span> Documents</div>
+            <div class="tree-item"><span>📂</span> Photos</div>
+            <div class="tree-item"><span>📂</span> Downloads</div>
+        </div>
+
+        <div class="tree-group">
+            <div class="tree-header">Work Projects</div>
+            <div class="tree-item"><span>📁</span> Q1 Marketing</div>
+            <div class="tree-item"><span>📁</span> Web Assets</div>
+            <div class="tree-item"><span>📁</span> Contracts</div>
+            <div class="tree-item"><span>📁</span> Archive 2025</div>
+        </div>
+
+        <div class="tree-group">
+            <div class="tree-header">Cloud Storage</div>
+            <div class="tree-item"><span>☁️</span> Google Drive</div>
+            <div class="tree-item"><span>📦</span> Dropbox</div>
+        </div>
+
+        <div style="margin-top: auto; background: #f9fafb; padding: 16px; border-radius: 12px; border: 1px solid #eee;">
+            <div style="font-size: 0.8rem; font-weight: 700; margin-bottom: 8px;">Storage Used</div>
+            <div style="height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; margin-bottom: 8px;">
+                <div style="width: 75%; height: 100%; background: var(--primary);"></div>
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-sub);">11.5 GB of 15 GB (75%)</div>
+        </div>
+    </aside>
+
+    <main class="main-upload">
+        <div class="header">
+            <div class="header-title">Upload Documents <span>/ Personal</span></div>
+            <div class="header-actions">
+                <button class="btn">Cancel</button>
+                <button class="btn btn-primary">Publish Files</button>
+            </div>
+        </div>
+
+        <div class="dropzone-box">
+            <div class="dropzone">
+                <span class="upload-icon">📄</span>
+                <div class="upload-title">Drop your files here to start uploading</div>
+                <p class="upload-desc">Maximum file size 100MB. Supports PDF, DOCX, ZIP and Images.</p>
+                <button class="btn" style="margin-top: 20px;">Select Files</button>
+            </div>
+        </div>
+
+        <div class="list-section-title">Queue (4 Files)</div>
+
+        <div class="file-list">
+            <!-- Uploading -->
+            <div class="file-item">
+                <div class="file-icon type-img">JPG</div>
+                <div class="file-info">
+                    <div class="file-name">client_feedback_scans_01.jpg</div>
+                    <div class="file-meta">2.4 MB • Processing...</div>
+                </div>
+                <div class="progress-col">
+                    <div class="progress-bg"><div class="progress-bar" style="width: 65%;"></div></div>
+                    <div class="progress-text"><span>65%</span><span>2s remaining</span></div>
+                </div>
+                <div class="item-actions"><div class="action-btn">✕</div></div>
+            </div>
+
+            <!-- Completed -->
+            <div class="file-item">
+                <div class="file-icon type-pdf">PDF</div>
+                <div class="file-info">
+                    <div class="file-name">Q4_Performance_Review_v2.pdf</div>
+                    <div class="file-meta">1.8 MB • Uploaded Jan 8, 10:42 AM</div>
+                </div>
+                <div style="color: var(--success); font-weight: 700; margin-right: 24px;">✓ READY</div>
+                <div class="item-actions"><div class="action-btn btn-delete">🗑</div></div>
+            </div>
+
+            <div class="file-item">
+                <div class="file-icon type-zip">ZIP</div>
+                <div class="file-info">
+                    <div class="file-name">project_assets_final_package.zip</div>
+                    <div class="file-meta">45.2 MB • Uploaded Jan 8, 10:40 AM</div>
+                </div>
+                <div style="color: var(--success); font-weight: 700; margin-right: 24px;">✓ READY</div>
+                <div class="item-actions"><div class="action-btn btn-delete">🗑</div></div>
+            </div>
+
+            <!-- Error -->
+            <div class="file-item">
+                <div class="file-icon type-doc">DOCX</div>
+                <div class="file-info">
+                    <div class="file-name" style="color: var(--danger);">Meeting_Notes_Corrupt.docx</div>
+                    <div class="file-meta" style="color: var(--danger);">Failed to process: File signature mismatch</div>
+                </div>
+                <button class="btn" style="padding: 4px 12px; font-size: 0.75rem; border-color: var(--danger); color: var(--danger);">RETRY</button>
+                <div class="item-actions" style="margin-left: 12px;"><div class="action-btn btn-delete">🗑</div></div>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

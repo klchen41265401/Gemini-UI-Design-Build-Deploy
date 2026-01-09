@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 70: Database Schema (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-grid: #f0f2f5;
+            --bg-table: #ffffff;
+            --border: #d1d5db;
+            --header-bg: #f8fafc;
+            --pk-color: #f59e0b;
+            --fk-color: #3b82f6;
+            --line-color: #9ca3af;
+            --primary: #2563eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-grid); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        header {
+            height: 56px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            justify-content: space-between;
+            z-index: 100;
+        }
+        .header-left { display: flex; align-items: center; gap: 20px; }
+        .project-info { font-weight: 700; font-size: 1rem; color: #111; }
+        .btn { padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; border: none; }
+
+        .main-workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+        .canvas {
+            flex: 1;
+            position: relative;
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 30px 30px;
+            overflow: auto;
+            cursor: grab;
+        }
+        .canvas:active { cursor: grabbing; }
+
+        /* TABLES (High Density) */
+        .db-table {
+            position: absolute;
+            width: 240px;
+            background: var(--bg-table);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            transition: box-shadow 0.2s;
+        }
+        .db-table:hover { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15); z-index: 20; }
+        
+        .table-header {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 8px 8px 0 0;
+            background: #fcfcfd;
+        }
+        .header-dot { width: 8px; height: 8px; border-radius: 50%; background: #ddd; }
+
+        .col-list { font-family: 'Fira Code', monospace; font-size: 0.75rem; }
+        .col-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            position: relative;
+        }
+        .col-row:last-child { border-bottom: none; }
+        .col-row:hover { background: #f8fafc; }
+
+        .col-left { display: flex; gap: 10px; align-items: center; }
+        .col-key { font-size: 0.65rem; font-weight: 800; width: 16px; text-align: center; }
+        .pk { color: var(--pk-color); }
+        .fk { color: var(--fk-color); }
+        .col-name { color: #1e293b; font-weight: 500; }
+        .col-type { color: #94a3b8; font-weight: 400; }
+
+        /* SVG Connections */
+        .svg-layer {
+            position: absolute; top: 0; left: 0;
+            width: 3000px; height: 3000px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 300px;
+            background: white;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+        .sb-tabs { display: flex; border-bottom: 1px solid #eee; }
+        .sb-tab { flex: 1; text-align: center; padding: 14px; font-size: 0.8rem; font-weight: 700; color: #64748b; cursor: pointer; }
+        .sb-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+
+        .sb-content { padding: 24px; flex: 1; overflow-y: auto; }
+        .prop-section { margin-bottom: 32px; }
+        .prop-title { font-size: 0.7rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+        
+        .field-group { margin-bottom: 16px; }
+        .field-label { font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 6px; display: block; }
+        .field-input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+
+        .index-list { list-style: none; }
+        .index-item { display: flex; justify-content: space-between; padding: 8px; background: #f8fafc; border-radius: 4px; margin-bottom: 4px; font-size: 0.75rem; border: 1px solid #e2e8f0; }
+
+        /* Floating Toolbar */
+        .float-toolbar {
+            position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; color: white; padding: 8px 16px; border-radius: 12px;
+            display: flex; gap: 16px; align-items: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+        .tool-icon { cursor: pointer; opacity: 0.8; transition: 0.2s; font-size: 1.1rem; }
+        .tool-icon:hover { opacity: 1; transform: scale(1.1); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div style="font-size: 1.5rem;">📊</div>
+            <div class="project-info">Nexus_Production_DB_v2</div>
+            <div style="font-size: 0.8rem; color:#64748b;">Auto-saved 2m ago</div>
+        </div>
+        <div class="actions">
+            <button class="btn">Import</button>
+            <button class="btn">Share</button>
+            <button class="btn btn-primary">Export SQL</button>
+        </div>
+    </header>
+
+    <div class="main-workspace">
+        <div class="canvas">
+            <svg class="svg-layer">
+                <!-- High volume of connections -->
+                <path d="M 390 120 C 450 120, 450 200, 550 200" stroke="var(--line-color)" stroke-width="2" fill="none" />
+                <path d="M 390 150 C 450 150, 450 400, 550 400" stroke="var(--line-color)" stroke-width="2" fill="none" />
+                <path d="M 790 220 C 850 220, 850 380, 790 380" stroke="var(--line-color)" stroke-width="2" fill="none" />
+                <path d="M 270 300 C 270 400, 500 400, 550 420" stroke="var(--line-color)" stroke-width="2" fill="none" opacity="0.5" />
+            </svg>
+
+            <!-- Table: Users -->
+            <div class="db-table" style="top: 50px; left: 150px; border-top: 4px solid #ef4444;">
+                <div class="table-header">users <div class="header-dot"></div></div>
+                <div class="col-list">
+                    <div class="col-row"><div class="col-left"><span class="col-key pk">PK</span><span class="col-name">id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">email</span></div><span class="col-type">varchar</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">username</span></div><span class="col-type">varchar</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">password_hash</span></div><span class="col-type">text</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">avatar_url</span></div><span class="col-type">text</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">created_at</span></div><span class="col-type">timestamp</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">updated_at</span></div><span class="col-type">timestamp</span></div>
+                </div>
+            </div>
+
+            <!-- Table: Posts -->
+            <div class="db-table" style="top: 150px; left: 550px; border-top: 4px solid #3b82f6;">
+                <div class="table-header">posts <div class="header-dot"></div></div>
+                <div class="col-list">
+                    <div class="col-row"><div class="col-left"><span class="col-key pk">PK</span><span class="col-name">id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key fk">FK</span><span class="col-name">author_id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">title</span></div><span class="col-type">varchar</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">slug</span></div><span class="col-type">varchar</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">content</span></div><span class="col-type">markdown</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">published_at</span></div><span class="col-type">timestamp</span></div>
+                </div>
+            </div>
+
+            <!-- Table: Comments -->
+            <div class="db-table" style="top: 380px; left: 550px; border-top: 4px solid #10b981;">
+                <div class="table-header">comments <div class="header-dot"></div></div>
+                <div class="col-list">
+                    <div class="col-row"><div class="col-left"><span class="col-key pk">PK</span><span class="col-name">id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key fk">FK</span><span class="col-name">post_id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key fk">FK</span><span class="col-name">user_id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">body</span></div><span class="col-type">text</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">is_deleted</span></div><span class="col-type">boolean</span></div>
+                </div>
+            </div>
+
+            <!-- Table: Organizations -->
+            <div class="db-table" style="top: 250px; left: 1000px; border-top: 4px solid #f59e0b;">
+                <div class="table-header">organizations <div class="header-dot"></div></div>
+                <div class="col-list">
+                    <div class="col-row"><div class="col-left"><span class="col-key pk">PK</span><span class="col-name">id</span></div><span class="col-type">uuid</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">name</span></div><span class="col-type">varchar</span></div>
+                    <div class="col-row"><div class="col-left"><span class="col-key"></span><span class="col-name">settings</span></div><span class="col-type">jsonb</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="float-toolbar">
+            <span class="tool-icon" title="Pointer">↖</span>
+            <span class="tool-icon" title="New Table">⬚</span>
+            <span class="tool-icon" title="Draw Relationship">↗</span>
+            <span style="width:1px; height:20px; background:#444;"></span>
+            <span class="tool-icon" title="Hand Tool">✋</span>
+            <span class="tool-icon" title="Fit to Screen">⤢</span>
+            <span style="font-size:0.8rem; font-weight:700;">85%</span>
+        </div>
+
+        <aside class="sidebar">
+            <div class="sb-tabs">
+                <div class="sb-tab active">Inspector</div>
+                <div class="sb-tab">Files</div>
+            </div>
+            <div class="sb-content">
+                <div class="prop-section">
+                    <div class="prop-title">Table Properties</div>
+                    <div class="field-group">
+                        <label class="field-label">Name</label>
+                        <input type="text" class="field-input" value="users">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Description</label>
+                        <textarea class="field-input" style="height:60px;">Core user profile and authentication data.</textarea>
+                    </div>
+                </div>
+
+                <div class="prop-section">
+                    <div class="prop-title">Indexes (3)</div>
+                    <div class="index-list">
+                        <div class="index-item"><span>idx_users_email</span> <span style="color:#10b981;">UNIQUE</span></div>
+                        <div class="index-item"><span>idx_users_username</span> <span style="color:#10b981;">UNIQUE</span></div>
+                        <div class="index-item"><span>idx_users_created</span> <span>BTREE</span></div>
+                    </div>
+                    <button class="btn" style="width:100%; margin-top:12px; font-size:0.75rem;">+ Add Index</button>
+                </div>
+
+                <div class="prop-section">
+                    <div class="prop-title">Foreign Keys (0)</div>
+                    <p style="font-size:0.75rem; color:#94a3b8; font-style:italic;">No outgoing relationships.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+</body>
+</html>

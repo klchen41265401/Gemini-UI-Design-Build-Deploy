@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 17: Learning Platform (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --bg-body: #f9fafb;
+            --border: #e5e7eb;
+            --sidebar-w: 400px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        header {
+            height: 64px;
+            background: #1f2937;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+        .header-left { display: flex; align-items: center; gap: 20px; }
+        .back-btn { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; opacity: 0.8; cursor: pointer; }
+        .back-btn:hover { opacity: 1; }
+        .course-title { font-weight: 600; padding-left: 20px; border-left: 1px solid #374151; height: 32px; display: flex; align-items: center; }
+        .progress-circle { width: 36px; height: 36px; border-radius: 50%; background: conic-gradient(var(--primary) 75%, #374151 0); display: flex; align-items: center; justify-content: center; }
+        .progress-inner { width: 30px; height: 30px; background: #1f2937; border-radius: 50%; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* MAIN LAYOUT */
+        .container { flex: 1; display: flex; overflow: hidden; }
+
+        /* LEFT CONTENT (Video + Tabs) */
+        .content-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        
+        .video-player-container {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: black;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .play-btn { width: 80px; height: 80px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: 0.2s; }
+        .play-btn:hover { transform: scale(1.1); background: var(--primary); }
+        .play-icon { width: 0; height: 0; border-top: 15px solid transparent; border-bottom: 15px solid transparent; border-left: 25px solid white; margin-left: 5px; }
+
+        .video-controls { position: absolute; bottom: 0; left: 0; width: 100%; height: 60px; background: linear-gradient(transparent, rgba(0,0,0,0.8)); display: flex; align-items: center; padding: 0 20px; color: white; gap: 20px; opacity: 0; transition: 0.3s; }
+        .video-player-container:hover .video-controls { opacity: 1; }
+        .progress-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; position: relative; }
+        .progress-fill { width: 35%; height: 100%; background: var(--primary); border-radius: 2px; }
+
+        .tabs-nav { display: flex; border-bottom: 1px solid var(--border); background: white; padding: 0 40px; }
+        .tab-btn { padding: 20px; font-weight: 500; color: var(--text-sub); cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab-btn.active { color: var(--primary); border-color: var(--primary); }
+
+        .tab-content { padding: 40px; max-width: 900px; margin: 0 auto; }
+        .lesson-title { font-size: 2rem; font-weight: 700; margin-bottom: 16px; }
+        .instructor-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+        .avatar { width: 48px; height: 48px; border-radius: 50%; background: #ddd; }
+        
+        .rich-text { line-height: 1.8; color: #374151; }
+        .rich-text p { margin-bottom: 20px; }
+        .code-block { background: #1f2937; color: #e5e7eb; padding: 20px; border-radius: 8px; font-family: monospace; margin: 20px 0; overflow-x: auto; }
+
+        /* COMMENTS */
+        .comment-section { margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--border); }
+        .comment-item { display: flex; gap: 16px; margin-bottom: 30px; }
+        .comment-avatar { width: 40px; height: 40px; border-radius: 50%; background: #ddd; flex-shrink: 0; }
+        .comment-body { flex: 1; }
+        .comment-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .comment-author { font-weight: 600; }
+        .comment-date { font-size: 0.85rem; color: var(--text-sub); }
+        .comment-text { font-size: 0.95rem; line-height: 1.5; color: #4b5563; }
+        .reply-btn { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); margin-top: 8px; cursor: pointer; }
+
+        /* RIGHT SIDEBAR (Curriculum) */
+        .curriculum-sidebar {
+            width: var(--sidebar-w);
+            background: white;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        
+        .module-list { overflow-y: auto; flex: 1; }
+        
+        .module-item { border-bottom: 1px solid var(--border); }
+        .module-header { background: #f9fafb; padding: 16px 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.95rem; }
+        .module-header:hover { background: #f3f4f6; }
+        
+        .lesson-list { display: block; }
+        
+        .lesson-item { padding: 12px 20px 12px 50px; display: flex; gap: 12px; cursor: pointer; position: relative; transition: 0.2s; border-left: 4px solid transparent; }
+        .lesson-item:hover { background: #f9fafb; }
+        .lesson-item.active { background: #eff6ff; border-left-color: var(--primary); }
+        
+        .check-circle { width: 20px; height: 20px; border: 2px solid #d1d5db; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .check-circle.completed { background: var(--primary); border-color: var(--primary); color: white; font-size: 0.8rem; }
+        .check-circle.completed::after { content: '✓'; }
+        
+        .lesson-info { flex: 1; }
+        .l-title { font-size: 0.9rem; margin-bottom: 4px; display: block; }
+        .l-time { font-size: 0.75rem; color: var(--text-sub); display: flex; align-items: center; gap: 6px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="back-btn">← Back to Dashboard</div>
+            <div class="course-title">Advanced React Patterns & Performance</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="font-size: 0.9rem; opacity: 0.9;">75% Complete</div>
+            <div class="progress-circle">
+                <div class="progress-inner">75</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Main Content -->
+        <main class="content-area">
+            <div class="video-player-container">
+                <div class="play-btn"><div class="play-icon"></div></div>
+                <div class="video-controls">
+                    <span style="font-weight: bold;">04:20</span>
+                    <div class="progress-bar"><div class="progress-fill"></div></div>
+                    <span>12:45</span>
+                    <div style="font-weight: bold; margin-left: 10px;">1x</div>
+                    <div style="font-weight: bold;">HD</div>
+                    <div style="font-weight: bold;">[ ]</div>
+                </div>
+            </div>
+
+            <div class="tabs-nav">
+                <div class="tab-btn active">Overview</div>
+                <div class="tab-btn">Transcript</div>
+                <div class="tab-btn">Q&A (128)</div>
+                <div class="tab-btn">Notes</div>
+                <div class="tab-btn">Resources</div>
+            </div>
+
+            <div class="tab-content">
+                <h1 class="lesson-title">Understanding React Concurrency</h1>
+                <div class="instructor-meta">
+                    <div class="avatar"></div>
+                    <div>
+                        <div style="font-weight: 700;">Dan Abramov (AI Clone)</div>
+                        <div style="color: var(--text-sub); font-size: 0.9rem;">Senior React Engineer</div>
+                    </div>
+                </div>
+                
+                <div class="rich-text">
+                    <p>In this lesson, we will dive deep into the concurrent features introduced in React 18. Specifically, we'll look at how <code>useTransition</code> and <code>useDeferredValue</code> can help keep your UI responsive even during heavy rendering tasks.</p>
+                    
+                    <h3>Why Concurrency Matters</h3>
+                    <p>Traditionally, React rendering was synchronous. Once an update started, nothing could interrupt it until it finished. This meant that if a render took 200ms, the browser would freeze for 200ms. This creates a jarring user experience, especially on lower-end devices.</p>
+                    
+                    <div class="code-block">
+const [isPending, startTransition] = useTransition();
+
+function handleClick() {
+  startTransition(() => {
+    setTab('comments');
+  });
+}
+                    </div>
+                    
+                    <p>By wrapping state updates in <code>startTransition</code>, you tell React that this update is not urgent. React can then prioritize more urgent events, like typing or clicking, and handle this update in the background.</p>
+
+                    <h3>Key Takeaways</h3>
+                    <ul style="padding-left: 20px; margin-bottom: 20px;">
+                        <li>Urgent vs. Non-Urgent updates</li>
+                        <li>Interruptible rendering</li>
+                        <li>Suspense boundaries</li>
+                    </ul>
+                    
+                    <p>Understanding these concepts is crucial for building modern, high-performance applications. We will also explore how Suspense integrates with data fetching libraries like Relay or Next.js.</p>
+                </div>
+
+                <!-- Q&A Section -->
+                <div class="comment-section">
+                    <h3 style="margin-bottom: 20px;">Q&A</h3>
+                    
+                    <div class="comment-item">
+                        <div class="comment-avatar"></div>
+                        <div class="comment-body">
+                            <div class="comment-header">
+                                <span class="comment-author">Sarah J.</span>
+                                <span class="comment-date">2 days ago</span>
+                            </div>
+                            <div class="comment-text">Does useTransition trigger a re-render twice? Once for the pending state and once for the final state?</div>
+                            <div class="reply-btn">Reply</div>
+                            
+                            <!-- Nested Reply -->
+                            <div class="comment-item" style="margin-top: 16px;">
+                                <div class="comment-avatar" style="background: var(--primary);"></div>
+                                <div class="comment-body">
+                                    <div class="comment-header">
+                                        <span class="comment-author">Instructor</span>
+                                        <span class="comment-date">1 day ago</span>
+                                    </div>
+                                    <div class="comment-text">Yes, exactly! It allows you to show a pending state (like a spinner or just keeping the old UI) while the new UI is being calculated in memory.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comment-item">
+                        <div class="comment-avatar" style="background: orange;"></div>
+                        <div class="comment-body">
+                            <div class="comment-header">
+                                <span class="comment-author">Mike Ross</span>
+                                <span class="comment-date">3 days ago</span>
+                            </div>
+                            <div class="comment-text">How does this compare to just using setTimeout?</div>
+                            <div class="reply-btn">Reply</div>
+                        </div>
+                    </div>
+                    
+                    <div class="comment-item">
+                        <div class="comment-avatar" style="background: purple;"></div>
+                        <div class="comment-body">
+                            <div class="comment-header">
+                                <span class="comment-author">Coder123</span>
+                                <span class="comment-date">5 days ago</span>
+                            </div>
+                            <div class="comment-text">Is there a performance cost to using transitions everywhere? Should we wrap all state updates?</div>
+                            <div class="reply-btn">Reply</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="curriculum-sidebar">
+            <div class="sidebar-header">
+                Course Content
+                <span style="font-size: 0.8rem; color: var(--text-sub); font-weight: 400;">4/42 Lessons</span>
+            </div>
+
+            <div class="module-list">
+                <!-- Module 1 -->
+                <div class="module-item">
+                    <div class="module-header">
+                        <span>1. Introduction & Setup</span>
+                        <span>3/3</span>
+                    </div>
+                    <div class="lesson-list">
+                        <div class="lesson-item">
+                            <div class="check-circle completed"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Welcome to the course</span>
+                                <span class="l-time">▶ 02:15</span>
+                            </div>
+                        </div>
+                         <div class="lesson-item">
+                            <div class="check-circle completed"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Environment Setup</span>
+                                <span class="l-time">▶ 10:45</span>
+                            </div>
+                        </div>
+                         <div class="lesson-item">
+                            <div class="check-circle completed"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Project Walkthrough</span>
+                                <span class="l-time">▶ 08:20</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 2 -->
+                <div class="module-item">
+                    <div class="module-header">
+                        <span>2. React Core Concepts</span>
+                        <span>1/5</span>
+                    </div>
+                    <div class="lesson-list">
+                         <div class="lesson-item active">
+                            <div class="check-circle"></div> <!-- In progress -->
+                            <div class="lesson-info">
+                                <span class="l-title">Understanding Concurrency</span>
+                                <span class="l-time">▶ 12:45</span>
+                            </div>
+                        </div>
+                         <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Automatic Batching</span>
+                                <span class="l-time">▶ 06:30</span>
+                            </div>
+                        </div>
+                         <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Transitions vs Debounce</span>
+                                <span class="l-time">▶ 09:15</span>
+                            </div>
+                        </div>
+                        <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Suspense for Data Fetching</span>
+                                <span class="l-time">▶ 15:00</span>
+                            </div>
+                        </div>
+                        <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Server Components Intro</span>
+                                <span class="l-time">▶ 20:10</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 3 -->
+                <div class="module-item">
+                    <div class="module-header">
+                        <span>3. Advanced Hooks</span>
+                        <span>0/8</span>
+                    </div>
+                    <!-- Collapsed state simulation (hidden via CSS usually, but for DOM weight we show some) -->
+                    <div class="lesson-list">
+                         <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">useLayoutEffect deep dive</span>
+                                <span class="l-time">▶ 11:20</span>
+                            </div>
+                        </div>
+                         <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Custom Hooks Patterns</span>
+                                <span class="l-time">▶ 14:45</span>
+                            </div>
+                        </div>
+                        <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">useImperativeHandle</span>
+                                <span class="l-time">▶ 08:30</span>
+                            </div>
+                        </div>
+                        <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">useDebugValue</span>
+                                <span class="l-time">▶ 05:15</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Module 4 -->
+                <div class="module-item">
+                    <div class="module-header">
+                        <span>4. Performance Optimization</span>
+                        <span>0/6</span>
+                    </div>
+                    <div class="lesson-list">
+                         <div class="lesson-item">
+                            <div class="check-circle"></div>
+                            <div class="lesson-info">
+                                <span class="l-title">Profiling with DevTools</span>
+                                <span class="l-time">▶ 18:20</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</body>
+</html>

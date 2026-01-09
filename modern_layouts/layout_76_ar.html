@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 76: AR Interface (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --hud-color: #00ffea;
+            --bg-glass: rgba(0, 20, 40, 0.5);
+            --border: 1px solid rgba(0, 255, 234, 0.4);
+            --warning: #ff3b30;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--hud-color);
+            height: 100vh;
+            overflow: hidden;
+            background-image: url('https://images.unsplash.com/photo-1517502166878-35c93c0082f5?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .ar-viewport {
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.6) 100%);
+            position: relative;
+            perspective: 1200px;
+        }
+
+        /* HUD ELEMENTS */
+        .hud-element { position: absolute; backdrop-filter: blur(8px); border-radius: 4px; transition: transform 0.1s; }
+
+        /* CENTER RETICLE */
+        .reticle-system {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;
+        }
+        .reticle-circle { position: absolute; width: 100%; height: 100%; border: 1px solid var(--hud-color); border-radius: 50%; opacity: 0.3; animation: spin 10s linear infinite; }
+        .reticle-dot { width: 4px; height: 4px; background: white; border-radius: 50%; box-shadow: 0 0 10px white; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* NAVIGATION (LEFT) */
+        .nav-widget {
+            top: 100px; left: 60px; width: 240px;
+            background: var(--bg-glass); border: var(--border); padding: 20px;
+            transform: rotateY(20deg);
+        }
+        .nav-arrow { font-size: 3.5rem; text-align: center; }
+        .nav-text { font-size: 1.4rem; font-weight: 700; text-align: center; margin-top: 10px; }
+        .nav-details { font-size: 0.85rem; color: rgba(0, 255, 234, 0.7); text-align: center; margin-top: 5px; }
+
+        /* TARGETING / ENTITY INFO (RIGHT) */
+        .entity-info {
+            top: 150px; right: 80px; width: 280px;
+            background: var(--bg-glass); border: var(--border); padding: 15px;
+            transform: rotateY(-20deg);
+        }
+        .id-header { font-size: 1.1rem; border-bottom: 1px solid var(--hud-color); padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; }
+        .data-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+        .health-bar { width: 100%; height: 4px; background: rgba(0,0,0,0.5); margin-top: 10px; }
+        .hp-fill { height: 100%; background: var(--hud-color); width: 85%; }
+
+        /* POI TAGS (WORLD SPACE SIM) */
+        .poi-tag {
+            position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .poi-icon { font-size: 1.5rem; text-shadow: 0 0 10px var(--hud-color); }
+        .poi-label { background: black; color: white; padding: 2px 8px; font-size: 0.7rem; border-radius: 4px; white-space: nowrap; border: 1px solid var(--hud-color); }
+
+        /* SOCIAL OVERLAY (BOTTOM LEFT) */
+        .social-overlay {
+            bottom: 40px; left: 40px; width: 220px;
+            background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); padding: 12px;
+        }
+        .msg-preview { font-size: 0.75rem; border-left: 2px solid var(--hud-color); padding-left: 8px; margin-bottom: 8px; }
+
+        /* SYSTEM STATUS (TOP) */
+        .system-top {
+            position: absolute; top: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 40px; font-size: 0.9rem;
+        }
+        .status-pill { border: 1px solid var(--hud-color); padding: 4px 12px; border-radius: 20px; background: rgba(0, 255, 234, 0.1); }
+
+        /* SCANNING GRID */
+        .scan-grid {
+            position: absolute; bottom: 0; width: 100%; height: 30%;
+            background-image: linear-gradient(rgba(0, 255, 234, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 234, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg);
+            opacity: 0.3;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="ar-viewport">
+        <div class="scan-grid"></div>
+
+        <div class="system-top">
+            <div class="status-pill">FPS: 60 // LAT: 12ms</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">10:42:05</div>
+            <div class="status-pill">BATT: 92% // WIFI: 1.2GB/s</div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="hud-element nav-widget">
+            <div class="nav-arrow">↰</div>
+            <div class="nav-text">TURN LEFT</div>
+            <div class="nav-details">50m • Broadway Ave</div>
+            <div style="margin-top:15px; font-size:0.7rem; opacity:0.6;">ETA: 4 MIN // DIST: 0.8 KM</div>
+        </div>
+
+        <!-- POIs -->
+        <div class="poi-tag" style="top: 40%; left: 45%;">
+            <div class="poi-icon">☕</div>
+            <div class="poi-label">Starbucks (OPEN)</div>
+        </div>
+        <div class="poi-tag" style="top: 35%; left: 65%;">
+            <div class="poi-icon">🚌</div>
+            <div class="poi-label">Line 42: 2 MIN</div>
+        </div>
+        <div class="poi-tag" style="top: 25%; left: 30%;">
+            <div class="poi-icon">🏛️</div>
+            <div class="poi-label">Museum of Art</div>
+        </div>
+
+        <!-- Entity Analysis -->
+        <div class="hud-element entity-info">
+            <div class="id-header"><span>OBJECT_ID: 4921</span> <span style="color:var(--warning)">LIVE</span></div>
+            <div class="data-row"><span>Type</span><span>Human / Adult</span></div>
+            <div class="data-row"><span>Velocity</span><span>1.4 m/s</span></div>
+            <div class="data-row"><span>Threat</span><span style="color:#0f9d58;">None</span></div>
+            <div class="health-bar"><div class="hp-fill"></div></div>
+            <div style="font-size:0.65rem; margin-top:10px; opacity:0.6;">SCANNED VIA NEURAL_LINK v2.0</div>
+        </div>
+
+        <!-- Reticle -->
+        <div class="reticle-system">
+            <div class="reticle-circle"></div>
+            <div class="reticle-dot"></div>
+        </div>
+
+        <!-- Social / Feed -->
+        <div class="hud-element social-overlay">
+            <div style="font-size:0.7rem; font-weight:700; margin-bottom:10px; opacity:0.6;">RECENT MESSAGES</div>
+            <div class="msg-preview"><strong>@sarah:</strong> We are at the lobby.</div>
+            <div class="msg-preview"><strong>@boss:</strong> Send the report ASAP.</div>
+            <div class="msg-preview" style="opacity:0.4;"><strong>@mom:</strong> Did you eat yet?</div>
+        </div>
+
+        <!-- Bottom Actions -->
+        <div style="position:absolute; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:30px; font-size:1.5rem;">
+            <span>🧭</span>
+            <span style="text-shadow: 0 0 15px var(--hud-color)">👁️</span>
+            <span>💬</span>
+            <span>📷</span>
+        </div>
+    </div>
+
+</body>
+</html>

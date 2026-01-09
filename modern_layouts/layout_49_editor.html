@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 49: Photo Editor (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1a1a1a;
+            --bg-panel: #262626;
+            --text-main: #e0e0e0;
+            --text-sub: #a0a0a0;
+            --accent: #3b82f6;
+            --slider-track: #404040;
+            --border: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; font-size: 0.85rem; }
+
+        /* HEADER */
+        header {
+            height: 48px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+        }
+        .header-left { display: flex; gap: 20px; align-items: center; }
+        .logo { font-weight: 600; color: white; margin-right: 10px; }
+        .menu-item { cursor: pointer; color: var(--text-sub); }
+        .menu-item:hover { color: white; }
+        
+        .header-center { font-weight: 500; color: white; font-size: 0.8rem; opacity: 0.8; }
+        
+        .header-right { display: flex; gap: 12px; }
+        .btn { padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: 500; cursor: pointer; border: none; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-outline { background: transparent; border: 1px solid #555; color: var(--text-main); }
+
+        /* MAIN WORKSPACE */
+        .workspace {
+            display: flex;
+            width: 100%;
+            margin-top: 48px;
+            height: calc(100vh - 48px);
+        }
+
+        /* LEFT TOOLBAR */
+        .toolbar-left {
+            width: 50px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            flex-shrink: 0;
+        }
+        .tool-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: var(--text-sub);
+            font-size: 1.1rem;
+        }
+        .tool-icon:hover { background: #333; color: white; }
+        .tool-icon.active { background: #333; color: var(--accent); border-left: 2px solid var(--accent); }
+
+        /* CENTER CANVAS */
+        .canvas-area {
+            flex: 1;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: auto;
+        }
+        .canvas-frame {
+            width: 800px;
+            height: 533px;
+            background-image: url('https://images.unsplash.com/photo-1493246507139-91e8fad9978e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .zoom-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 6px 16px;
+            border-radius: 20px;
+            display: flex;
+            gap: 16px;
+            color: white;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            z-index: 50;
+        }
+
+        /* RIGHT PANELS */
+        .panel-right {
+            width: 300px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .panel-section { border-bottom: 1px solid var(--border); }
+        .section-header {
+            padding: 12px 16px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: #2a2a2a;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .section-body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+        /* CONTROLS */
+        .control-group { display: flex; flex-direction: column; gap: 6px; }
+        .control-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-sub); }
+        .slider-container { display: flex; align-items: center; gap: 10px; }
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--slider-track);
+            border-radius: 2px;
+            outline: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--text-main);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .slider-val { width: 35px; text-align: right; font-size: 0.75rem; color: var(--text-main); font-family: monospace; }
+
+        /* HISTOGRAM */
+        .histogram {
+            height: 100px;
+            background: #111;
+            margin: 16px;
+            border-radius: 4px;
+            display: flex;
+            align-items: flex-end;
+            padding: 0 4px;
+            gap: 1px;
+            overflow: hidden;
+        }
+        .hist-bar { flex: 1; background: #666; opacity: 0.6; height: 0; transition: height 0.3s; }
+
+        /* PRESETS GRID */
+        .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px; }
+        .preset-item { aspect-ratio: 1/1; background: #333; border-radius: 4px; cursor: pointer; position: relative; overflow: hidden; }
+        .preset-item img { width: 100%; height: 100%; object-fit: cover; opacity: 0.6; transition: 0.2s; }
+        .preset-item:hover img { opacity: 1; }
+        .preset-name { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.7); font-size: 0.6rem; text-align: center; padding: 2px; color: white; }
+
+        /* LAYERS PANEL */
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: #2a2a2a;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .layer-item.active { background: #333; border-color: var(--accent); }
+        .layer-thumb { width: 32px; height: 32px; background: #444; border-radius: 2px; flex-shrink: 0; }
+        .layer-info { flex: 1; min-width: 0; }
+        .layer-name { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .layer-ops { display: flex; gap: 8px; font-size: 0.7rem; color: var(--text-sub); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="logo">LUX.EDIT</div>
+            <div class="menu-item">File</div>
+            <div class="menu-item">Edit</div>
+            <div class="menu-item">Image</div>
+            <div class="menu-item">Layer</div>
+            <div class="menu-item">Filter</div>
+            <div class="menu-item">View</div>
+            <div class="menu-item">Window</div>
+        </div>
+        <div class="header-center">mountain_landscape_at_dawn_4k.jpg (1200x800)</div>
+        <div class="header-right">
+            <button class="btn btn-outline">Undo</button>
+            <button class="btn btn-outline">Redo</button>
+            <button class="btn btn-primary">Export</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        
+        <aside class="toolbar-left">
+            <div class="tool-icon active" title="Move Tool (V)">⤢</div>
+            <div class="tool-icon" title="Crop Tool (C)">✂</div>
+            <div class="tool-icon" title="Brush Tool (B)">🖌</div>
+            <div class="tool-icon" title="Eraser Tool (E)">⌫</div>
+            <div class="tool-icon" title="Blur Tool">💧</div>
+            <div class="tool-icon" title="Dodge/Burn Tool">☀</div>
+            <div class="tool-icon" title="Type Tool (T)">T</div>
+            <div class="tool-icon" title="Eyedropper Tool (I)">💉</div>
+            <div class="tool-icon" title="Gradient Tool (G)">▥</div>
+            <div class="tool-icon" title="Shape Tool (U)">⬚</div>
+            <div class="tool-icon" title="Hand Tool (H)">✋</div>
+            <div class="tool-icon" title="Zoom Tool (Z)">🔍</div>
+        </aside>
+
+        <main class="canvas-area">
+            <div class="canvas-frame">
+                <!-- Image Content -->
+            </div>
+            <div class="zoom-controls">
+                <span>-</span>
+                <input type="range" style="width: 80px;" value="66">
+                <span>66.7%</span>
+                <span>+</span>
+            </div>
+        </main>
+
+        <aside class="panel-right">
+            
+            <div class="panel-section">
+                <div class="section-header">Histogram <span>▼</span></div>
+                <div class="histogram">
+                    <!-- High density bars -->
+                    <div class="hist-bar" style="height: 10%"></div><div class="hist-bar" style="height: 15%"></div><div class="hist-bar" style="height: 20%"></div><div class="hist-bar" style="height: 25%"></div><div class="hist-bar" style="height: 30%"></div>
+                    <div class="hist-bar" style="height: 40%"></div><div class="hist-bar" style="height: 50%"></div><div class="hist-bar" style="height: 60%"></div><div class="hist-bar" style="height: 70%"></div><div class="hist-bar" style="height: 85%"></div>
+                    <div class="hist-bar" style="height: 95%"></div><div class="hist-bar" style="height: 100%"></div><div class="hist-bar" style="height: 90%"></div><div class="hist-bar" style="height: 80%"></div><div class="hist-bar" style="height: 70%"></div>
+                    <div class="hist-bar" style="height: 60%"></div><div class="hist-bar" style="height: 55%"></div><div class="hist-bar" style="height: 50%"></div><div class="hist-bar" style="height: 45%"></div><div class="hist-bar" style="height: 40%"></div>
+                    <div class="hist-bar" style="height: 35%"></div><div class="hist-bar" style="height: 30%"></div><div class="hist-bar" style="height: 25%"></div><div class="hist-bar" style="height: 20%"></div><div class="hist-bar" style="height: 15%"></div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Basic Adjustments <span>▼</span></div>
+                <div class="section-body">
+                    <div class="control-group">
+                        <div class="control-label"><span>Exposure</span> <span>+0.15</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="55"><span class="slider-val">55</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Contrast</span> <span>+10</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="60"><span class="slider-val">60</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Highlights</span> <span>-20</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="30"><span class="slider-val">30</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Shadows</span> <span>+45</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="75"><span class="slider-val">75</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Whites</span> <span>0</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="50"><span class="slider-val">50</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Blacks</span> <span>-10</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="40"><span class="slider-val">40</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Color <span>▼</span></div>
+                <div class="section-body">
+                    <div class="control-group">
+                        <div class="control-label"><span>Temperature</span> <span>5500K</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="50"><span class="slider-val">50</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Vibrance</span> <span>+15</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="65"><span class="slider-val">65</span></div>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label"><span>Saturation</span> <span>-5</span></div>
+                        <div class="slider-container"><input type="range" class="slider" value="45"><span class="slider-val">45</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Layers <span>▼</span></div>
+                <div class="section-body" style="padding: 8px;">
+                    <div class="layer-item active">
+                        <div class="layer-thumb"></div>
+                        <div class="layer-info"><div class="layer-name">Adjustment: Curve 1</div><div class="layer-ops">👁 🔒 100%</div></div>
+                    </div>
+                    <div class="layer-item">
+                        <div class="layer-thumb"></div>
+                        <div class="layer-info"><div class="layer-name">Text: Heading</div><div class="layer-ops">👁 🔒 80%</div></div>
+                    </div>
+                    <div class="layer-item">
+                        <div class="layer-thumb" style="background: url('https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=50&q=80') center/cover;"></div>
+                        <div class="layer-info"><div class="layer-name">Background Image</div><div class="layer-ops">👁 🔒 100%</div></div>
+                    </div>
+                    <!-- Additional layers for DOM depth -->
+                    <div class="layer-item"><div class="layer-thumb"></div><div class="layer-info"><div class="layer-name">Color Fill 1</div><div class="layer-ops">👁 🔒 50%</div></div></div>
+                    <div class="layer-item"><div class="layer-thumb"></div><div class="layer-info"><div class="layer-name">Vignette</div><div class="layer-ops">👁 🔒 100%</div></div></div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="section-header">Presets <span>▼</span></div>
+                <div class="preset-grid">
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: sepia(0.5);"><div class="preset-name">Vintage</div></div>
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: grayscale(1);"><div class="preset-name">B&W</div></div>
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: contrast(1.5);"><div class="preset-name">Punch</div></div>
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: hue-rotate(90deg);"><div class="preset-name">Neon</div></div>
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: brightness(0.5);"><div class="preset-name">Dark</div></div>
+                    <div class="preset-item"><img src="https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=100&q=80" style="filter: saturate(2);"><div class="preset-name">Vivid</div></div>
+                </div>
+            </div>
+
+        </aside>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 38: Fitness Tracker (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;600&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #000000;
+            --card-bg: #1c1c1e;
+            --neon-red: #ff3b30;
+            --neon-green: #34c759;
+            --neon-blue: #007aff;
+            --neon-cyan: #32ade6;
+            --neon-purple: #af52de;
+            --text-white: #ffffff;
+            --text-gray: #8e8e93;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-dark); color: var(--text-white); height: 100vh; display: flex; }
+
+        /* SIDEBAR */
+        .sidebar { width: 80px; background: var(--card-bg); display: flex; flex-direction: column; align-items: center; padding: 20px 0; border-right: 1px solid #333; flex-shrink: 0; }
+        .menu-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 1.5rem; cursor: pointer; transition: 0.2s; color: var(--text-gray); }
+        .menu-icon.active { background: rgba(52, 199, 89, 0.1); color: var(--neon-green); }
+        .menu-icon:hover { color: white; background: #2c2c2e; }
+
+        /* MAIN DASHBOARD */
+        .dashboard { flex: 1; padding: 30px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+        .header { grid-column: span 3; display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+        .title { font-family: 'Teko', sans-serif; font-size: 3.5rem; line-height: 1; letter-spacing: 1px; }
+        .date { color: var(--text-gray); font-size: 1.2rem; font-weight: 500; }
+
+        .card { background: var(--card-bg); border-radius: 24px; padding: 24px; position: relative; overflow: hidden; border: 1px solid #2c2c2e; }
+        .card-title { font-size: 0.85rem; color: var(--text-gray); text-transform: uppercase; margin-bottom: 16px; font-weight: 700; letter-spacing: 1px; display: flex; justify-content: space-between; }
+
+        /* RINGS CARD */
+        .rings-card { grid-column: span 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        
+        .ring-container { position: relative; width: 220px; height: 220px; margin: 10px 0; }
+        /* Simulated progress rings */
+        .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .ring-base { fill: none; stroke: #2c2c2e; stroke-width: 12; }
+        .ring-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+
+        .stats-legend { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 16px; margin-top: 20px; }
+        .stat-item { border-left: 3px solid #333; padding-left: 12px; }
+        .stat-val { font-family: 'Teko', sans-serif; font-size: 2rem; line-height: 1; }
+        .stat-label { font-size: 0.7rem; color: var(--text-gray); text-transform: uppercase; }
+
+        /* CHARTS */
+        .chart-card { grid-column: span 2; display: flex; flex-direction: column; }
+        .graph-area { flex: 1; display: flex; align-items: flex-end; gap: 4px; padding-top: 20px; position: relative; }
+        .graph-bar { flex: 1; background: #333; border-radius: 4px 4px 0 0; transition: height 0.5s; position: relative; }
+        .graph-bar:hover { background: white; }
+        .graph-bar.active { background: var(--neon-red); box-shadow: 0 0 15px var(--neon-red); }
+        .y-axis { position: absolute; left: -20px; top: 20px; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.6rem; color: #444; }
+
+        /* MINI STATS */
+        .mini-stat { display: flex; align-items: center; justify-content: space-between; }
+        .big-number { font-family: 'Teko', sans-serif; font-size: 4rem; line-height: 0.8; margin-top: 10px; }
+        .unit { font-size: 1.2rem; color: var(--text-gray); margin-left: 4px; font-family: 'Roboto'; }
+        .icon-box { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+
+        /* HISTORY TABLE (Mega Populated) */
+        .history-card { grid-column: span 3; }
+        .history-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .history-table th { text-align: left; color: var(--text-gray); font-size: 0.8rem; padding: 12px 0; border-bottom: 1px solid #333; text-transform: uppercase; }
+        .history-table td { padding: 16px 0; border-bottom: 1px solid #2c2c2e; font-size: 0.9rem; }
+        
+        .workout-type { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+        .type-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #333; font-size: 1rem; }
+        
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
+        .badge-green { background: rgba(52, 199, 89, 0.15); color: var(--neon-green); }
+        .badge-red { background: rgba(255, 59, 48, 0.15); color: var(--neon-red); }
+        .badge-blue { background: rgba(0, 122, 255, 0.15); color: var(--neon-blue); }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="menu-icon active">⚡</div>
+        <div class="menu-icon">📊</div>
+        <div class="menu-icon">📅</div>
+        <div class="menu-icon">🏆</div>
+        <div class="menu-icon">👥</div>
+        <div class="menu-icon" style="margin-top: auto;">⚙️</div>
+    </aside>
+
+    <main class="dashboard">
+        <div class="header">
+            <div>
+                <div class="title">DAILY DASHBOARD</div>
+                <div class="date">WEDNESDAY, JANUARY 8, 2026</div>
+            </div>
+            <div style="display: flex; gap: 16px;">
+                <div style="text-align: right;">
+                    <div style="font-weight: 700;">Alex Johnson</div>
+                    <div style="font-size: 0.8rem; color: var(--text-gray);">Elite Member</div>
+                </div>
+                <div style="width: 48px; height: 48px; background: linear-gradient(45deg, #f06, #4a90e2); border-radius: 50%; border: 2px solid #fff;"></div>
+            </div>
+        </div>
+
+        <!-- Activity Rings -->
+        <div class="card rings-card">
+            <div class="card-title">Activity Rings <span>Overview</span></div>
+            <div class="ring-container">
+                <svg class="ring-svg" viewBox="0 0 100 100">
+                    <circle class="ring-base" cx="50" cy="50" r="40"></circle>
+                    <circle class="ring-fill" cx="50" cy="50" r="40" stroke="var(--neon-red)" stroke-dasharray="251.2" stroke-dashoffset="60"></circle>
+                    
+                    <circle class="ring-base" cx="50" cy="50" r="30"></circle>
+                    <circle class="ring-fill" cx="50" cy="50" r="30" stroke="var(--neon-green)" stroke-dasharray="188.4" stroke-dashoffset="80"></circle>
+                    
+                    <circle class="ring-base" cx="50" cy="50" r="20"></circle>
+                    <circle class="ring-fill" cx="50" cy="50" r="20" stroke="var(--neon-blue)" stroke-dasharray="125.6" stroke-dashoffset="30"></circle>
+                </svg>
+            </div>
+            <div class="stats-legend">
+                <div class="stat-item" style="border-color: var(--neon-red);">
+                    <div class="stat-label">Move</div>
+                    <div class="stat-val" style="color: var(--neon-red);">640 <span class="unit">KCAL</span></div>
+                </div>
+                <div class="stat-item" style="border-color: var(--neon-green);">
+                    <div class="stat-label">Exercise</div>
+                    <div class="stat-val" style="color: var(--neon-green);">45 <span class="unit">MIN</span></div>
+                </div>
+                <div class="stat-item" style="border-color: var(--neon-blue);">
+                    <div class="stat-label">Stand</div>
+                    <div class="stat-val" style="color: var(--neon-blue);">12 <span class="unit">HRS</span></div>
+                </div>
+                <div class="stat-item" style="border-color: var(--neon-cyan);">
+                    <div class="stat-label">Steps</div>
+                    <div class="stat-val" style="color: var(--neon-cyan);">12.4K</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Heart Rate Graph -->
+        <div class="card chart-card">
+            <div class="card-title">Heart Rate (BPM) <span>Resting: 58 bpm</span></div>
+            <div class="graph-area">
+                <div class="y-axis"><span>180</span><span>120</span><span>60</span></div>
+                <!-- 24 Bars for 24 hours -->
+                <div class="graph-bar" style="height: 35%"></div>
+                <div class="graph-bar" style="height: 32%"></div>
+                <div class="graph-bar" style="height: 30%"></div>
+                <div class="graph-bar" style="height: 35%"></div>
+                <div class="graph-bar" style="height: 40%"></div>
+                <div class="graph-bar" style="height: 50%"></div>
+                <div class="graph-bar active" style="height: 85%"></div>
+                <div class="graph-bar active" style="height: 95%"></div>
+                <div class="graph-bar active" style="height: 80%"></div>
+                <div class="graph-bar" style="height: 60%"></div>
+                <div class="graph-bar" style="height: 55%"></div>
+                <div class="graph-bar" style="height: 50%"></div>
+                <div class="graph-bar" style="height: 45%"></div>
+                <div class="graph-bar" style="height: 40%"></div>
+                <div class="graph-bar" style="height: 45%"></div>
+                <div class="graph-bar" style="height: 55%"></div>
+                <div class="graph-bar active" style="height: 75%"></div>
+                <div class="graph-bar active" style="height: 85%"></div>
+                <div class="graph-bar active" style="height: 70%"></div>
+                <div class="graph-bar" style="height: 50%"></div>
+                <div class="graph-bar" style="height: 45%"></div>
+                <div class="graph-bar" style="height: 40%"></div>
+                <div class="graph-bar" style="height: 38%"></div>
+                <div class="graph-bar" style="height: 35%"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 0.7rem; color: var(--text-gray);">
+                <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+            </div>
+        </div>
+
+        <!-- Mini Stats -->
+        <div class="card mini-stat">
+            <div><div class="card-title">Sleep Score</div><div class="big-number">88<span class="unit">/100</span></div></div>
+            <div class="icon-box" style="background: rgba(175, 82, 222, 0.15); color: var(--neon-purple);">😴</div>
+        </div>
+        <div class="card mini-stat">
+            <div><div class="card-title">Hydration</div><div class="big-number">2.4<span class="unit">L</span></div></div>
+            <div class="icon-box" style="background: rgba(50, 173, 230, 0.15); color: var(--neon-cyan);">💧</div>
+        </div>
+        <div class="card mini-stat">
+            <div><div class="card-title">Body Recovery</div><div class="big-number">72<span class="unit">%</span></div></div>
+            <div class="icon-box" style="background: rgba(255, 179, 64, 0.15); color: #ffb340;">⚡</div>
+        </div>
+
+        <!-- Workout History -->
+        <div class="card history-card">
+            <div class="card-title">Recent Workouts <span>Past 7 Days</span></div>
+            <table class="history-table">
+                <thead>
+                    <tr><th>Type</th><th>Intensity</th><th>Duration</th><th>Calories</th><th>Avg HR</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🏃</div>Outdoor Run</div></td>
+                        <td><span class="badge badge-red">High</span></td>
+                        <td>45:12</td><td>620 kcal</td><td>158 bpm</td><td>Today, 7:15 AM</td>
+                    </tr>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🏋️</div>Weight Training</div></td>
+                        <td><span class="badge badge-blue">Medium</span></td>
+                        <td>1:05:00</td><td>450 kcal</td><td>122 bpm</td><td>Yesterday, 6:00 PM</td>
+                    </tr>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🏊</div>Pool Swim</div></td>
+                        <td><span class="badge badge-green">Low</span></td>
+                        <td>30:00</td><td>310 kcal</td><td>115 bpm</td><td>Jan 6, 8:00 AM</td>
+                    </tr>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🚴</div>Cycling</div></td>
+                        <td><span class="badge badge-red">High</span></td>
+                        <td>1:20:00</td><td>850 kcal</td><td>145 bpm</td><td>Jan 5, 10:00 AM</td>
+                    </tr>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🧘</div>Yoga Flow</div></td>
+                        <td><span class="badge badge-green">Low</span></td>
+                        <td>45:00</td><td>180 kcal</td><td>95 bpm</td><td>Jan 4, 7:00 PM</td>
+                    </tr>
+                    <tr>
+                        <td><div class="workout-type"><div class="type-icon">🧗</div>Rock Climbing</div></td>
+                        <td><span class="badge badge-red">High</span></td>
+                        <td>2:00:00</td><td>950 kcal</td><td>138 bpm</td><td>Jan 3, 2:00 PM</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+</body>
+</html>

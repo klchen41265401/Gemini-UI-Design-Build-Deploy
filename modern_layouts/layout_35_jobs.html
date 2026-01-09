@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout 35: Job Search (Mega DOM Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f3f2ef;
+            --bg-white: #ffffff;
+            --primary: #0a66c2;
+            --text-main: #191919;
+            --text-sub: #666666;
+            --border: #e0e0e0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* NAV */
+        nav {
+            height: 52px;
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+        .nav-content { width: 100%; max-width: 1128px; display: flex; align-items: center; gap: 20px; }
+        .logo { font-weight: 700; font-size: 1.4rem; color: var(--primary); background: #eef3f8; padding: 2px 6px; border-radius: 4px; }
+        
+        .search-jobs { display: flex; background: #eef3f8; border-radius: 4px; padding: 0 10px; align-items: center; height: 34px; width: 300px; }
+        .search-jobs input { border: none; background: transparent; outline: none; font-size: 0.9rem; flex: 1; margin-left: 8px; }
+        
+        .nav-menu { margin-left: auto; display: flex; gap: 24px; font-size: 0.75rem; text-align: center; color: var(--text-sub); }
+        .nav-icon-col { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .nav-icon-col:hover { color: var(--text-main); }
+
+        /* CONTAINER */
+        .container {
+            display: flex;
+            justify-content: center;
+            flex: 1;
+            padding-top: 20px;
+            gap: 24px;
+            max-width: 1128px;
+            margin: 0 auto;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* LEFT FILTERS */
+        .filters-panel {
+            width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+        
+        .filter-card { background: white; border-radius: 8px; border: 1px solid var(--border); padding: 16px; }
+        .f-title { font-weight: 700; margin-bottom: 12px; font-size: 0.9rem; }
+        
+        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.9rem; color: var(--text-sub); cursor: pointer; }
+        .checkbox-row input { accent-color: var(--primary); }
+
+        /* MIDDLE LIST */
+        .jobs-list {
+            width: 480px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: white;
+        }
+        
+        .job-card {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            gap: 12px;
+            transition: 0.1s;
+        }
+        .job-card:hover { background: #f9f9f9; }
+        .job-card.active { background: #eef3f8; border-left: 4px solid var(--primary); padding-left: 12px; }
+        
+        .company-logo { width: 56px; height: 56px; background: #eee; flex-shrink: 0; border-radius: 4px; }
+        
+        .job-info h3 { font-size: 1rem; color: var(--primary); margin-bottom: 4px; font-weight: 700; }
+        .company-name { font-size: 0.9rem; color: var(--text-main); margin-bottom: 4px; }
+        .job-loc { font-size: 0.85rem; color: var(--text-sub); margin-bottom: 8px; }
+        
+        .badges { display: flex; gap: 8px; font-size: 0.75rem; color: #5e5e5e; align-items: center; }
+        .badge-green { color: #057642; font-weight: 700; }
+
+        /* RIGHT DETAIL */
+        .job-detail {
+            flex: 1;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .detail-header { padding: 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: white; z-index: 10; }
+        .dh-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+        .dh-sub { font-size: 0.9rem; color: var(--text-sub); display: flex; gap: 8px; flex-wrap: wrap; }
+        
+        .apply-row { margin-top: 20px; display: flex; gap: 12px; }
+        .btn-apply { background: var(--primary); color: white; border: none; padding: 10px 24px; border-radius: 24px; font-weight: 700; cursor: pointer; }
+        .btn-save { background: white; color: var(--primary); border: 1px solid var(--primary); padding: 10px 24px; border-radius: 24px; font-weight: 700; cursor: pointer; }
+
+        .detail-body { padding: 24px; line-height: 1.6; font-size: 0.95rem; color: var(--text-main); }
+        .detail-body h4 { font-size: 1.1rem; margin: 24px 0 12px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .detail-body ul { padding-left: 20px; margin-bottom: 16px; }
+        
+        .company-about { display: flex; gap: 16px; background: #f9f9f9; padding: 16px; border-radius: 8px; margin-top: 32px; }
+        .about-logo { width: 80px; height: 80px; background: #eee; border-radius: 8px; }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-content">
+            <div class="logo">in</div>
+            <div class="search-jobs">🔍 <input type="text" placeholder="Search jobs, skills, companies"></div>
+            <div class="nav-menu">
+                <div class="nav-icon-col"><span>🏠</span>Home</div>
+                <div class="nav-icon-col"><span>👥</span>Network</div>
+                <div class="nav-icon-col" style="color:var(--text-main); border-bottom: 2px solid black;"><span>💼</span>Jobs</div>
+                <div class="nav-icon-col"><span>💬</span>Messaging</div>
+                <div class="nav-icon-col"><span>🔔</span>Notifications</div>
+                <div class="nav-icon-col"><span>👤</span>Me</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- FILTERS -->
+        <aside class="filters-panel">
+            <div class="filter-card">
+                <div class="f-title">Date Posted</div>
+                <div class="checkbox-row"><input type="radio" name="date" checked> Any time</div>
+                <div class="checkbox-row"><input type="radio" name="date"> Past 24 hours</div>
+                <div class="checkbox-row"><input type="radio" name="date"> Past week</div>
+                <div class="checkbox-row"><input type="radio" name="date"> Past month</div>
+            </div>
+            
+            <div class="filter-card">
+                <div class="f-title">Job Type</div>
+                <div class="checkbox-row"><input type="checkbox" checked> Full-time (124)</div>
+                <div class="checkbox-row"><input type="checkbox"> Contract (45)</div>
+                <div class="checkbox-row"><input type="checkbox"> Internship (12)</div>
+            </div>
+            
+            <div class="filter-card">
+                <div class="f-title">Remote</div>
+                <div class="checkbox-row"><input type="checkbox"> On-site</div>
+                <div class="checkbox-row"><input type="checkbox" checked> Remote</div>
+                <div class="checkbox-row"><input type="checkbox"> Hybrid</div>
+            </div>
+
+            <div class="filter-card">
+                <div class="f-title">Salary Range</div>
+                <div class="checkbox-row"><input type="checkbox"> $40k+</div>
+                <div class="checkbox-row"><input type="checkbox"> $80k+</div>
+                <div class="checkbox-row"><input type="checkbox" checked> $120k+</div>
+            </div>
+        </aside>
+
+        <!-- LIST -->
+        <div class="jobs-list">
+            <div class="job-card active">
+                <div class="company-logo" style="background: #000;"></div>
+                <div class="job-info">
+                    <h3>Senior Frontend Engineer</h3>
+                    <div class="company-name">Vercel</div>
+                    <div class="job-loc">Remote • United States</div>
+                    <div class="badges"><span class="badge-green">Matches your profile</span> • <span>2d ago</span></div>
+                </div>
+            </div>
+
+            <!-- Heavy population of cards -->
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Staff Software Engineer</h3><div class="company-name">Airbnb</div><div class="job-loc">San Francisco (Hybrid)</div><div class="badges"><span>12 applicants</span> • <span>5h ago</span></div></div></div>
+            <div class="job-card"><div class="company-logo" style="background:#4285f4"></div><div class="job-info"><h3>UX Engineer, Google Cloud</h3><div class="company-name">Google</div><div class="job-loc">New York, NY</div><div class="badges"><span>Promoted</span></div></div></div>
+            <div class="job-card"><div class="company-logo" style="background:#e50914"></div><div class="job-info"><h3>Senior Product Designer</h3><div class="company-name">Netflix</div><div class="job-loc">Los Gatos, CA</div><div class="badges"><span>Actively recruiting</span></div></div></div>
+            <div class="job-card"><div class="company-logo" style="background:#61dafb"></div><div class="job-info"><h3>React Native Developer</h3><div class="company-name">Meta</div><div class="job-loc">Remote</div><div class="badges"><span>Matches skills</span></div></div></div>
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Frontend Lead</h3><div class="company-name">Stripe</div><div class="job-loc">Dublin, Ireland</div><div class="badges"><span>1 week ago</span></div></div></div>
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Full Stack Architect</h3><div class="company-name">Linear</div><div class="job-loc">Remote</div><div class="badges"><span>New</span></div></div></div>
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Design System Engineer</h3><div class="company-name">Figma</div><div class="job-loc">San Francisco</div><div class="badges"><span>2 applicants</span></div></div></div>
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Principal UI Developer</h3><div class="company-name">Slack</div><div class="job-loc">Remote</div><div class="badges"><span>Promoted</span></div></div></div>
+            <div class="job-card"><div class="company-logo"></div><div class="job-info"><h3>Web Performance Expert</h3><div class="company-name">Cloudflare</div><div class="job-loc">Austin, TX</div><div class="badges"><span>3 days ago</span></div></div></div>
+        </div>
+
+        <!-- DETAIL -->
+        <main class="job-detail">
+            <div class="detail-header">
+                <div class="dh-title">Senior Frontend Engineer</div>
+                <div class="dh-sub">
+                    <span>Vercel</span> • <span>San Francisco, CA</span> • <span>$180k - $240k</span> • <span>Full-time</span>
+                </div>
+                <div class="apply-row">
+                    <button class="btn-apply">Apply Now</button>
+                    <button class="btn-save">Save for later</button>
+                </div>
+            </div>
+            
+            <div class="detail-body">
+                <h4>About the Role</h4>
+                <p>We are looking for a Senior Frontend Engineer to join our Core Platform team. You will be responsible for building the future of the web, ensuring that Next.js remains the best way to build web applications. You will work closely with the community and our internal product teams to define the standard for web performance.</p>
+                
+                <h4>What you'll do</h4>
+                <ul>
+                    <li>Architect and implement new features for the Vercel dashboard and CLI.</li>
+                    <li>Optimize performance of our frontend applications to achieve < 1s LCP.</li>
+                    <li>Collaborate with design and product teams to define the roadmap for Next.js.</li>
+                    <li>Mentor junior engineers and contribute to our high-standard engineering culture.</li>
+                    <li>Speak at conferences and engage with the open-source community.</li>
+                </ul>
+
+                <h4>Technical Requirements</h4>
+                <ul>
+                    <li>7+ years of experience with React and modern JavaScript/TypeScript.</li>
+                    <li>Deep understanding of the DOM, browser rendering, and web APIs.</li>
+                    <li>Experience building and scaling large-scale Design Systems.</li>
+                    <li>Familiarity with Rust or Go for tooling is a significant plus.</li>
+                    <li>Passion for developer tools and improving developer experience (DX).</li>
+                </ul>
+
+                <h4>Benefits & Perks</h4>
+                <ul>
+                    <li>Competitive salary and generous equity package.</li>
+                    <li>Health, dental, and vision insurance for you and your family.</li>
+                    <li>Unlimited PTO and mandatory minimum 2 weeks off per year.</li>
+                    <li>$5,000 annual learning and development budget.</li>
+                    <li>Home office stipend and latest MacBook Pro.</li>
+                </ul>
+
+                <div class="company-about">
+                    <div class="about-logo"></div>
+                    <div>
+                        <div style="font-weight: 700; margin-bottom: 4px;">About Vercel</div>
+                        <div style="font-size: 0.85rem; color: var(--text-sub);">Vercel is the platform for frontend developers, providing the speed and reliability needed to create at the moment of inspiration.</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+</body>
+</html>
